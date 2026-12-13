@@ -29,7 +29,7 @@
 - `just preview` — Build and serve locally via `wrangler dev`.
 - `just upgrade` — Check `pnpm outdated`.
 - `just diff` — Inspect working tree and diff against `HEAD~1`.
-- `just bundle [path]` — Output compact XML bundle via `scripts/bundle.mjs`.
+- `just bundle [path]` — Write XML context bundle to `portfolio-context.txt` via `scripts/bundle.mjs` and print size/token stats.
 - Human-only (never run by agents): `just push`, `just deploy`, `just ship`.
 
 ## Local Git Rules

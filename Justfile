@@ -32,5 +32,6 @@ diff:
     git status --short
     if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then git diff HEAD~1; elif git rev-parse --verify HEAD >/dev/null 2>&1; then git show --stat HEAD; fi
 
-bundle path="":
-    node scripts/bundle.mjs {{path}}
+# Write XML context bundle to portfolio-context.txt and print size/token stats
+bundle *args:
+    node scripts/bundle.mjs {{args}}
