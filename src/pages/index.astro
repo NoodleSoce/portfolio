@@ -1,0 +1,134 @@
+---
+import { BUILD_LOG, FOCUS_AREAS, SITE } from "@data/site";
+import BaseLayout from "@layouts/BaseLayout.astro";
+---
+
+<BaseLayout>
+  <section id="overview" class="drafting-rule-grid border-b border-[var(--border-subtle)]">
+    <div class="bench-container py-[var(--space-xl)]">
+      <div
+        class="mb-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 rounded-[var(--radius-sm)]"
+      >
+        <div
+          class="flex items-center gap-2.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]"
+        >
+          <span
+            aria-hidden="true"
+            class="inline-block size-2 rounded-full bg-[var(--accent-primary)]"
+          ></span>
+          <span>{SITE.institution} · {SITE.location}</span>
+        </div>
+        <div class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          {SITE.targetRole} · {SITE.statusLine}
+        </div>
+      </div>
+
+      <div class="max-w-3xl space-y-5">
+        <p
+          class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-primary)]"
+        >
+          {SITE.program}
+        </p>
+        <h1 class="text-[length:var(--text-3xl)] font-semibold leading-[1.08]">
+          {SITE.name}
+        </h1>
+        <p class="text-[length:var(--text-lg)] leading-relaxed text-[var(--text-secondary)]">
+          Computer Engineering undergraduate building at the boundary between digital hardware,
+          embedded firmware, and systems software. Preparing for Summer 2027
+          <code
+            class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[0.9em] text-[var(--text-primary)]"
+          >
+            COE 497
+          </code>
+          engineering internships.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="focus" class="border-b border-[var(--border-subtle)]">
+    <div class="bench-container py-[var(--space-lg)]">
+      <div class="mb-6 flex items-baseline justify-between gap-4">
+        <h2 class="text-[length:var(--text-xl)] font-semibold">Technical Focus</h2>
+        <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          DISCIPLINES // 03
+        </span>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-3">
+        {FOCUS_AREAS.map((area) => (
+          <article class="flex flex-col justify-between gap-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div class="space-y-2.5">
+              <p class="font-mono text-[length:var(--text-xs)] tracking-wider text-[var(--accent-primary)]">
+                {area.code}
+              </p>
+              <h3 class="text-[length:var(--text-lg)] font-semibold">{area.title}</h3>
+              <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
+                {area.summary}
+              </p>
+            </div>
+            <ul class="flex flex-wrap gap-1.5" aria-label={`${area.title} tools`}>
+              {area.stack.map((item) => (
+                <li class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="roadmap">
+    <div class="bench-container py-[var(--space-lg)]">
+      <div class="mb-6 flex flex-wrap items-baseline justify-between gap-4">
+        <div>
+          <h2 class="text-[length:var(--text-xl)] font-semibold">Build Log &amp; Modules</h2>
+          <p class="mt-1 text-[length:var(--text-sm)] text-[var(--text-secondary)]">
+            Site architecture is being shipped in verified milestones. No synthetic case studies or
+            placeholder benchmarks.
+          </p>
+        </div>
+        <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          STATUS // ACTIVE CONSTRUCTION
+        </span>
+      </div>
+
+      <div
+        class="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
+      >
+        <ul class="divide-y divide-[var(--border-subtle)]">
+          {BUILD_LOG.map((entry) => (
+            <li class="grid gap-3 px-4 py-4 sm:grid-cols-[7rem_1fr_auto] sm:items-center sm:px-5">
+              <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                {entry.id}
+              </span>
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-baseline gap-2">
+                  <h3 class="text-[length:var(--text-base)] font-medium">{entry.title}</h3>
+                  <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                    {entry.route}
+                  </span>
+                </div>
+                <p class="text-[length:var(--text-sm)] text-[var(--text-secondary)]">
+                  {entry.description}
+                </p>
+              </div>
+              <span
+                class:list={[
+                  "inline-flex w-fit items-center rounded-[var(--radius-sm)] border px-2.5 py-1 font-mono text-[length:var(--text-xs)] font-medium",
+                  entry.status === "LIVE"
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]",
+                ]}
+              >
+                {entry.status}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

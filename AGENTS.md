@@ -1,0 +1,46 @@
+# AGENTS.md — Omar Hamdan Portfolio
+
+## Project Map
+
+- `src/styles/`: `tokens.css` (OKLCH Drafting Bench tokens) and `global.css` (Tailwind v4 + Fontsource + base rules).
+- `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, contact placeholders, focus areas, build log.
+- `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
+- `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
+- `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
+- `src/pages/`: `index.astro` (Day-1 landing shell) and `404.astro`.
+- `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
+
+## Stack Invariants
+
+- Astro 7.x static MPA (`output: "static"`), Vite 8/Rolldown, Tailwind CSS v4 via `@tailwindcss/vite` (never `@astrojs/tailwind` or `tailwind.config.*`).
+- Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
+- Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`.
+- Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`.
+- Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), `@*` path aliases.
+- Biome v2 only for lint/format (`html.experimentalFullSupportEnabled: true`); never install ESLint or Prettier.
+- Knip (`pnpm knip`) must exit 0 with zero false positives.
+- Cloudflare Workers Static Assets (`wrangler.jsonc`) with `assets.directory: "./dist"` and `not_found_handling: "404-page"`.
+
+## `just` Commands
+
+- `just dev` — Start local Astro dev server.
+- `just check` — Run `pnpm biome check --write .`, `pnpm astro check`, and `pnpm astro build`.
+- `just prune` — Run `pnpm knip` dead-code/dependency check.
+- `just preview` — Build and serve locally via `wrangler dev`.
+- `just upgrade` — Check `pnpm outdated`.
+- `just diff` — Inspect working tree and diff against `HEAD~1`.
+- `just bundle [path]` — Output compact XML bundle via `scripts/bundle.mjs`.
+- Human-only (never run by agents): `just push`, `just deploy`, `just ship`.
+
+## Local Git Rules
+
+- Agents may create autonomous local Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, etc.) on `main` only after `just check` and `just prune` pass cleanly.
+- Strictly forbidden: `git push`, `git push --force`, `git reset --hard`, interactive rebase (`git rebase -i`), `just deploy`, `just push`, or `just ship`.
+
+## Browser Verification Checklist
+
+- Check `/` and `/404` at desktop (`1440px`) and mobile (`390px`) with zero horizontal overflow.
+- Verify all interactive chrome elements meet `>= 44px` touch targets.
+- Toggle Light (Drafting Paper) and Dark (Anodized Carbon) modes; verify contrast and zero-flicker reload.
+- Verify keyboard `Tab` / `Enter` navigation, skip link, visible focus rings, and `prefers-reduced-motion: reduce`.
+- Verify zero runtime console errors and zero CSP violations on built output.
