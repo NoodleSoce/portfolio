@@ -1,0 +1,345 @@
+---
+import { getCollection } from "astro:content";
+
+type NiriBenchMode = "adc" | "bus" | "net";
+
+interface NiriWindowEntry {
+  readonly title: string;
+  readonly href: string;
+  readonly domain: string;
+  readonly status: string;
+  readonly meta: string;
+  readonly summary: string;
+  readonly tags: readonly string[];
+  readonly benchMode: NiriBenchMode;
+  readonly benchLabel: string;
+}
+
+const DOMAIN_BENCH_MAP: Record<
+  "embedded" | "systems" | "networks" | "hardware" | "software",
+  { readonly mode: NiriBenchMode; readonly label: string }
+> = {
+  embedded: { mode: "adc", label: "STM32 · ADC/PWM" },
+  hardware: { mode: "adc", label: "STM32 · ADC/PWM" },
+  systems: { mode: "bus", label: "LOGIC · 4-CH BUS" },
+  software: { mode: "bus", label: "LOGIC · 4-CH BUS" },
+  networks: { mode: "net", label: "NET · PACKET" },
+};
+
+const publishedProjects = (await getCollection("projects", (entry) => !entry.data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const projectWindows: readonly NiriWindowEntry[] = publishedProjects.map((entry) => {
+  const mapped = DOMAIN_BENCH_MAP[entry.data.domain];
+  return {
+    title: entry.data.title,
+    href: `/projects/${entry.id}`,
+    domain: entry.data.domain,
+    status: entry.data.status,
+    meta: entry.data.course ? `${entry.data.course} · DATASHEET` : "DATASHEET",
+    summary: entry.data.summary,
+    tags: entry.data.stack.slice(0, 4),
+    benchMode: mapped.mode,
+    benchLabel: mapped.label,
+  };
+});
+
+const windows: readonly NiriWindowEntry[] = [
+  ...projectWindows,
+  {
+    title: "STM32 Rust-WASM Hardware Bench",
+    href: "/labs/stm32-env-monitor",
+    domain: "lab · wasm",
+    status: "live",
+    meta: "COE 241L · RUST-WASM",
+    summary:
+      "Register-accurate no_std Rust-WASM simulation of the STM32F401VE environmental monitor: 12-bit ADC1 quantization, LM016L 16×2 LCD, active-low GPIOC buttons, 4-LED XOR fault logic, and Timer IRQ vs Delay(500) latency.",
+    tags: ["Rust no_std", "WebAssembly", "STM32F401VE", "ADC1 / GPIO"],
+    benchMode: "bus",
+    benchLabel: "LOGIC · 4-CH BUS",
+  },
+  {
+    title: "Engineering Notes & Field Logs",
+    href: "/notes",
+    domain: "notes",
+    status: "index",
+    meta: "/notes · WORKBENCH",
+    summary:
+      "Working notes and field logs on Linux workflows, Wayland tooling, bare-metal C, digital circuits, and hardware debugging.",
+    tags: ["Linux", "Bare-Metal C", "Circuits", "Tooling"],
+    benchMode: "net",
+    benchLabel: "NET · PACKET",
+  },
+];
+
+const totalCount = String(windows.length).padStart(2, "0");
+const initialBenchLabel = windows[0]?.benchLabel ?? "STM32 · ADC/PWM";
+---
+
+<section class="border-b border-[var(--border-subtle)]" aria-labelledby="niri-workspace-heading">
+  <div class="bench-container py-[var(--space-lg)]">
+    <div class="niri-strip space-y-4" data-niri-strip data-overview="false" data-active-index="0">
+      <!-- Top Compositor Workspace Bar -->
+      <div
+        class="niri-bar flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 sm:px-4"
+      >
+        <div class="flex flex-wrap items-center gap-2.5 font-mono text-[length:var(--text-xs)]">
+          <span
+            aria-hidden="true"
+            class="inline-block size-2 shrink-0 rounded-[1px] bg-[var(--accent-primary)]"
+          ></span>
+          <h2
+            id="niri-workspace-heading"
+            class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-widest text-[var(--text-primary)]"
+          >
+            NIRI · WORKSPACE 01
+          </h2>
+          <span class="text-[var(--border-strong)]" aria-hidden="true">/</span>
+          <span
+            data-niri-counter
+            aria-live="polite"
+            class="font-medium text-[var(--text-primary)] tabular-nums"
+          >
+            01 / {totalCount}
+          </span>
+          <span
+            data-niri-bench-label
+            class="hidden rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[0.7rem] text-[var(--text-secondary)] md:inline-block"
+          >
+            PROBE → {initialBenchLabel}
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-niri-prev
+            aria-label="Previous workspace window"
+            disabled
+            class="niri-ctrl-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]"
+          >
+            <span aria-hidden="true">&larr;</span>
+            <kbd class="hidden text-[0.68rem] text-[var(--text-muted)] sm:inline">h</kbd>
+          </button>
+
+          <button
+            type="button"
+            data-niri-next
+            aria-label="Next workspace window"
+            disabled={windows.length <= 1}
+            class="niri-ctrl-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]"
+          >
+            <kbd class="hidden text-[0.68rem] text-[var(--text-muted)] sm:inline">l</kbd>
+            <span aria-hidden="true">&rarr;</span>
+          </button>
+
+          <button
+            type="button"
+            data-niri-overview
+            aria-pressed="false"
+            class="niri-ctrl-btn niri-overview-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)]"
+          >
+            <span>OVERVIEW</span>
+            <kbd
+              class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[0.65rem] text-[var(--text-secondary)]"
+            >
+              O
+            </kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Window Strip / Overview Grid -->
+      <section class="niri-viewport" data-niri-viewport aria-label="Scrollable workspace columns">
+        {windows.map((win, idx) => {
+          const slot = String(idx + 1).padStart(2, "0");
+          const isFirst = idx === 0;
+          return (
+            <article
+              class="niri-window"
+              data-niri-window
+              data-window-index={idx}
+              data-bench-mode={win.benchMode}
+              data-bench-label={win.benchLabel}
+              data-active={isFirst ? "true" : "false"}
+              aria-label={`Window ${slot}: ${win.title}`}
+            >
+              <header class="niri-titlebar flex min-h-11 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5">
+                <div class="flex min-w-0 flex-wrap items-center gap-2 font-mono text-[length:var(--text-xs)]">
+                  <span class="niri-slot font-semibold tabular-nums text-[var(--text-secondary)]">
+                    [{slot}]
+                  </span>
+                  <span class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 uppercase tracking-wider text-[var(--text-primary)]">
+                    {win.domain}
+                  </span>
+                  <span class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 uppercase tracking-wider text-[var(--text-secondary)]">
+                    {win.status}
+                  </span>
+                </div>
+
+                <a
+                  href={win.href}
+                  data-niri-link
+                  class="niri-open-link inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[var(--radius-sm)] px-2.5 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--accent-primary)]"
+                >
+                  <span>OPEN</span>
+                  <span aria-hidden="true">&nearr;</span>
+                </a>
+              </header>
+
+              <div class="flex flex-1 flex-col justify-between gap-4 p-5">
+                <div class="space-y-2.5">
+                  <p class="font-mono text-[length:var(--text-xs)] uppercase tracking-wider text-[var(--text-muted)]">
+                    {win.meta} · {win.benchLabel}
+                  </p>
+
+                  <h3 class="text-[length:var(--text-lg)] font-semibold leading-snug text-[var(--text-primary)]">
+                    <a
+                      href={win.href}
+                      class="niri-card-title-link inline-flex min-h-11 items-center text-[var(--text-primary)] no-underline transition-colors hover:text-[var(--accent-primary)]"
+                    >
+                      {win.title}
+                    </a>
+                  </h3>
+
+                  <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
+                    {win.summary}
+                  </p>
+                </div>
+
+                <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
+                  <ul class="flex flex-wrap gap-1.5" aria-label={`${win.title} stack`}>
+                    {win.tags.map((tag) => (
+                      <li class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]">
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                  <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                    {win.href}
+                  </span>
+                </footer>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      <p class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
+        <kbd>h</kbd> / <kbd>l</kbd> or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> step columns ·{" "}
+        <kbd>o</kbd> overview · <kbd>Enter</kbd> open focused window
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+import { initNiriStrip } from "@scripts/niri-strip";
+
+initNiriStrip();
+</script>
+
+<style>
+.niri-ctrl-btn {
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.niri-ctrl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.niri-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+}
+
+.niri-overview-btn[aria-pressed="true"] {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
+.niri-viewport {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  padding-block: 0.25rem 0.75rem;
+  padding-inline: 0.125rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.niri-window {
+  flex: 0 0 min(34rem, 84vw);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+  overflow: hidden;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease,
+    border-color 140ms ease;
+}
+
+.niri-window[data-active="true"],
+.niri-window:focus-within {
+  border-color: var(--accent-primary);
+}
+
+.niri-window[data-active="false"] {
+  opacity: 0.88;
+}
+
+.niri-window[data-active="true"] {
+  opacity: 1;
+}
+
+.niri-window[data-active="true"] .niri-titlebar {
+  background-color: color-mix(in oklch, var(--accent-subtle) 55%, var(--bg-surface));
+  border-bottom-color: color-mix(in oklch, var(--accent-primary) 45%, var(--border-subtle));
+}
+
+.niri-window[data-active="true"] .niri-slot {
+  color: var(--accent-primary);
+}
+
+.niri-strip[data-overview="true"] .niri-viewport {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  overflow-x: visible;
+  scroll-snap-type: none;
+  padding-bottom: 0.25rem;
+}
+
+.niri-strip[data-overview="true"] .niri-window {
+  flex: initial;
+  width: auto;
+  opacity: 1;
+}
+
+.niri-strip[data-overview="true"] .niri-window:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .niri-ctrl-btn,
+  .niri-window {
+    transition: none;
+  }
+
+  .niri-strip[data-overview="true"] .niri-window:hover {
+    transform: none;
+  }
+}
+</style>

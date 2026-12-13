@@ -137,13 +137,27 @@ function readPalette(rootEl: HTMLElement): BenchPalette {
     return docStyle.getPropertyValue(name).trim();
   };
 
+  const fontMono = readVar("--font-mono") || "ui-monospace, monospace";
+  const probeEl = rootEl.querySelector("[data-bench-palette-probe]");
+  if (probeEl instanceof HTMLElement) {
+    const probeStyle = getComputedStyle(probeEl);
+    return {
+      screen: probeStyle.backgroundColor,
+      grid: probeStyle.borderTopColor,
+      phosphor: probeStyle.outlineColor,
+      trigger: probeStyle.textDecorationColor,
+      ink: probeStyle.color,
+      fontMono,
+    };
+  }
+
   return {
     screen: readVar("--bench-screen"),
     grid: readVar("--bench-grid"),
     phosphor: readVar("--bench-phosphor"),
     trigger: readVar("--bench-trigger"),
     ink: readVar("--bench-ink"),
-    fontMono: readVar("--font-mono") || "ui-monospace, monospace",
+    fontMono,
   };
 }
 
@@ -299,6 +313,7 @@ class LiveBenchController {
   private netTagCounter = 0;
 
   private lastTelemetryTime = -1;
+  private cachedAdcReadout: { readonly voltage: string; readonly hex: string } | null = null;
 
   constructor(rootEl: HTMLElement, canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) {
     this.rootEl = rootEl;
@@ -413,6 +428,19 @@ class LiveBenchController {
       }
     });
 
+    const themeObserver = new MutationObserver(() => {
+      this.refreshTheme();
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    colorSchemeQuery.addEventListener("change", () => {
+      this.refreshTheme();
+    });
+
     this.canvas.addEventListener("pointermove", (event) => {
       this.handlePointerMove(event);
     });
@@ -524,12 +552,18 @@ class LiveBenchController {
     }
   }
 
+  private refreshTheme(): void {
+    this.palette = readPalette(this.rootEl);
+    this.renderFrame(true);
+  }
+
   private setMode(next: BenchMode): void {
     if (this.mode === next) return;
     this.mode = next;
     this.pulses = [];
     this.busIrqPulseCycles = [];
     this.netHoveredNodeIdx = -1;
+    this.cachedAdcReadout = null;
     if (next === "net" && this.netPackets.length === 0) {
       this.seedInitialState();
     }
@@ -781,16 +815,19 @@ class LiveBenchController {
     ctx.fillStyle = palette.screen;
     ctx.fillRect(0, 0, w, h);
 
+    const shouldUpdateTelemetry =
+      forceTelemetry || this.lastTelemetryTime < 0 || this.simTime - this.lastTelemetryTime >= 0.08;
+
     let telemetry: TelemetryValues;
     if (this.mode === "adc") {
-      telemetry = this.drawAdcMode(w, h);
+      telemetry = this.drawAdcMode(w, h, shouldUpdateTelemetry);
     } else if (this.mode === "bus") {
       telemetry = this.drawBusMode(w, h);
     } else {
       telemetry = this.drawNetMode(w, h);
     }
 
-    if (forceTelemetry || this.simTime - this.lastTelemetryTime >= 0.08) {
+    if (shouldUpdateTelemetry) {
       this.lastTelemetryTime = this.simTime;
       this.applyTelemetry(telemetry);
     }
@@ -803,7 +840,7 @@ class LiveBenchController {
     if (this.telemetryEls.dt) this.telemetryEls.dt.textContent = values.dt;
   }
 
-  private drawAdcMode(w: number, h: number): TelemetryValues {
+  private drawAdcMode(w: number, h: number, shouldUpdateTelemetry: boolean): TelemetryValues {
     const { ctx, palette } = this;
     const padL = 12;
     const padR = 12;
@@ -1014,9 +1051,15 @@ class LiveBenchController {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(Math.round(probeX) - 4, Math.round(probeY) - 4, 8, 8);
 
-    // Inline reticle callout tag
-    const tagText = `${probeVoltage.toFixed(2)}V  ${formatHex12(adcCode)}`;
-    this.drawCalloutTag(probeX, probeY - 12, tagText, reticleColor, padL, padL + plotW, padT + 4);
+    // Inline reticle callout tag synchronized with CH1 telemetry readout
+    if (shouldUpdateTelemetry || this.cachedAdcReadout === null) {
+      this.cachedAdcReadout = {
+        voltage: probeVoltage.toFixed(2),
+        hex: formatHex12(adcCode),
+      };
+    }
+    const ch1Text = `${this.cachedAdcReadout.voltage}V ${this.cachedAdcReadout.hex}`;
+    this.drawCalloutTag(probeX, probeY - 12, ch1Text, reticleColor, padL, padL + plotW, padT + 4);
 
     // 7. Corner screen annotations
     ctx.font = `500 10px ${palette.fontMono}`;
@@ -1036,7 +1079,7 @@ class LiveBenchController {
 
     return {
       clk: "84.0 MHz",
-      ch1: `${probeVoltage.toFixed(2)}V ${formatHex12(adcCode)}`,
+      ch1: ch1Text,
       trig: triggered ? "HIGH 2.20V" : "ARM  2.20V",
       dt: deltaStr,
     };
@@ -1319,7 +1362,7 @@ class LiveBenchController {
       const first = item.pts[0];
       if (!first) continue;
 
-      ctx.strokeStyle = item.edge.style === "bottom-rail" ? palette.grid : palette.grid;
+      ctx.strokeStyle = palette.grid;
       ctx.globalAlpha = item.edge.style === "bottom-rail" ? 0.8 : 0.95;
       ctx.lineWidth = 1.5;
       ctx.beginPath();

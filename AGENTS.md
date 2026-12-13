@@ -6,9 +6,13 @@
 - `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, contact placeholders, focus areas, build log.
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
+- `src/components/bench/`: `LiveBench.astro` (dual-mode Canvas 2D hardware signal probe hero).
+- `src/components/niri/`: `NiriStrip.astro` (Niri Wayland-inspired horizontal window-column strip).
 - `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32 bench UI and WASM bridge).
 - `src/assets/wasm/`: Compiled `stm32_env_sim.wasm` binary loaded by the bench.
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
+- `src/scripts/live-bench.ts`: Canvas 2D signal probe controller, theme observer, and telemetry sync.
+- `src/scripts/niri-strip.ts`: Niri strip scroll-snap, keyboard navigation, Overview grid, and `bench:set-mode` dispatcher.
 - `src/pages/`: `index.astro`, `projects/`, `labs/`, `notes.astro`, `about.astro`, and `404.astro`.
 - `src/pages/labs/`: `index.astro` and `stm32-env-monitor.astro` interactive lab pages.
 - `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32 simulator crate.
@@ -50,3 +54,7 @@
 - Toggle Light (Drafting Paper) and Dark (Anodized Carbon) modes; verify contrast and zero-flicker reload.
 - Verify keyboard `Tab` / `Enter` navigation, skip link, visible focus rings, and `prefers-reduced-motion: reduce`.
 - Verify zero runtime console errors and zero CSP violations on built output.
+
+### Built-in Browser Pre-Flight
+
+- Before opening `http://localhost:4321` in the browser tool, check `curl -sf http://localhost:4321/_astro/status`; if not running, start `pnpm astro dev --background` and wait until `/_astro/status` returns `200`, then stop the background server (`pnpm astro dev stop`) after verification.

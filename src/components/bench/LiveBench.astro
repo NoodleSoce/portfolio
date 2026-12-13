@@ -29,6 +29,7 @@ const summaryId = "live-bench-sr-summary";
   <span class="live-bench-fiducial live-bench-fiducial-tr" aria-hidden="true">+</span>
   <span class="live-bench-fiducial live-bench-fiducial-bl" aria-hidden="true">+</span>
   <span class="live-bench-fiducial live-bench-fiducial-br" aria-hidden="true">+</span>
+  <span data-bench-palette-probe class="live-bench-palette-probe sr-only" aria-hidden="true"></span>
 
   <!-- Faceplate Top Bar -->
   <div class="live-bench-header flex flex-col gap-2.5 border-b pb-3">
@@ -141,6 +142,14 @@ initLiveBench();
   color: var(--bench-ink);
 }
 
+.live-bench-palette-probe {
+  background-color: var(--bench-screen);
+  border-top-color: var(--bench-grid);
+  outline-color: var(--bench-phosphor);
+  text-decoration-color: var(--bench-trigger);
+  color: var(--bench-ink);
+}
+
 .live-bench-fiducial {
   position: absolute;
   font-family: var(--font-mono);
@@ -198,7 +207,7 @@ initLiveBench();
 }
 
 .live-bench-chassis[data-reduced-motion="true"] .live-bench-badge {
-  color: color-mix(in oklch, var(--bench-ink) 78%, var(--bench-grid));
+  color: color-mix(in oklch, var(--bench-ink) 80%, var(--bench-grid));
 }
 
 .live-bench-mode-btn {
@@ -219,8 +228,8 @@ initLiveBench();
 
 .live-bench-mode-btn[data-active="true"] {
   border-color: var(--bench-phosphor);
-  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, var(--bench-screen));
-  color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 12%, var(--bench-screen));
+  color: color-mix(in oklch, var(--bench-phosphor) 84%, var(--bench-ink));
 }
 
 .live-bench-mode-btn:focus-visible {
@@ -282,7 +291,7 @@ initLiveBench();
 }
 
 .live-bench-label {
-  color: color-mix(in oklch, var(--bench-ink) 56%, var(--bench-grid));
+  color: color-mix(in oklch, var(--bench-ink) 66%, var(--bench-grid));
 }
 
 .live-bench-value {

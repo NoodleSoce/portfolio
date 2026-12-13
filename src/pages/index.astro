@@ -1,5 +1,6 @@
 ---
 import LiveBench from "@components/bench/LiveBench.astro";
+import NiriStrip from "@components/niri/NiriStrip.astro";
 import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
@@ -35,6 +36,8 @@ import BaseLayout from "@layouts/BaseLayout.astro";
       </div>
     </div>
   </section>
+
+  <NiriStrip />
 
   <section>
     <div class="bench-container py-[var(--space-lg)]">
