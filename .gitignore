@@ -10,3 +10,4 @@ assets-raw/
 *.log
 .pnpm-store/
 portfolio-context*.txt
+portfolio-diff*.txt

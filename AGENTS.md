@@ -7,8 +7,9 @@
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
-- `src/pages/`: `index.astro` (Day-1 landing shell) and `404.astro`.
+- `src/pages/`: `index.astro`, `projects/`, `labs.astro`, `notes.astro`, `about.astro`, and `404.astro`.
 - `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
+- `scripts/diff.mjs`: Node 24+ file-backed git diff reporter (`just diff`).
 
 ## Stack Invariants
 
@@ -28,7 +29,7 @@
 - `just prune` — Run `pnpm knip` dead-code/dependency check.
 - `just preview` — Build and serve locally via `wrangler dev`.
 - `just upgrade` — Check `pnpm outdated`.
-- `just diff` — Inspect working tree and diff against `HEAD~1`.
+- `just diff [range]` — Write git diff artifact to `portfolio-diff.txt` via `scripts/diff.mjs` and print size/token stats (supports `--out`, `--stdout`, `--include-lockfile`).
 - `just bundle [path]` — Write XML context bundle to `portfolio-context.txt` via `scripts/bundle.mjs` and print size/token stats.
 - Human-only (never run by agents): `just push`, `just deploy`, `just ship`.
 

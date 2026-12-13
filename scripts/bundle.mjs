@@ -9,6 +9,7 @@ const SKIP_FILES = new Set([
   "package-lock.json",
   "yarn.lock",
   "portfolio-context.txt",
+  "portfolio-diff.txt",
 ]);
 const BINARY_EXTS = new Set([
   ".png",
@@ -29,7 +30,10 @@ const BINARY_EXTS = new Set([
 ]);
 
 const isSkippedFile = (name) =>
-  SKIP_FILES.has(name) || name.endsWith(".lock") || /^portfolio-context.*\.txt$/i.test(name);
+  SKIP_FILES.has(name) ||
+  name.endsWith(".lock") ||
+  /^portfolio-context.*\.txt$/i.test(name) ||
+  /^portfolio-diff.*\.txt$/i.test(name);
 
 const escapeAttr = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const fmtInt = (value) => value.toLocaleString("en-US");

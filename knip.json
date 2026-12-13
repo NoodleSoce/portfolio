@@ -1,5 +1,5 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["scripts/bundle.mjs"],
+  "entry": ["scripts/bundle.mjs", "scripts/diff.mjs"],
   "ignoreDependencies": ["wrangler"]
 }

@@ -28,9 +28,9 @@ deploy: check
 
 ship: check push deploy
 
-diff:
-    git status --short
-    if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then git diff HEAD~1; elif git rev-parse --verify HEAD >/dev/null 2>&1; then git show --stat HEAD; fi
+# Write git diff artifact to portfolio-diff.txt and print size/token stats
+diff *args:
+    node scripts/diff.mjs {{args}}
 
 # Write XML context bundle to portfolio-context.txt and print size/token stats
 bundle *args:

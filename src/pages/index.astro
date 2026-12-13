@@ -1,5 +1,5 @@
 ---
-import { NAV_LINKS, SITE } from "@data/site";
+import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
@@ -38,7 +38,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
       </h2>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {NAV_LINKS.map((item) => (
+        {HOME_SECTIONS.map((item) => (
           <a
             href={item.href}
             class="group flex min-h-11 flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
