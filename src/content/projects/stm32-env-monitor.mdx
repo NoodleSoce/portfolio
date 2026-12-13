@@ -1,0 +1,190 @@
+---
+title: "STM32 Indoor Environmental Monitoring Unit"
+summary: "Bare-metal C environmental monitor on STM32F401VE (L476 register compatibility in Proteus) tracking temperature, inverted ambient light, and relative humidity via 12-bit ADC1, active-low GPIOC controls, 4-LED XOR fault logic, LM016L 16×2 LCD, and a 2N2222-driven 5 V buzzer—paired with a live Rust-WASM simulator."
+date: 2026-11-26
+domain: "embedded"
+course: "COE 241L"
+status: "completed"
+stack: ["C", "STM32F401VE", "ADC1 / GPIO", "HD44780 LCD", "Proteus", "Rust-WASM"]
+accentHue: 178
+featured: true
+draft: false
+---
+
+import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
+
+## System Overview
+
+Built for **COE 241L** at the American University of Sharjah (AUS) with lab partner Adnan Alhayek, this commercial-building indoor environmental monitor runs bare-metal C on an `STM32F401VE` simulated in Proteus via `proteus_l476_compat.h`, `lcd.h`, and `adc.h`. Every polling cycle samples three 12-bit `ADC1` channels concurrently in the background—ambient temperature (`TC1047A`), ambient light (`APDS-9002`), and relative humidity (`HIH-5030`)—regardless of which parameter is currently selected on the display.
+
+Three active-low push buttons on `GPIOC` govern system state: a latched power switch (`PC11`) and a 2-bit display selector (`PC12` MSB, `PC13` LSB) feeding an `LM016L` 16×2 HD44780 LCD. Four active-high red alert LEDs (`LD1` on `PA4–PA7`) expose system run state and fault combinations, including a single-fault XOR indicator on `PA6`. Audible alarms drive a 5 V piezo buzzer from `PA9` through a `2N2222` NPN transistor (`Q1`) protected by a `1N4007` flyback diode (`D1`).
+
+### Interactive Rust-WASM Bench
+
+The live simulator below compiles the exact C firmware state machine, 12-bit `ADC1` quantization, active-low `GPIOC->IDR` decoding, and `GPIOA->ODR` outputs to `no_std` Rust-WASM. It is also available as a standalone instrument view at [`/labs/stm32-env-monitor`](/labs/stm32-env-monitor).
+
+<Stm32EnvBench idPrefix="proj-stm32" />
+
+## Pin Mapping & GPIO Setup
+
+| Pin / Bus | Connected Hardware | Mode / Registers | Electrical & Functional Notes |
+| --- | --- | --- | --- |
+| `PC0` (`ADC1 Ch1`) | `TC1047A` Temp Sensor | Analog (`MODER=11`, `PUPDR=00`) | `0–3.3 V` linear analog output |
+| `PC1` (`ADC1 Ch2`) | `APDS-9002` Light Sensor | Analog (`MODER=11`, `PUPDR=00`) | `1 kΩ` pull-up (`R1`); `1.24 V` bright to `3.30 V` dark |
+| `PC2` (`ADC1 Ch3`) | `HIH-5030` Humidity Sensor | Analog (`MODER=11`, `PUPDR=00`) | `0–3.3 V` linear (`V_S = 3.3 V`) |
+| `PC11` | Power Push Button | Input (`MODER=00`, `PUPDR=00`) | Active-Low (`4.7 kΩ` pull-up + `470 Ω` series `R5`) |
+| `PC12` | Selector MSB | Input (`MODER=00`, `PUPDR=00`) | Active-Low (`4.7 kΩ` pull-up + `470 Ω` series `R6`) |
+| `PC13` | Selector LSB | Input (`MODER=00`, `PUPDR=00`) | Active-Low (`4.7 kΩ` pull-up + `470 Ω` series `R7`) |
+| `PA4–PA7` | `LED 1–LED 4` (`LD1`) | Output (`MODER=01`) | Active-High: `PA4` Status, `PA5` Hot+Dark, `PA6` XOR, `PA7` Hot+Humid |
+| `PA9` | Piezo Buzzer Driver | Output (`MODER=01`) | Active-High (`2N2222` NPN switching `5 V` + `1N4007` flyback) |
+| `PA8`, `PA10`, `PB3–PB5`, `PB10` | `LM016L` 16×2 LCD | 4-bit HD44780 parallel | `PA8` (`RS`), `PA10` (`E`), `D4–D7` via `lcd_init()` |
+
+### Register Initialization
+
+Peripheral clocks for `GPIOA` (bit 0) and `GPIOC` (bit 2) are enabled via `RCC->AHB2ENR |= 5UL`. `PC0–PC2` are configured for analog input with internal pull resistors disabled (`PUPDR = 00`), `PC11–PC13` are left as floating digital inputs backed by external `4.7 kΩ` pull-ups, and `PA4–PA7` plus `PA9` are initialized as digital outputs cleared to `0` before `lcd_init()` and `adc_init()` run:
+
+```c
+RCC->AHB2ENR |= 5UL;                  /* Enable GPIOA (bit 0) and GPIOC (bit 2) */
+
+/* PC0..PC2 = analog (11), PC11..PC13 = digital input (00), no internal pulls */
+GPIOC->MODER &= ~((0x3FUL << 0) | (0x3FUL << 22));
+GPIOC->MODER |=  0x3FUL;
+GPIOC->PUPDR &= ~((0x3FUL << 0) | (0x3FUL << 22));
+
+/* PA4..PA7 (LEDs) and PA9 (buzzer) = general-purpose output (01) */
+GPIOA->MODER &= ~((0xFFUL << 8) | (3UL << 18));
+GPIOA->MODER |=  ((0x55UL << 8) | (1UL << 18));
+GPIOA->ODR   &= ~((0xFUL  << 4) | (1UL << 9));
+
+lcd_init();
+adc_init();
+```
+
+## Sensor Equations & Thresholds
+
+All three analog sensors are sampled through a 12-bit unipolar `ADC1` referenced to $V_{\text{ref}} = 3.3\;\text{V}$, converting raw ADC counts into terminal voltage with a quantization step of roughly $805.7\;\mu\text{V}$:
+
+$$
+V_{\text{out}} = \frac{\text{ADC}}{4096} \times 3.3\;\text{V}, \qquad V_{\text{LSB}} = \frac{3.3}{4096} \approx 805.7\;\mu\text{V}
+$$
+
+The `TC1047A` outputs $0.50\;\text{V}$ at $0\,^\circ\text{C}$ with a $10\;\text{mV}/^\circ\text{C}$ slope, while the `HIH-5030` ratiometric humidity curve is evaluated at supply $V_S = 3.3\;\text{V}$:
+
+$$
+T_{^\circ\text{C}} = \frac{V_{\text{temp}} - 0.5}{0.01}, \qquad T_{^\circ\text{F}} = \frac{9}{5}T_{^\circ\text{C}} + 32, \qquad \text{RH}\,(\%) = \frac{(V_{\text{humid}} / 3.3) - 0.1515}{0.00636}
+$$
+
+Temperature is classified as normal across $18.0\,^\circ\text{C} \le T \le 28.0\,^\circ\text{C}$ ($64.4\,^\circ\text{F}$ to $82.4\,^\circ\text{F}$), and relative humidity is normal across $30.0\% \le \text{RH} \le 60.0\%$. Because `APDS-9002` is wired with an inverted $1\;\text{k}\Omega$ pull-up (`R1`), voltage rises as illumination drops ($1.24\;\text{V}$ at full brightness up to $3.30\;\text{V}$ in full darkness), and the room is classified as `Dark` strictly when $V_{\text{light}} > 3.0\;\text{V}$.
+
+| Sensor | ADC1 Channel | Normal Band | Fault / State Rule |
+| --- | --- | --- | --- |
+| `TC1047A` Temperature | `PC0` (`Ch1`) | $18.0\,^\circ\text{C} \le T \le 28.0\,^\circ\text{C}$ | `Low` if $T < 18.0\,^\circ\text{C}$, `High` if $T > 28.0\,^\circ\text{C}$ |
+| `HIH-5030` Humidity | `PC2` (`Ch3`) | $30.0\% \le \text{RH} \le 60.0\%$ | `Low` if $\text{RH} < 30.0\%$, `High` if $\text{RH} > 60.0\%$ |
+| `APDS-9002` Ambient Light | `PC1` (`Ch2`) | $1.24\;\text{V} \le V_{\text{light}} \le 3.00\;\text{V}$ (`Bright`) | `Dark` strictly when $V_{\text{light}} > 3.0\;\text{V}$ |
+
+> **12-bit quantization edge at `30.0% RH`:** Setting a humidity stimulus to exactly `30.0% RH` places the ideal sensor voltage at $3.3 \times (0.00636 \times 30.0 + 0.1515) = 1.12959\;\text{V}$, which truncates to 12-bit code `1402` (`1.12954 V`). Back-converting code `1402` yields `29.9977% < 30.0%` in ideal math (and `29.76%` under Proteus analog tolerances), triggering `Low` while 2-decimal LCD rounding (`%.2f`) can still print `30.00 %`[^1]. You can reproduce this exact boundary by clicking **30.0% Quantization Edge** in the embedded bench above.
+
+## Firmware Architecture
+
+The main superloop polls the active-low power latch (`PC11`) first on every pass. When `btn_power` is released (`!btn_power`), firmware immediately clears `PA4–PA7` and `PA9`, calls `lcd_clear()`, resets `started = 0`, and waits `Delay(50)` before re-sampling `PC11`.
+
+When `PC11` is pressed while `started == 0`, the firmware executes a `2.8 s` startup sequence consisting of 4 LCD dots (`"Initializing."` through `"Initializing...."`) each paired with a 7-step symmetric LED sweep (`PA4 → PA5 → PA6 → PA7 → PA6 → PA5 → PA4`, `100 ms` per step). A mid-loop `PC11` abort check breaks out of the sweep if power is dropped early, and a post-loop guard verifies `PC11` is still asserted before clearing the LCD, latching `PA4`, and setting `started = 1`.
+
+Once active (`started == 1`), each `500 ms` pass reads `ADC1` channels `1`, `2`, and `3`, updates the boolean fault flags, drives `PA4–PA7` via combinational fault rules (`PA4` Status ON, `PA5` `temp_high && is_dark`, `PA6` single-fault XOR `temp_out != hum_out`, `PA7` `temp_high && hum_high`), and routes the LCD and `PA9` buzzer through the 2-bit `selector = (btn_msb << 1) | btn_lsb`:
+
+| `PC12` (MSB) | `PC13` (LSB) | `selector` | LCD Display Line 1 | Buzzer (`PA9`) Condition |
+| --- | --- | --- | --- | --- |
+| `1` (Released) | `1` (Released) | `00` | `Temp: XX.XX C` | `temp_out` ($T < 18.0$ or $T > 28.0\,^\circ\text{C}$) |
+| `1` (Released) | `0` (Pressed) | `01` | `Hum:  XX.XX %` | `hum_out` ($\text{RH} < 30.0\%$ or $\text{RH} > 60.0\%$) |
+| `0` (Pressed) | `1` (Released) | `10` | `Light: X.XX V` | Exempt (always `0`, `Bright` / `Dark` shown on Line 2) |
+| `0` (Pressed) | `0` (Pressed) | `11` | `Temp: XX.XX F` | `temp_out` ($T < 18.0$ or $T > 28.0\,^\circ\text{C}$) |
+
+### Startup Animation & Abort Guard
+
+```c
+const uint32_t led_seq[7] = {
+  1UL << 4, 1UL << 5, 1UL << 6, 1UL << 7,
+  1UL << 6, 1UL << 5, 1UL << 4
+};
+const char *dots[4] = {
+  "Initializing.", "Initializing..", "Initializing...", "Initializing...."
+};
+
+for (int d = 0; d < 4; d++) {
+  lcd_clear();
+  lcd_print(dots[d]);
+  for (int s = 0; s < 7; s++) {
+    if ((GPIOC->IDR & (1UL << 11)) != 0) {   /* PC11 released mid-sweep */
+      GPIOA->ODR &= ~((0xFUL << 4) | (1UL << 9));
+      lcd_clear();
+      started = 0;
+      break;
+    }
+    GPIOA->ODR = (GPIOA->ODR & ~(0xFUL << 4)) | led_seq[s];
+    Delay(100);
+  }
+  if ((GPIOC->IDR & (1UL << 11)) != 0) break; /* Post-loop abort guard */
+}
+
+if ((GPIOC->IDR & (1UL << 11)) == 0) {
+  lcd_clear();
+  GPIOA->ODR = (GPIOA->ODR & ~(0xFUL << 4)) | (1UL << 4); /* Latch PA4 */
+  started = 1;
+}
+```
+
+### LED XOR & Mode-Gated Buzzer Dispatch
+
+```c
+uint32_t odr = (1UL << 4);                       /* PA4: system active */
+if (temp_high && is_dark) odr |= (1UL << 5);     /* PA5: Hot + Dark */
+if (temp_out != hum_out)  odr |= (1UL << 6);     /* PA6: Single-fault XOR */
+if (temp_high && hum_high) odr |= (1UL << 7);    /* PA7: Hot + Humid */
+
+uint8_t btn_msb = ((GPIOC->IDR & (1UL << 12)) == 0) ? 1U : 0U;
+uint8_t btn_lsb = ((GPIOC->IDR & (1UL << 13)) == 0) ? 1U : 0U;
+uint8_t selector = (uint8_t)((btn_msb << 1) | btn_lsb);
+
+uint8_t buzzer_on = 0U;
+switch (selector) {
+  case 0: /* 00: Temp C */  buzzer_on = temp_out; break;
+  case 1: /* 01: Hum % */   buzzer_on = hum_out;  break;
+  case 2: /* 10: Light V */ buzzer_on = 0U;       break; /* Buzzer exempt */
+  case 3: /* 11: Temp F */  buzzer_on = temp_out; break;
+}
+
+if (buzzer_on) odr |= (1UL << 9);                /* PA9 -> 2N2222 Q1 */
+GPIOA->ODR = (GPIOA->ODR & ~((0xFUL << 4) | (1UL << 9))) | odr;
+Delay(500);
+```
+
+## Proteus Verification Results
+
+| # | Test Case | Mode (`PC12:PC13`) | Observed LCD Output | LEDs (`PA4–PA7`) | Buzzer (`PA9`) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Startup Sequence (`PC11` latched) | Any | `Initializing....` (`2.8 s` sweep) | Symmetric `PA4↔PA7` sweep, then `PA4` latched | OFF |
+| 2 | Normal Temperature | `00` (`°C`) | `Temp: 25.00 C` / `Normal` | `PA4` ON | OFF |
+| 3 | Low Humidity | `01` (`%RH`) | `Hum:  27.80 %` / `Low` | `PA4`, `PA6` ON | ON |
+| 4 | Lower Boundary (`30.0% RH` stimulus) | `01` (`%RH`) | `Hum:  29.76 %` / `Low` | `PA4`, `PA6` ON | ON |
+| 5 | Normal Humidity | `01` (`%RH`) | `Hum:  34.22 %` / `Normal` | `PA4` ON | OFF |
+| 6 | Upper Boundary (`60.0% RH` stimulus) | `01` (`%RH`) | `Hum:  59.67 %` / `Normal` | `PA4` ON | OFF |
+| 7 | High Humidity | `01` (`%RH`) | `Hum:  65.31 %` / `High` | `PA4`, `PA6` ON | ON |
+| 8 | Dark Room + High Temp (Hot & Humid) | `10` (`Light`) | `Light: 3.29 V` / `Dark` | `PA4`, `PA5`, `PA7` ON (`PA6` OFF) | OFF (Exempt) |
+| 9 | Hot & Humid Combined Fault | `11` (`°F`) | `Temp: 114.71 F` / `High` | `PA4`, `PA7` ON (`PA6` XOR OFF) | ON |
+
+## Pitfalls & Improvements
+
+### Debugging Pitfalls
+
+1. **Startup inner-loop `break` without post-loop guard:** Releasing `PC11` mid-animation originally broke only the inner 7-step LED `for` loop, allowing the outer 4-dot loop to continue or still fall through to `started = 1`. Adding a post-loop `PC11` check before latching `PA4` and `started` made power-off abort deterministic at any step.
+2. **Inverted `APDS-9002` pull-up curve:** Because the phototransistor pulls `PC1` toward ground through `R1` as light increases, higher light produces *lower* ADC voltage. Empirical Proteus sweeps established the active span (`1.24 V` bright to `3.30 V` dark) and placed the `Dark` threshold strictly above `3.0 V`.
+3. **Active-low `GPIOC->IDR` normalization:** External `4.7 kΩ` pull-ups mean a pressed switch reads `0` and a released switch reads `1`. Evaluating `((GPIOC->IDR & (1UL << pin)) == 0)` once at the top of the loop into explicit flags (`temp_low`, `hum_out`, `selector`) prevented inverted conditional bugs downstream.
+4. **30.0% RH quantization offset:** Because `ADC1` truncates analog voltages to 12-bit integer steps, setting `30.0% RH` lands one LSB below the threshold boundary (`29.76%` in Proteus, `29.9977%` ideal), whereas `60.0% RH` quantizes just inside (`59.67%` / `59.98%`).
+
+### Proposed Improvements
+
+- **Replace blocking `Delay(500)` with a hardware timer interrupt:** Removing the `500 ms` blocking wait eliminates push-button response lag when toggling `PC11–PC13` between polls. Toggle **Timer IRQ (Improved)** in the [interactive bench](#interactive-rust-wasm-bench) above to compare `500 ms` polling lag against a `16 ms` timer-driven pass.
+- **Multi-sample ADC averaging:** Averaging 8–16 consecutive `ADC1` conversions per channel suppresses high-frequency sensor ripple on physical silicon.
+- **Targeted LCD cursor updates:** Replacing full `lcd_clear()` wipes on every cycle with fixed DDRAM coordinate writes eliminates visible character flicker on real HD44780 glass.
+
+[^1]: Normal temperature ($18.0\,^\circ\text{C} \le T \le 28.0\,^\circ\text{C}$) and normal humidity ($30.0\% \le \text{RH} \le 60.0\%$) are implemented with inclusive normal bounds, flagging faults only on `< 30.0` or `> 60.0`. Because 12-bit quantization rounds `30.0%` down to code `1402` (`29.9977%`), `rh < 30.0` evaluates `true` while a 2-decimal formatter displays `30.00 %`.
