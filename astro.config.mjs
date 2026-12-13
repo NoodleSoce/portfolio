@@ -106,6 +106,9 @@ export default defineConfig({
         "img-src 'self' data:",
         "font-src 'self'",
       ],
+      scriptDirective: {
+        resources: ["'self'", "'wasm-unsafe-eval'"],
+      },
       styleDirective: {
         resources: [{ resource: "'unsafe-inline'", kind: "attribute" }],
       },

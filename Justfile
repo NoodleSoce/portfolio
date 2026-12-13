@@ -6,6 +6,11 @@ default:
 dev:
     pnpm astro dev
 
+wasm:
+    cargo build --manifest-path crates/stm32-env-sim/Cargo.toml --target wasm32-unknown-unknown --release
+    mkdir -p src/assets/wasm
+    cp crates/stm32-env-sim/target/wasm32-unknown-unknown/release/stm32_env_sim.wasm src/assets/wasm/stm32_env_sim.wasm
+
 check:
     pnpm biome check --write .
     pnpm astro check

@@ -1,0 +1,962 @@
+---
+interface Props {
+  idPrefix?: string;
+}
+
+const { idPrefix = "stm32" } = Astro.props;
+const tempSliderId = `${idPrefix}-temp-slider`;
+const humidSliderId = `${idPrefix}-humid-slider`;
+const lightSliderId = `${idPrefix}-light-slider`;
+
+const LCD_INDICES = Array.from({ length: 16 }, (_, idx) => idx);
+
+const LED_DEFS = [
+  { bit: 4, pin: "PA4", name: "LED1 Status", rule: "started == 1", role: "status" },
+  { bit: 5, pin: "PA5", name: "LED2 Hot+Dark", rule: "T > 28°C ∧ V_L > 3V", role: "alert" },
+  { bit: 6, pin: "PA6", name: "LED3 Single XOR", rule: "T_out ⊕ RH_out", role: "alert" },
+  { bit: 7, pin: "PA7", name: "LED4 Hot+Humid", rule: "T > 28°C ∧ RH > 60%", role: "alert" },
+] as const;
+
+const SELECTOR_PICKS = [
+  { val: 0, code: "00", label: "°C" },
+  { val: 1, code: "01", label: "%RH" },
+  { val: 2, code: "10", label: "Light" },
+  { val: 3, code: "11", label: "°F" },
+] as const;
+
+const PRESET_DEFS = [
+  { id: "startup-sweep", label: "Startup Sweep" },
+  { id: "normal-25c", label: "Normal 25 °C" },
+  { id: "rh-30-edge", label: "30.0% Quantization Edge" },
+  { id: "rh-60-edge", label: "60.0% Upper Edge" },
+  { id: "dark-hot-light", label: "Dark + Hot (Light Exempt)" },
+  { id: "hot-humid-f", label: "Hot & Humid (°F)" },
+] as const;
+
+const ODR_BITS = [4, 5, 6, 7, 9] as const;
+const IDR_BITS = [11, 12, 13] as const;
+const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buzzer_on"] as const;
+---
+
+<section
+  class="stm32-bench relative rounded-[var(--radius-md)] border border-[var(--bench-grid)] bg-[var(--bench-screen)] p-3 text-[var(--bench-ink)] sm:p-5"
+  data-stm32-bench
+  aria-label="STM32 Indoor Environmental Monitoring Unit Hardware Simulator"
+>
+  <!-- Corner Fiducials -->
+  <span class="bench-fiducial bench-fiducial-tl" aria-hidden="true">+</span>
+  <span class="bench-fiducial bench-fiducial-tr" aria-hidden="true">+</span>
+  <span class="bench-fiducial bench-fiducial-bl" aria-hidden="true">+</span>
+  <span class="bench-fiducial bench-fiducial-br" aria-hidden="true">+</span>
+
+  <!-- Chassis Status Bar -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--bench-grid)] pb-3 font-mono text-[length:var(--text-xs)]"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-medium tracking-wider text-[var(--bench-phosphor)]">
+        COE 241L // STM32F401VE
+      </span>
+      <span class="text-[color-mix(in_oklch,var(--bench-ink)_55%,transparent)]">
+        L476-COMPAT · RUST-WASM
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span
+        data-phase-badge
+        data-phase="off"
+        class="bench-pill border border-[var(--bench-grid)] px-2 py-0.5 uppercase tracking-wider"
+      >
+        OFF
+      </span>
+      <span
+        data-sample-count
+        class="rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-2 py-0.5 text-[color-mix(in_oklch,var(--bench-ink)_78%,transparent)]"
+      >
+        SAMPLES 0000
+      </span>
+      <span
+        data-mode-badge
+        class="rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-2 py-0.5 text-[color-mix(in_oklch,var(--bench-ink)_78%,transparent)]"
+      >
+        DELAY(500) · 500ms
+      </span>
+      <span
+        data-bench-status
+        data-state="loading"
+        class="rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-2 py-0.5 text-[color-mix(in_oklch,var(--bench-ink)_65%,transparent)]"
+      >
+        LOADING WASM...
+      </span>
+    </div>
+  </div>
+
+  <!-- Top Instrument Face: LM016L 16x2 LCD + Output Bank -->
+  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+    <!-- LM016L 16x2 HD44780 Character Matrix -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_88%,oklch(0.08_0.004_80))] p-3 sm:p-4 lg:col-span-7"
+    >
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 font-mono text-[length:var(--text-xs)]"
+      >
+        <span class="font-medium tracking-wider text-[var(--bench-ink)]">
+          LM016L · 16×2 HD44780 LCD
+        </span>
+        <span
+          data-lcd-power
+          class="text-[color-mix(in_oklch,var(--bench-phosphor)_88%,var(--bench-ink))]"
+        >
+          VDD · STANDBY
+        </span>
+      </div>
+
+      <div
+        data-lcd-screen
+        data-powered="false"
+        class="lcd-bezel rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2 sm:p-3"
+      >
+        <div class="lcd-row" aria-hidden="true">
+          {LCD_INDICES.map((col) => (
+            <span class="lcd-cell" data-lcd-cell={col}>
+              &nbsp;
+            </span>
+          ))}
+        </div>
+        <div class="lcd-row mt-1" aria-hidden="true">
+          {LCD_INDICES.map((col) => (
+            <span class="lcd-cell" data-lcd-cell={col + 16}>
+              &nbsp;
+            </span>
+          ))}
+        </div>
+        <p class="sr-only" data-lcd-sr aria-live="polite">LCD initializing</p>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 font-mono text-[length:var(--text-xs)] text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+      >
+        <span>CTRL: PA8 (RS) · PA10 (E) · 4-BIT DATA</span>
+        <span>DDRAM: 32 BYTES ASCII</span>
+      </div>
+    </div>
+
+    <!-- Output Bank: 4-LED Strip + Piezo Buzzer -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_88%,oklch(0.08_0.004_80))] p-3 sm:p-4 lg:col-span-5"
+    >
+      <div class="flex items-center justify-between font-mono text-[length:var(--text-xs)]">
+        <span class="font-medium tracking-wider text-[var(--bench-ink)]">
+          OUTPUT BANK · GPIOA
+        </span>
+        <span class="text-[color-mix(in_oklch,var(--bench-ink)_60%,transparent)]">
+          LD1 + Q1 DRIVER
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        {LED_DEFS.map((led) => (
+          <div
+            data-led-bit={led.bit}
+            data-led-role={led.role}
+            data-lit="false"
+            class="led-tile flex min-w-0 items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2"
+          >
+            <span class="led-diode mt-0.5 shrink-0" aria-hidden="true"></span>
+            <div class="min-w-0 flex-1 font-mono">
+              <div class="flex items-center justify-between gap-1 text-[length:var(--text-xs)]">
+                <span class="font-medium text-[var(--bench-ink)]">{led.pin}</span>
+                <span data-led-state class="led-state-text">
+                  OFF
+                </span>
+              </div>
+              <p class="truncate text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_78%,transparent)]">
+                {led.name}
+              </p>
+              <p class="truncate text-[0.65rem] text-[color-mix(in_oklch,var(--bench-ink)_55%,transparent)]">
+                {led.rule}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- Piezo Buzzer + Audio Toggle -->
+      <div
+        data-buzzer-card
+        data-active="false"
+        class="buzzer-tile flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 font-mono"
+      >
+        <div class="min-w-0 space-y-0.5">
+          <div class="flex items-center gap-2 text-[length:var(--text-xs)]">
+            <span class="buzzer-indicator shrink-0" aria-hidden="true"></span>
+            <span class="font-medium text-[var(--bench-ink)]">PIEZO BUZZER</span>
+            <span data-buzzer-state class="buzzer-state-text">SILENT</span>
+          </div>
+          <p
+            data-buzzer-pin
+            class="text-[0.68rem] text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+          >
+            PA9=0 · Q1 CUTOFF
+          </p>
+          <p class="text-[0.65rem] text-[color-mix(in_oklch,var(--bench-ink)_52%,transparent)]">
+            PA9 → 2N2222 Q1 → 5V + Flyback Diode
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-buzzer-audio-btn
+          data-enabled="false"
+          aria-pressed="false"
+          class="bench-btn inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 font-mono text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]"
+        >
+          <span data-buzzer-audio-label>Buzzer Audio: Muted</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timing Bar + Proteus Verification Presets -->
+  <div
+    class="mt-4 space-y-3 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_90%,oklch(0.09_0.004_80))] p-3 sm:p-4"
+  >
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="min-w-0 flex-1 space-y-1.5">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[length:var(--text-xs)]"
+        >
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_72%,transparent)]">
+            FIRMWARE LOOP TIMING
+          </span>
+          <span data-delay-text class="text-[var(--bench-phosphor)]">
+            Delay(500) · 500 / 500 ms
+          </span>
+        </div>
+        <div
+          class="h-2 w-full overflow-hidden rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[oklch(0.1_0.004_80)]"
+        >
+          <div data-delay-fill data-phase="off" class="delay-bar-fill h-full w-full"></div>
+        </div>
+      </div>
+
+      <fieldset class="m-0 flex flex-wrap gap-2 border-0 p-0">
+        <legend class="sr-only">Firmware polling timing mode</legend>
+        <button
+          type="button"
+          data-irq-mode="0"
+          data-active="true"
+          aria-pressed="true"
+          class="bench-btn inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 font-mono text-[length:var(--text-xs)]"
+        >
+          Delay(500) (Original C)
+        </button>
+        <button
+          type="button"
+          data-irq-mode="1"
+          data-active="false"
+          aria-pressed="false"
+          class="bench-btn inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 font-mono text-[length:var(--text-xs)]"
+        >
+          Timer IRQ (Improved)
+        </button>
+      </fieldset>
+    </div>
+
+    <div class="border-t border-[var(--bench-grid)] pt-3">
+      <p
+        class="mb-2 font-mono text-[length:var(--text-xs)] text-[color-mix(in_oklch,var(--bench-ink)_65%,transparent)]"
+      >
+        PROTEUS VERIFICATION PRESETS
+      </p>
+      <div class="flex flex-wrap gap-2">
+        {PRESET_DEFS.map((preset) => (
+          <button
+            type="button"
+            data-preset={preset.id}
+            data-active="false"
+            class="bench-btn inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 font-mono text-[length:var(--text-xs)]"
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+
+  <!-- Hardware Controls: Active-Low Push Buttons + Analog Sensors -->
+  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+    <!-- Active-Low Push Buttons & Selector Quick-Pick -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_88%,oklch(0.08_0.004_80))] p-3 sm:p-4 lg:col-span-5"
+    >
+      <div class="space-y-1">
+        <div class="flex items-center justify-between font-mono text-[length:var(--text-xs)]">
+          <span class="font-medium tracking-wider text-[var(--bench-ink)]">
+            DIGITAL INPUTS · GPIOC->IDR
+          </span>
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_58%,transparent)]">
+            ACTIVE-LOW
+          </span>
+        </div>
+        <p
+          class="font-mono text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_58%,transparent)]"
+        >
+          External 4.7 kΩ pull-ups + 470 Ω series (PUPDR = 0)
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <button
+          type="button"
+          data-hw-btn="power"
+          data-pressed="true"
+          aria-pressed="true"
+          class="hw-push-btn flex min-h-12 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 py-2 text-left font-mono"
+        >
+          <span class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]">
+            PC11 · Power Latch
+          </span>
+          <span data-pin-level class="hw-pin-level text-[0.7rem]">LOW 0 · PRESSED</span>
+        </button>
+
+        <button
+          type="button"
+          data-hw-btn="msb"
+          data-pressed="false"
+          aria-pressed="false"
+          class="hw-push-btn flex min-h-12 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 py-2 text-left font-mono"
+        >
+          <span class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]">
+            PC12 · Selector MSB
+          </span>
+          <span data-pin-level class="hw-pin-level text-[0.7rem]">HIGH 1 · RELEASED</span>
+        </button>
+
+        <button
+          type="button"
+          data-hw-btn="lsb"
+          data-pressed="false"
+          aria-pressed="false"
+          class="hw-push-btn flex min-h-12 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-3 py-2 text-left font-mono"
+        >
+          <span class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]">
+            PC13 · Selector LSB
+          </span>
+          <span data-pin-level class="hw-pin-level text-[0.7rem]">HIGH 1 · RELEASED</span>
+        </button>
+      </div>
+
+      <fieldset class="m-0 space-y-2 border-0 border-t border-[var(--bench-grid)] p-0 pt-3">
+        <legend
+          class="font-mono text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_65%,transparent)]"
+        >
+          SELECTOR QUICK-PICK (SYNCED WITH PC12 / PC13)
+        </legend>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {SELECTOR_PICKS.map((item) => (
+            <button
+              type="button"
+              data-sel-pick={item.val}
+              data-active={item.val === 0 ? "true" : "false"}
+              aria-pressed={item.val === 0 ? "true" : "false"}
+              class="bench-btn inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-2 font-mono text-[length:var(--text-xs)]"
+            >
+              <span class="text-[color-mix(in_oklch,var(--bench-ink)_60%,transparent)]">
+                {item.code}
+              </span>
+              <span class="font-medium">{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+
+    <!-- Analog Sensor Sliders -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_88%,oklch(0.08_0.004_80))] p-3 sm:p-4 lg:col-span-7"
+    >
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 font-mono text-[length:var(--text-xs)]"
+      >
+        <span class="font-medium tracking-wider text-[var(--bench-ink)]">
+          ANALOG SENSORS · ADC1 (12-BIT · 3.3V VREF)
+        </span>
+        <span class="text-[color-mix(in_oklch,var(--bench-ink)_58%,transparent)]">
+          PC0 · PC1 · PC2
+        </span>
+      </div>
+
+      <!-- TC1047A Temp -->
+      <div class="space-y-1.5 border-b border-[var(--bench-grid)] pb-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono">
+          <label
+            for={tempSliderId}
+            class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]"
+          >
+            TC1047A Temp · PC0 (ADC1 CH1)
+          </label>
+          <span
+            data-sensor-val="temp"
+            class="text-[length:var(--text-sm)] font-medium text-[var(--bench-phosphor)]"
+          >
+            25.0 °C
+          </span>
+        </div>
+        <input
+          id={tempSliderId}
+          type="range"
+          min="-10"
+          max="60"
+          step="0.5"
+          value="25"
+          data-sensor="temp"
+          class="bench-slider w-full"
+        >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+        >
+          <span data-sensor-meta="temp">V_out 0.750 V · ADC 930</span>
+          <span>Range: −10..60 °C · Normal: 18–28 °C</span>
+        </div>
+      </div>
+
+      <!-- HIH-5030 Humidity -->
+      <div class="space-y-1.5 border-b border-[var(--bench-grid)] pb-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono">
+          <label
+            for={humidSliderId}
+            class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]"
+          >
+            HIH-5030 Humidity · PC2 (ADC1 CH3)
+          </label>
+          <span
+            data-sensor-val="humid"
+            class="text-[length:var(--text-sm)] font-medium text-[var(--bench-phosphor)]"
+          >
+            45.0 %RH
+          </span>
+        </div>
+        <input
+          id={humidSliderId}
+          type="range"
+          min="0"
+          max="100"
+          step="0.5"
+          value="45"
+          data-sensor="humid"
+          class="bench-slider w-full"
+        >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+        >
+          <span data-sensor-meta="humid">V_out 1.444 V · ADC 1792</span>
+          <span>Range: 0..100 %RH · Normal: 30–60 %</span>
+        </div>
+      </div>
+
+      <!-- APDS-9002 Light -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 font-mono">
+          <label
+            for={lightSliderId}
+            class="text-[length:var(--text-xs)] font-medium text-[var(--bench-ink)]"
+          >
+            APDS-9002 Ambient Light · PC1 (ADC1 CH2)
+          </label>
+          <span
+            data-sensor-val="light"
+            class="text-[length:var(--text-sm)] font-medium text-[var(--bench-phosphor)]"
+          >
+            2.00 V (Bright)
+          </span>
+        </div>
+        <input
+          id={lightSliderId}
+          type="range"
+          min="1.24"
+          max="3.30"
+          step="0.01"
+          value="2.00"
+          data-sensor="light"
+          class="bench-slider w-full"
+        >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+        >
+          <span data-sensor-meta="light">Inverted 1 kΩ · ADC 2482</span>
+          <span>1.24 V Bright → 3.30 V Dark · Dark &gt; 3.00 V</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Register & Bus Inspector -->
+  <div
+    class="mt-4 space-y-3 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] bg-[color-mix(in_oklch,var(--bench-screen)_92%,oklch(0.07_0.004_80))] p-3 font-mono sm:p-4"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-xs)]">
+      <span class="font-medium tracking-wider text-[var(--bench-ink)]">
+        LIVE REGISTER &amp; BUS INSPECTOR
+      </span>
+      <span class="text-[color-mix(in_oklch,var(--bench-ink)_58%,transparent)]">
+        MEMORY-MAPPED PERIPHERALS (ZERO-COPY SNAPSHOT)
+      </span>
+    </div>
+
+    <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <!-- Clock & Mode Config -->
+      <div
+        class="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 text-[0.72rem]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >RCC->AHB2ENR</span
+          >
+          <span data-reg="rcc" class="text-[var(--bench-phosphor)]">0x00000005</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >GPIOA->MODER</span
+          >
+          <span data-reg="gpioa-moder" class="text-[var(--bench-ink)]">0x00155500</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >GPIOC MOD/PUPD</span
+          >
+          <span data-reg="gpioc-moder" class="text-[var(--bench-ink)]"
+            >0x0000003F / 0x00000000</span
+          >
+        </div>
+      </div>
+
+      <!-- GPIOA->ODR -->
+      <div
+        class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 text-[0.72rem]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >GPIOA->ODR</span
+          >
+          <span data-reg="gpioa-odr" class="text-[var(--bench-phosphor)]">0x00000000</span>
+        </div>
+        <div class="flex flex-wrap gap-1">
+          {ODR_BITS.map((bit) => (
+            <span
+              data-odr-bit={bit}
+              data-high="false"
+              class="reg-bit-pill rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-1.5 py-0.5 text-[0.68rem]"
+            >
+              {`PA${bit}:0`}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <!-- GPIOC->IDR -->
+      <div
+        class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 text-[0.72rem]"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >GPIOC->IDR</span
+          >
+          <span data-reg="gpioc-idr" class="text-[var(--bench-phosphor)]">0x00003800</span>
+        </div>
+        <div class="flex flex-wrap gap-1">
+          {IDR_BITS.map((bit) => (
+            <span
+              data-idr-bit={bit}
+              data-pressed="false"
+              class="reg-idr-pill rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-1.5 py-0.5 text-[0.68rem]"
+            >
+              {`PC${bit}:1`}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- ADC1 Channels + Firmware Flags -->
+    <div class="grid gap-3 lg:grid-cols-12">
+      <div
+        class="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 text-[0.72rem] lg:col-span-7"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >ADC1 CH1 (PC0 Temp)</span
+          >
+          <span data-adc="ch1" class="text-[var(--bench-ink)]">0x000 (0000) · 0.000V · 0.00°C</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >ADC1 CH2 (PC1 Light)</span
+          >
+          <span data-adc="ch2" class="text-[var(--bench-ink)]">0x000 (0000) · 0.000V</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]"
+            >ADC1 CH3 (PC2 Humid)</span
+          >
+          <span data-adc="ch3" class="text-[var(--bench-ink)]">0x000 (0000) · 0.000V · 0.00%</span>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--bench-grid)] p-2.5 text-[0.72rem] lg:col-span-5"
+      >
+        <span class="text-[color-mix(in_oklch,var(--bench-ink)_62%,transparent)]">
+          FIRMWARE STATE FLAGS
+        </span>
+        <div class="flex flex-wrap gap-1.5">
+          {FLAG_KEYS.map((key) => (
+            <span
+              data-flag={key}
+              data-active="false"
+              class="flag-pill rounded-[var(--radius-sm)] border border-[var(--bench-grid)] px-1.5 py-0.5 text-[0.68rem]"
+            >
+              {`${key}=0`}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+import { mountStm32Benches } from "@scripts/stm32-sim";
+
+mountStm32Benches();
+</script>
+
+<style>
+.stm32-bench {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklch, var(--bench-grid) 36%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--bench-grid) 36%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 1.5rem 1.5rem;
+}
+
+.bench-fiducial {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: color-mix(in oklch, var(--bench-phosphor) 55%, var(--bench-grid));
+  pointer-events: none;
+  user-select: none;
+}
+
+.bench-fiducial-tl {
+  top: 0.2rem;
+  left: 0.3rem;
+}
+
+.bench-fiducial-tr {
+  top: 0.2rem;
+  right: 0.3rem;
+}
+
+.bench-fiducial-bl {
+  bottom: 0.2rem;
+  left: 0.3rem;
+}
+
+.bench-fiducial-br {
+  bottom: 0.2rem;
+  right: 0.3rem;
+}
+
+.bench-pill[data-phase="active"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 15%, transparent);
+  color: var(--bench-phosphor);
+}
+
+.bench-pill[data-phase="init"] {
+  border-color: var(--bench-trigger);
+  background-color: color-mix(in oklch, var(--bench-trigger) 15%, transparent);
+  color: var(--bench-trigger);
+}
+
+.bench-pill[data-phase="off"] {
+  color: color-mix(in oklch, var(--bench-ink) 55%, transparent);
+}
+
+[data-bench-status][data-state="ready"] {
+  border-color: color-mix(in oklch, var(--bench-phosphor) 55%, var(--bench-grid));
+  color: var(--bench-phosphor);
+}
+
+[data-bench-status][data-state="error"] {
+  border-color: var(--bench-trigger);
+  color: var(--bench-trigger);
+}
+
+/* LM016L 16x2 HD44780 LCD */
+.lcd-bezel {
+  background-color: oklch(0.11 0.014 178);
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.lcd-bezel[data-powered="true"] {
+  background-color: oklch(0.16 0.032 178);
+  border-color: color-mix(in oklch, var(--bench-phosphor) 65%, var(--bench-grid));
+}
+
+.lcd-row {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.lcd-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 5 / 7;
+  border-radius: 1px;
+  border: 1px solid color-mix(in oklch, var(--bench-grid) 55%, transparent);
+  background-color: color-mix(in oklch, var(--bench-screen) 75%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(0.72rem, 2.9vw, 1.2rem);
+  font-weight: 500;
+  line-height: 1;
+  color: color-mix(in oklch, var(--bench-ink) 25%, transparent);
+  user-select: none;
+}
+
+.lcd-bezel[data-powered="true"] .lcd-cell {
+  border-color: color-mix(in oklch, var(--bench-phosphor) 22%, var(--bench-grid));
+  background-color: color-mix(in oklch, var(--bench-phosphor) 7%, oklch(0.14 0.025 178));
+  color: var(--bench-phosphor);
+}
+
+/* LED Output Bank */
+.led-diode {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bench-grid);
+  background-color: oklch(0.15 0.005 80);
+}
+
+.led-state-text {
+  color: color-mix(in oklch, var(--bench-ink) 48%, transparent);
+}
+
+.led-tile[data-lit="true"][data-led-role="status"] {
+  border-color: color-mix(in oklch, var(--bench-phosphor) 65%, var(--bench-grid));
+  background-color: color-mix(in oklch, var(--bench-phosphor) 10%, transparent);
+}
+
+.led-tile[data-lit="true"][data-led-role="status"] .led-diode {
+  border-color: var(--bench-phosphor);
+  background-color: var(--bench-phosphor);
+}
+
+.led-tile[data-lit="true"][data-led-role="status"] .led-state-text {
+  color: var(--bench-phosphor);
+}
+
+.led-tile[data-lit="true"][data-led-role="alert"] {
+  border-color: color-mix(in oklch, var(--bench-trigger) 70%, var(--bench-grid));
+  background-color: color-mix(in oklch, var(--bench-trigger) 12%, transparent);
+}
+
+.led-tile[data-lit="true"][data-led-role="alert"] .led-diode {
+  border-color: var(--bench-trigger);
+  background-color: var(--bench-trigger);
+}
+
+.led-tile[data-lit="true"][data-led-role="alert"] .led-state-text {
+  color: var(--bench-trigger);
+}
+
+/* Piezo Buzzer */
+.buzzer-indicator {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  border: 1px solid var(--bench-grid);
+  background-color: oklch(0.15 0.005 80);
+}
+
+.buzzer-state-text {
+  color: color-mix(in oklch, var(--bench-ink) 52%, transparent);
+}
+
+.buzzer-tile[data-active="true"] {
+  border-color: var(--bench-trigger);
+  background-color: color-mix(in oklch, var(--bench-trigger) 12%, transparent);
+}
+
+.buzzer-tile[data-active="true"] .buzzer-indicator {
+  border-color: var(--bench-trigger);
+  background-color: var(--bench-trigger);
+}
+
+.buzzer-tile[data-active="true"] .buzzer-state-text {
+  color: var(--bench-trigger);
+}
+
+/* Timing Countdown Bar */
+.delay-bar-fill {
+  transform-origin: left center;
+  transform: scaleX(0);
+  background-color: var(--bench-phosphor);
+}
+
+.delay-bar-fill[data-phase="init"] {
+  background-color: var(--bench-trigger);
+}
+
+/* Interactive Instrument Buttons */
+.bench-btn {
+  background-color: oklch(0.155 0.006 80);
+  color: var(--bench-ink);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.bench-btn:hover {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 10%, oklch(0.155 0.006 80));
+}
+
+.bench-btn[data-active="true"],
+.bench-btn[data-enabled="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 16%, oklch(0.155 0.006 80));
+  color: var(--bench-phosphor);
+}
+
+.hw-push-btn {
+  background-color: oklch(0.155 0.006 80);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.hw-push-btn:hover {
+  border-color: var(--bench-phosphor);
+}
+
+.hw-push-btn .hw-pin-level {
+  color: color-mix(in oklch, var(--bench-ink) 60%, transparent);
+}
+
+.hw-push-btn[data-pressed="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, oklch(0.155 0.006 80));
+}
+
+.hw-push-btn[data-pressed="true"] .hw-pin-level {
+  color: var(--bench-phosphor);
+}
+
+/* Range Sliders */
+.bench-slider {
+  appearance: none;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bench-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bench-grid);
+  background-color: oklch(0.11 0.004 80);
+}
+
+.bench-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.15rem;
+  height: 1.5rem;
+  margin-top: -0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bench-phosphor);
+  background-color: oklch(0.2 0.02 180);
+}
+
+.bench-slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bench-grid);
+  background-color: oklch(0.11 0.004 80);
+}
+
+.bench-slider::-moz-range-thumb {
+  width: 1.15rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bench-phosphor);
+  background-color: oklch(0.2 0.02 180);
+}
+
+/* Register Pills */
+.reg-bit-pill,
+.reg-idr-pill,
+.flag-pill {
+  color: color-mix(in oklch, var(--bench-ink) 55%, transparent);
+}
+
+.reg-bit-pill[data-high="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, transparent);
+  color: var(--bench-phosphor);
+}
+
+.reg-bit-pill[data-odr-bit="9"][data-high="true"] {
+  border-color: var(--bench-trigger);
+  background-color: color-mix(in oklch, var(--bench-trigger) 14%, transparent);
+  color: var(--bench-trigger);
+}
+
+.reg-idr-pill[data-pressed="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, transparent);
+  color: var(--bench-phosphor);
+}
+
+.flag-pill[data-active="true"] {
+  border-color: var(--bench-trigger);
+  background-color: color-mix(in oklch, var(--bench-trigger) 14%, transparent);
+  color: var(--bench-trigger);
+}
+
+.flag-pill[data-flag="started"][data-active="true"],
+.flag-pill[data-flag="selector"][data-active="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, transparent);
+  color: var(--bench-phosphor);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lcd-bezel,
+  .bench-btn,
+  .hw-push-btn {
+    transition: none;
+  }
+}
+</style>

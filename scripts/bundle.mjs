@@ -3,7 +3,15 @@ import { basename, dirname, extname, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const DEFAULT_OUT = "portfolio-context.txt";
-const SKIP_DIRS = new Set(["node_modules", "dist", ".astro", ".git", ".wrangler", "assets-raw"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  "dist",
+  ".astro",
+  ".git",
+  ".wrangler",
+  "assets-raw",
+  "target",
+]);
 const SKIP_FILES = new Set([
   "pnpm-lock.yaml",
   "package-lock.json",
