@@ -6,8 +6,12 @@
 - `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, contact placeholders, focus areas, build log.
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
+- `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32 bench UI and WASM bridge).
+- `src/assets/wasm/`: Compiled `stm32_env_sim.wasm` binary loaded by the bench.
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
-- `src/pages/`: `index.astro`, `projects/`, `labs.astro`, `notes.astro`, `about.astro`, and `404.astro`.
+- `src/pages/`: `index.astro`, `projects/`, `labs/`, `notes.astro`, `about.astro`, and `404.astro`.
+- `src/pages/labs/`: `index.astro` and `stm32-env-monitor.astro` interactive lab pages.
+- `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32 simulator crate.
 - `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
 - `scripts/diff.mjs`: Node 24+ file-backed git diff reporter (`just diff`).
 
@@ -16,7 +20,7 @@
 - Astro 7.x static MPA (`output: "static"`), Vite 8/Rolldown, Tailwind CSS v4 via `@tailwindcss/vite` (never `@astrojs/tailwind` or `tailwind.config.*`).
 - Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
 - Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`.
-- Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`.
+- Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`; `security.csp.scriptDirective` includes `'wasm-unsafe-eval'` for WebAssembly instantiation.
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), `@*` path aliases.
 - Biome v2 only for lint/format (`html.experimentalFullSupportEnabled: true`); never install ESLint or Prettier.
 - Knip (`pnpm knip`) must exit 0 with zero false positives.
@@ -25,6 +29,7 @@
 ## `just` Commands
 
 - `just dev` — Start local Astro dev server.
+- `just wasm` — Build `crates/stm32-env-sim` (`wasm32-unknown-unknown --release`) and copy `stm32_env_sim.wasm` into `src/assets/wasm/`.
 - `just check` — Run `pnpm biome check --write .`, `pnpm astro check`, and `pnpm astro build`.
 - `just prune` — Run `pnpm knip` dead-code/dependency check.
 - `just preview` — Build and serve locally via `wrangler dev`.

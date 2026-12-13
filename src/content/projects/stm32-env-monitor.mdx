@@ -41,7 +41,7 @@ The live simulator below compiles the exact C firmware state machine, 12-bit `AD
 
 ### Register Initialization
 
-Peripheral clocks for `GPIOA` (bit 0) and `GPIOC` (bit 2) are enabled via `RCC->AHB2ENR |= 5UL`. `PC0–PC2` are configured for analog input with internal pull resistors disabled (`PUPDR = 00`), `PC11–PC13` are left as floating digital inputs backed by external `4.7 kΩ` pull-ups, and `PA4–PA7` plus `PA9` are initialized as digital outputs cleared to `0` before `lcd_init()` and `adc_init()` run:
+Peripheral clocks for `GPIOA` (bit 0) and `GPIOC` (bit 2) are enabled via `RCC->AHB2ENR |= 5UL`. `PC0–PC2` are configured for analog input with internal pull resistors disabled (`PUPDR = 00`), `PC11–PC13` are left as floating digital inputs backed by external `4.7 kΩ` pull-ups, and `PA4–PA7` plus `PA9` are initialized as digital outputs cleared to `0` before `lcd_init()` runs (`ADC1_Init(0, ch, 6)` is called per channel inside the main loop):
 
 ```c
 RCC->AHB2ENR |= 5UL;                  /* Enable GPIOA (bit 0) and GPIOC (bit 2) */
@@ -57,7 +57,7 @@ GPIOA->MODER |=  ((0x55UL << 8) | (1UL << 18));
 GPIOA->ODR   &= ~((0xFUL  << 4) | (1UL << 9));
 
 lcd_init();
-adc_init();
+/* ADC1_Init(0, ch, 6) is called per channel inside the main loop */
 ```
 
 ## Sensor Equations & Thresholds
