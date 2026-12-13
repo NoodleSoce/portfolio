@@ -1,30 +1,37 @@
 ---
+import LiveBench from "@components/bench/LiveBench.astro";
 import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
 <BaseLayout>
   <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
-    <div class="bench-container py-[var(--space-xl)]">
-      <div class="max-w-2xl space-y-5">
-        <p
-          class="flex items-center gap-2 font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]"
-        >
-          <span
-            aria-hidden="true"
-            class="inline-block size-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
-          ></span>
-          <span>Computer Engineering at AUS · {SITE.location} · {SITE.statusLine}</span>
-        </p>
+    <div class="bench-container py-[var(--space-lg)] lg:py-[var(--space-xl)]">
+      <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-10">
+        <div class="min-w-0 max-w-2xl space-y-5">
+          <p
+            class="flex items-center gap-2 font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]"
+          >
+            <span
+              aria-hidden="true"
+              class="inline-block size-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
+            ></span>
+            <span>Computer Engineering at AUS · {SITE.location} · {SITE.statusLine}</span>
+          </p>
 
-        <h1 class="text-[length:var(--text-3xl)] font-semibold leading-[1.08]">
-          {SITE.name}
-        </h1>
+          <h1 class="text-[length:var(--text-3xl)] font-semibold leading-[1.08]">
+            {SITE.name}
+          </h1>
 
-        <p class="text-[length:var(--text-lg)] leading-relaxed text-[var(--text-secondary)]">
-          Computer Engineering student at AUS. I spend most of my time trying out new hardware and
-          software, building things to see how they work, and writing down what I learn.
-        </p>
+          <p class="text-[length:var(--text-lg)] leading-relaxed text-[var(--text-secondary)]">
+            Computer Engineering student at AUS. I spend most of my time trying out new hardware and
+            software, building things to see how they work, and writing down what I learn.
+          </p>
+        </div>
+
+        <div class="min-w-0">
+          <LiveBench />
+        </div>
       </div>
     </div>
   </section>

@@ -1,0 +1,305 @@
+---
+import type { BenchMode } from "@scripts/live-bench";
+
+interface ModeDefinition {
+  readonly id: BenchMode;
+  readonly label: string;
+}
+
+const MODES: readonly ModeDefinition[] = [
+  { id: "adc", label: "STM32 · ADC/PWM" },
+  { id: "bus", label: "LOGIC · 4-CH BUS" },
+  { id: "net", label: "NET · PACKET" },
+];
+
+const summaryId = "live-bench-sr-summary";
+---
+
+<section
+  class="live-bench-chassis relative min-w-0 rounded-[var(--radius-md)] border p-3 font-mono sm:p-4"
+  data-live-bench
+  data-mode="adc"
+  data-probe-state="auto"
+  data-running="false"
+  data-reduced-motion="false"
+  aria-label="Live Bench Hardware Signal Probe"
+>
+  <!-- Corner PCB Alignment Fiducials -->
+  <span class="live-bench-fiducial live-bench-fiducial-tl" aria-hidden="true">+</span>
+  <span class="live-bench-fiducial live-bench-fiducial-tr" aria-hidden="true">+</span>
+  <span class="live-bench-fiducial live-bench-fiducial-bl" aria-hidden="true">+</span>
+  <span class="live-bench-fiducial live-bench-fiducial-br" aria-hidden="true">+</span>
+
+  <!-- Faceplate Top Bar -->
+  <div class="live-bench-header flex flex-col gap-2.5 border-b pb-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-xs)]">
+      <div class="flex items-center gap-2">
+        <span class="live-bench-led" aria-hidden="true"></span>
+        <span class="live-bench-title font-medium tracking-wider">BENCH · CH1/CH2</span>
+      </div>
+
+      <span
+        data-bench-indicator
+        class="live-bench-badge rounded-[var(--radius-sm)] border px-2 py-0.5 text-[0.7rem] font-medium tracking-wider tabular-nums"
+      >
+        LIVE · ADC/PWM
+      </span>
+    </div>
+
+    <fieldset class="m-0 border-0 p-0">
+      <legend class="sr-only">Signal bench mode</legend>
+      <div class="flex flex-wrap items-center gap-1.5">
+        {MODES.map((item) => {
+          const isDefault = item.id === "adc";
+          return (
+            <button
+              type="button"
+              data-bench-mode={item.id}
+              data-active={isDefault ? "true" : "false"}
+              aria-pressed={isDefault ? "true" : "false"}
+              class="live-bench-mode-btn inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[var(--radius-sm)] border px-2.5 text-[0.72rem] font-medium tracking-wide sm:flex-initial"
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  </div>
+
+  <!-- Graticule Screen Viewport -->
+  <div
+    class="live-bench-screen-well relative mt-3 overflow-hidden rounded-[var(--radius-sm)] border"
+  >
+    <canvas
+      data-bench-canvas
+      role="img"
+      aria-label="Interactive oscilloscope showing STM32 12-bit analog sensor waveform with quantized sample-and-hold window and synchronized PWM trigger pulse train"
+      aria-describedby={summaryId}
+      class="live-bench-canvas block h-full w-full"
+    ></canvas>
+    <p id={summaryId} data-bench-sr-summary class="sr-only">
+      STM32 ADC/PWM mode: 12-bit analog sensor trace on CH1 with a quantized sample-and-hold capture
+      window and comparator-synchronized PWM trigger pulse train on CH2.
+    </p>
+  </div>
+
+  <!-- Bottom Telemetry Readout Strip -->
+  <dl class="live-bench-telemetry mt-3 grid grid-cols-2 border sm:grid-cols-4">
+    <div class="live-bench-cell flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+      <dt class="live-bench-label text-[0.65rem] tracking-widest">CLK</dt>
+      <dd
+        data-telemetry="clk"
+        class="live-bench-value truncate text-[0.75rem] font-medium tabular-nums"
+      >
+        84.0 MHz
+      </dd>
+    </div>
+
+    <div class="live-bench-cell flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+      <dt class="live-bench-label text-[0.65rem] tracking-widest">CH1</dt>
+      <dd
+        data-telemetry="ch1"
+        class="live-bench-value live-bench-value-phosphor truncate text-[0.75rem] font-medium tabular-nums"
+      >
+        2.14V 0xA60
+      </dd>
+    </div>
+
+    <div class="live-bench-cell flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+      <dt class="live-bench-label text-[0.65rem] tracking-widest">TRIG</dt>
+      <dd
+        data-telemetry="trig"
+        class="live-bench-value live-bench-value-trigger truncate text-[0.75rem] font-medium tabular-nums"
+      >
+        ARM 2.20V
+      </dd>
+    </div>
+
+    <div class="live-bench-cell flex min-w-0 flex-col gap-0.5 px-2.5 py-2">
+      <dt class="live-bench-label text-[0.65rem] tracking-widest">&Delta;t</dt>
+      <dd
+        data-telemetry="dt"
+        class="live-bench-value truncate text-[0.75rem] font-medium tabular-nums"
+      >
+        +000 &mu;s
+      </dd>
+    </div>
+  </dl>
+</section>
+
+<script>
+import { initLiveBench } from "@scripts/live-bench";
+
+initLiveBench();
+</script>
+
+<style>
+.live-bench-chassis {
+  background-color: color-mix(in oklch, var(--bench-screen) 86%, var(--bench-grid));
+  border-color: color-mix(in oklch, var(--bench-grid) 72%, var(--bench-ink));
+  color: var(--bench-ink);
+}
+
+.live-bench-fiducial {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1;
+  color: color-mix(in oklch, var(--bench-phosphor) 52%, var(--bench-grid));
+  pointer-events: none;
+  user-select: none;
+}
+
+.live-bench-fiducial-tl {
+  top: 0.18rem;
+  left: 0.28rem;
+}
+
+.live-bench-fiducial-tr {
+  top: 0.18rem;
+  right: 0.28rem;
+}
+
+.live-bench-fiducial-bl {
+  bottom: 0.18rem;
+  left: 0.28rem;
+}
+
+.live-bench-fiducial-br {
+  bottom: 0.18rem;
+  right: 0.28rem;
+}
+
+.live-bench-header {
+  border-color: var(--bench-grid);
+}
+
+.live-bench-led {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 1px;
+  background-color: var(--bench-phosphor);
+}
+
+.live-bench-chassis[data-probe-state="manual"] .live-bench-led {
+  background-color: var(--bench-trigger);
+}
+
+.live-bench-title {
+  color: var(--bench-ink);
+}
+
+.live-bench-badge {
+  border-color: var(--bench-grid);
+  background-color: var(--bench-screen);
+  color: var(--bench-phosphor);
+}
+
+.live-bench-chassis[data-reduced-motion="true"] .live-bench-badge {
+  color: color-mix(in oklch, var(--bench-ink) 78%, var(--bench-grid));
+}
+
+.live-bench-mode-btn {
+  border-color: var(--bench-grid);
+  background-color: var(--bench-screen);
+  color: color-mix(in oklch, var(--bench-ink) 74%, var(--bench-grid));
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.live-bench-mode-btn:hover {
+  border-color: color-mix(in oklch, var(--bench-phosphor) 65%, var(--bench-grid));
+  color: var(--bench-ink);
+}
+
+.live-bench-mode-btn[data-active="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklch, var(--bench-phosphor) 14%, var(--bench-screen));
+  color: var(--bench-phosphor);
+}
+
+.live-bench-mode-btn:focus-visible {
+  outline: 2px solid var(--bench-trigger);
+  outline-offset: 2px;
+}
+
+.live-bench-screen-well {
+  height: 14.5rem;
+  border-color: var(--bench-grid);
+  background-color: var(--bench-screen);
+}
+
+@media (min-width: 640px) {
+  .live-bench-screen-well {
+    height: 16.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .live-bench-screen-well {
+    height: 17.75rem;
+  }
+}
+
+.live-bench-canvas {
+  touch-action: pan-y;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.live-bench-telemetry {
+  border-color: var(--bench-grid);
+  background-color: var(--bench-screen);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.live-bench-cell {
+  border-color: var(--bench-grid);
+}
+
+.live-bench-cell:nth-child(2n) {
+  border-left: 1px solid var(--bench-grid);
+}
+
+.live-bench-cell:nth-child(n + 3) {
+  border-top: 1px solid var(--bench-grid);
+}
+
+@media (min-width: 640px) {
+  .live-bench-cell:nth-child(n + 3) {
+    border-top: 0;
+  }
+
+  .live-bench-cell + .live-bench-cell {
+    border-left: 1px solid var(--bench-grid);
+  }
+}
+
+.live-bench-label {
+  color: color-mix(in oklch, var(--bench-ink) 56%, var(--bench-grid));
+}
+
+.live-bench-value {
+  color: var(--bench-ink);
+}
+
+.live-bench-value-phosphor {
+  color: var(--bench-phosphor);
+}
+
+.live-bench-value-trigger {
+  color: var(--bench-trigger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-bench-mode-btn {
+    transition: none;
+  }
+}
+</style>
