@@ -1,0 +1,135 @@
+---
+interface Props {
+  title: string;
+  summary: string;
+  date: Date;
+  domain: "embedded" | "systems" | "networks" | "hardware" | "software";
+  status: "completed" | "in-progress" | "archived";
+  stack: readonly string[];
+  course?: string | undefined;
+  repoUrl?: string | undefined;
+  draft?: boolean | undefined;
+}
+
+const { title, summary, date, domain, status, stack, course, repoUrl, draft = false } = Astro.props;
+
+const isoDate = date.toISOString().slice(0, 10);
+
+const STATUS_LABEL: Record<Props["status"], string> = {
+  completed: "COMPLETED",
+  "in-progress": "IN PROGRESS",
+  archived: "ARCHIVED",
+};
+---
+
+<header class="drafting-rule-grid border-b border-[var(--border-subtle)]">
+  <div class="bench-container py-[var(--space-lg)]">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <a
+        href="/projects"
+        class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)] no-underline transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+      >
+        <span aria-hidden="true">&larr;</span>
+        <span>/projects</span>
+      </a>
+
+      {repoUrl && (
+        <a
+          href={repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]"
+        >
+          <span>Source Repository</span>
+          <span aria-hidden="true">&nearr;</span>
+        </a>
+      )}
+    </div>
+
+    <div
+      class="relative rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 sm:p-7"
+    >
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute top-2 left-2.5 font-mono text-[length:var(--text-xs)] leading-none text-[var(--text-muted)]"
+        >+</span
+      >
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute top-2 right-2.5 font-mono text-[length:var(--text-xs)] leading-none text-[var(--text-muted)]"
+        >+</span
+      >
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute bottom-2 left-2.5 font-mono text-[length:var(--text-xs)] leading-none text-[var(--text-muted)]"
+        >+</span
+      >
+      <span
+        aria-hidden="true"
+        class="pointer-events-none absolute right-2.5 bottom-2 font-mono text-[length:var(--text-xs)] leading-none text-[var(--text-muted)]"
+        >+</span
+      >
+
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[length:var(--text-xs)]">
+        <span
+          class="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2 py-0.5 uppercase tracking-wider text-[var(--text-primary)]"
+        >
+          {domain}
+        </span>
+
+        <span
+          class="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)]"
+        >
+          <span
+            aria-hidden="true"
+            class:list={[
+              "inline-block size-1.5 rounded-full",
+              status === "completed"
+                ? "bg-[var(--accent-primary)]"
+                : status === "in-progress"
+                  ? "bg-[var(--border-strong)]"
+                  : "bg-[var(--text-muted)]",
+            ]}
+          ></span>
+          <span>{STATUS_LABEL[status]}</span>
+        </span>
+
+        {course && (
+          <span class="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-secondary)]">
+            {course}
+          </span>
+        )}
+
+        {draft && (
+          <span class="inline-flex items-center rounded-[var(--radius-sm)] border border-dashed border-[var(--accent-primary)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--accent-primary)]">
+            {"DRAFT // DEV ONLY"}
+          </span>
+        )}
+
+        <time datetime={isoDate} class="ml-auto text-[var(--text-muted)]">
+          {isoDate}
+        </time>
+      </div>
+
+      <div class="mt-4 max-w-3xl space-y-3">
+        <h1 class="text-[length:var(--text-2xl)] font-semibold leading-[1.12]">
+          {title}
+        </h1>
+        <p class="text-[length:var(--text-base)] leading-relaxed text-[var(--text-secondary)]">
+          {summary}
+        </p>
+      </div>
+
+      <ul
+        class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-4"
+        aria-label="Technical stack"
+      >
+        {stack.map((item) => (
+          <li class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</header>

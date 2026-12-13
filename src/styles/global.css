@@ -7,6 +7,23 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
+:root {
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-surface);
+  --astro-code-token-constant: light-dark(oklch(0.45 0.15 295), oklch(0.77 0.14 295));
+  --astro-code-token-string: light-dark(oklch(0.42 0.13 155), oklch(0.75 0.13 155));
+  --astro-code-token-comment: light-dark(oklch(0.47 0.01 80), oklch(0.62 0.008 82));
+  --astro-code-token-keyword: light-dark(oklch(0.46 0.16 32), oklch(0.76 0.15 40));
+  --astro-code-token-parameter: light-dark(oklch(0.45 0.11 65), oklch(0.79 0.1 72));
+  --astro-code-token-function: light-dark(oklch(0.42 0.13 245), oklch(0.76 0.12 240));
+  --astro-code-token-string-expression: light-dark(oklch(0.42 0.13 155), oklch(0.75 0.13 155));
+  --astro-code-token-punctuation: light-dark(oklch(0.42 0.01 78), oklch(0.72 0.008 82));
+  --astro-code-token-link: light-dark(oklch(0.44 0.14 220), oklch(0.76 0.13 215));
+  --astro-code-token-inserted: light-dark(oklch(0.43 0.14 150), oklch(0.75 0.14 150));
+  --astro-code-token-deleted: light-dark(oklch(0.47 0.17 22), oklch(0.73 0.16 24));
+  --astro-code-token-changed: light-dark(oklch(0.49 0.15 70), oklch(0.78 0.14 75));
+}
+
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);

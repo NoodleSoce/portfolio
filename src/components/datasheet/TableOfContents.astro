@@ -1,0 +1,73 @@
+---
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  headings: readonly MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+---
+
+{tocHeadings.length > 0 && (
+  <>
+    <details class="toc-details rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] lg:hidden">
+      <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-mono text-[length:var(--text-xs)] uppercase tracking-wider text-[var(--text-primary)] select-none">
+        <span>Contents ({tocHeadings.length})</span>
+        <span
+          aria-hidden="true"
+          class="toc-chevron inline-flex size-5 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] text-[var(--accent-primary)] transition-transform"
+        >
+          +
+        </span>
+      </summary>
+      <nav aria-label="Table of contents" class="border-t border-[var(--border-subtle)] px-2 py-2">
+        <ul class="space-y-0.5">
+          {tocHeadings.map((heading) => (
+            <li>
+              <a
+                href={`#${heading.slug}`}
+                data-toc-link
+                class:list={[
+                  "flex min-h-11 items-center rounded-[var(--radius-sm)] border border-transparent px-3 py-1.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
+                  heading.depth === 3 ? "pl-6 text-[var(--text-muted)]" : "",
+                ]}
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </details>
+
+    <aside
+      aria-label="Table of contents"
+      class="hidden lg:block lg:max-h-[calc(100dvh-var(--nav-height)-3rem)] lg:overflow-y-auto lg:border-l lg:border-[var(--border-subtle)] lg:pl-4"
+    >
+      <p class="mb-2.5 font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
+        Contents
+      </p>
+      <nav aria-label="Table of contents">
+        <ul class="space-y-1">
+          {tocHeadings.map((heading) => (
+            <li>
+              <a
+                href={`#${heading.slug}`}
+                data-toc-link
+                class:list={[
+                  "flex min-h-11 items-center rounded-[var(--radius-sm)] border border-transparent px-2.5 py-1.5 font-mono text-[length:var(--text-xs)] leading-snug text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
+                  heading.depth === 3 ? "pl-5 text-[var(--text-muted)]" : "",
+                ]}
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </aside>
+
+    <script>import { initTocSpy } from "@scripts/toc-spy"; initTocSpy();</script>
+  </>
+)}

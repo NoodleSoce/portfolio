@@ -1,0 +1,48 @@
+---
+import type { CollectionEntry } from "astro:content";
+import SpecHeader from "@components/datasheet/SpecHeader.astro";
+import TableOfContents from "@components/datasheet/TableOfContents.astro";
+import { SITE } from "@data/site";
+import BaseLayout from "@layouts/BaseLayout.astro";
+import type { MarkdownHeading } from "astro";
+import "@styles/prose.css";
+import "katex/dist/katex.min.css";
+
+interface Props {
+  entry: CollectionEntry<"projects">;
+  headings: readonly MarkdownHeading[];
+}
+
+const { entry, headings } = Astro.props;
+const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
+  entry.data;
+
+const scopeStyle = accentHue !== undefined ? `--accent-hue: ${accentHue};` : undefined;
+---
+
+<BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
+  <div class="datasheet-scope" style={scopeStyle}>
+    <SpecHeader
+      title={title}
+      summary={summary}
+      date={date}
+      domain={domain}
+      course={course}
+      status={status}
+      stack={stack}
+      repoUrl={repoUrl}
+      draft={draft}
+    />
+
+    <div class="bench-container py-[var(--space-lg)]">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
+        <div class="order-first lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:order-last">
+          <TableOfContents headings={headings} />
+        </div>
+        <article class="datasheet-prose min-w-0">
+          <slot />
+        </article>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

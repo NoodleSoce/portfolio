@@ -1,0 +1,62 @@
+---
+title: "Datasheet Engine Syntax Fixture"
+summary: "Development-only technical specimen exercising Sätteri MDX typography, KaTeX equations, Shiki CSS-variable code blocks, GFM specification tables, blockquotes, and footnotes."
+date: 2026-12-13
+domain: "embedded"
+course: "DEV // FIXTURE"
+status: "in-progress"
+stack: ["C11", "Sätteri MDX", "KaTeX", "Shiki"]
+repoUrl: "https://github.com/NoodleSoce"
+accentHue: 155
+featured: false
+draft: true
+---
+
+## Quantization & Resolution Model
+
+An ideal $N$-bit unipolar analog-to-digital converter partitions full-scale reference voltage $V_{\text{ref}}$ into $2^N$ discrete codes, giving a least-significant-bit step $V_{\text{LSB}} = \frac{V_{\text{ref}}}{2^N}$ across the input span[^1].
+
+$$
+V_{\text{LSB}} = \frac{V_{\text{ref}}}{2^N}, \qquad \mathrm{SQNR}_{\text{ideal}} = 6.02\,N + 1.76\;\mathrm{dB}
+$$
+
+### Reference Step Table
+
+| Resolution ($N$) | Discrete Codes ($2^N$) | $V_{\text{LSB}}$ at $3.3\;\mathrm{V}$ | Ideal SQNR ($\mathrm{dB}$) | Typical Register Alignment |
+| --- | --- | --- | --- | --- |
+| 8-bit | 256 | $12.89\;\mathrm{mV}$ | 49.92 | `uint8_t` (right-aligned) |
+| 10-bit | 1024 | $3.22\;\mathrm{mV}$ | 61.96 | `uint16_t` (10-bit masked) |
+| 12-bit | 4096 | $805.7\;\mu\mathrm{V}$ | 74.00 | `uint16_t` (12-bit masked) |
+| 16-bit | 65536 | $50.35\;\mu\mathrm{V}$ | 98.08 | `uint16_t` (full-width) |
+
+## Register Bitfield Primitives
+
+Hardware peripheral configuration requires deterministic clear-then-set masking without altering adjacent control bits in memory-mapped I/O registers.
+
+> Memory-mapped control registers must always be accessed through `volatile`-qualified pointers so the compiler preserves read-modify-write ordering and does not cache or elide bus transactions.
+
+### Bitfield Insert Routine (C)
+
+```c
+#include <stdint.h>
+
+#define FIELD_MASK(width, shift) (((1u << (width)) - 1u) << (shift))
+
+/* Clear target bitfield and insert masked configuration value */
+static inline void mmio_update_field(volatile uint32_t *reg,
+                                     uint8_t width,
+                                     uint8_t shift,
+                                     uint32_t value) {
+  const uint32_t mask = FIELD_MASK(width, shift);
+  uint32_t tmp = *reg;
+  tmp &= ~mask;
+  tmp |= (value << shift) & mask;
+  *reg = tmp;
+}
+```
+
+## Verification Scope Notes
+
+This fixture file is marked `draft: true` and exists solely for `astro dev` inspection of typography, responsive tables, KaTeX rendering, Shiki token contrast, and local `--accent-hue` scoping.
+
+[^1]: Endpoint-error and differential nonlinearity terms are omitted in the ideal uniform-quantizer expression above.

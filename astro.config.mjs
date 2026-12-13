@@ -1,14 +1,100 @@
 // @ts-check
+import { satteri } from "@astrojs/markdown-satteri";
+import mdx from "@astrojs/mdx";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import katex from "katex";
+import { htmlToHast } from "satteri";
+
+/** @type {import("satteri").HastPluginDefinition} */
+const katexHastPlugin = {
+  name: "satteri-katex",
+  element: {
+    filter: ["pre", "code"],
+    visit(node, ctx) {
+      if (node.tagName === "pre") {
+        const codeChild = node.children.find(
+          (child) => child.type === "element" && child.tagName === "code",
+        );
+        if (
+          codeChild &&
+          codeChild.type === "element" &&
+          Array.isArray(codeChild.properties?.className) &&
+          codeChild.properties.className.includes("math-display")
+        ) {
+          const html = katex.renderToString(ctx.textContent(codeChild), {
+            displayMode: true,
+            throwOnError: false,
+          });
+          const tree = htmlToHast(html, { fragment: true });
+          if ("children" in tree) {
+            ctx.replaceNode(node, tree.children);
+          }
+        }
+        return;
+      }
+
+      if (
+        node.tagName === "code" &&
+        Array.isArray(node.properties?.className) &&
+        node.properties.className.includes("math-inline")
+      ) {
+        const html = katex.renderToString(ctx.textContent(node), {
+          displayMode: false,
+          throwOnError: false,
+        });
+        const tree = htmlToHast(html, { fragment: true });
+        if ("children" in tree) {
+          ctx.replaceNode(node, tree.children);
+        }
+      }
+    },
+  },
+};
+
+/** @type {import("satteri").HastPluginDefinition} */
+const tableScrollWrapperPlugin = {
+  name: "table-scroll-wrapper",
+  element: {
+    filter: ["table"],
+    visit(node, ctx) {
+      ctx.wrapNode(node, {
+        type: "element",
+        tagName: "div",
+        properties: {
+          className: ["table-scroll"],
+          tabIndex: 0,
+        },
+        children: [],
+      });
+    },
+  },
+};
 
 export default defineConfig({
   output: "static",
+  integrations: [mdx()],
   markdown: {
-    syntaxHighlight: false,
+    syntaxHighlight: {
+      type: "shiki",
+      excludeLangs: ["math"],
+    },
+    shikiConfig: {
+      theme: "css-variables",
+      wrap: false,
+    },
+    processor: satteri({
+      features: {
+        math: true,
+      },
+      hastPlugins: [katexHastPlugin, tableScrollWrapperPlugin],
+    }),
   },
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      assetsInlineLimit: 0,
+    },
   },
   security: {
     csp: {
@@ -20,6 +106,9 @@ export default defineConfig({
         "img-src 'self' data:",
         "font-src 'self'",
       ],
+      styleDirective: {
+        resources: [{ resource: "'unsafe-inline'", kind: "attribute" }],
+      },
     },
   },
 });
