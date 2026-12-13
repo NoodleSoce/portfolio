@@ -37,12 +37,10 @@ export function initTocSpy(): void {
 
   if (headings.length === 0) return;
 
-  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const firstHeading = headings[0];
   if (firstHeading) {
     setActiveHeading(links, firstHeading.id);
   }
-  if (prefersReducedMotion) return;
 
   const visibleIds = new Set<string>();
 

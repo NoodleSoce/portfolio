@@ -35,7 +35,9 @@ const scopeStyle = accentHue !== undefined ? `--accent-hue: ${accentHue};` : und
     />
 
     <div class="bench-container py-[var(--space-lg)]">
-      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start">
+      <div
+        class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_12.5rem] lg:items-start lg:gap-10 xl:gap-12"
+      >
         <div class="order-first lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:order-last">
           <TableOfContents headings={headings} />
         </div>

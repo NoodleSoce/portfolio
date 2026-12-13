@@ -41,23 +41,20 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
       </nav>
     </details>
 
-    <aside
-      aria-label="Table of contents"
-      class="hidden lg:block lg:max-h-[calc(100dvh-var(--nav-height)-3rem)] lg:overflow-y-auto lg:border-l lg:border-[var(--border-subtle)] lg:pl-4"
-    >
-      <p class="mb-2.5 font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
+    <aside class="toc-rail hidden lg:block lg:max-h-[calc(100dvh-var(--nav-height)-3rem)] lg:overflow-y-auto lg:px-1">
+      <p class="mb-2.5 font-mono text-[11px] uppercase tracking-widest text-[var(--text-muted)]">
         Contents
       </p>
       <nav aria-label="Table of contents">
-        <ul class="space-y-1">
+        <ul class="border-l border-[var(--border-subtle)]">
           {tocHeadings.map((heading) => (
             <li>
               <a
                 href={`#${heading.slug}`}
                 data-toc-link
                 class:list={[
-                  "flex min-h-11 items-center rounded-[var(--radius-sm)] border border-transparent px-2.5 py-1.5 font-mono text-[length:var(--text-xs)] leading-snug text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
-                  heading.depth === 3 ? "pl-5 text-[var(--text-muted)]" : "",
+                  "block -ml-px border-l-2 border-transparent py-1.5 pr-1 font-mono text-[12px] leading-snug text-[var(--text-muted)] no-underline transition-colors hover:text-[var(--text-primary)]",
+                  heading.depth === 3 ? "pl-5" : "pl-3",
                 ]}
               >
                 {heading.text}

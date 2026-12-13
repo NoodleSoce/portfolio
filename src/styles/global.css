@@ -100,7 +100,7 @@
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
-  padding-inline: clamp(1rem, 3vw, 2rem);
+  padding-inline: clamp(1.25rem, 3.5vw, 2.5rem);
 }
 
 .drafting-rule-grid {

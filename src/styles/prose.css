@@ -8,12 +8,21 @@
 
 .datasheet-prose {
   width: 100%;
-  max-width: 68ch;
+  max-width: 58rem;
   min-width: 0;
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: 1.72;
   color: var(--text-secondary);
+}
+
+.datasheet-prose p,
+.datasheet-prose ul,
+.datasheet-prose ol,
+.datasheet-prose blockquote,
+.datasheet-prose .footnotes,
+.datasheet-prose section[data-footnotes] {
+  max-width: 74ch;
 }
 
 .datasheet-prose > :first-child {
@@ -168,6 +177,7 @@
 
 .datasheet-prose .table-scroll {
   margin-block: var(--space-md);
+  width: 100%;
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
@@ -177,7 +187,6 @@
 
 .datasheet-prose .table-scroll table {
   width: 100%;
-  min-width: 34rem;
   border-collapse: collapse;
   text-align: left;
   font-size: var(--text-sm);
@@ -185,7 +194,7 @@
 }
 
 .datasheet-prose .table-scroll thead th {
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--border-strong);
   background-color: var(--bg-surface);
   font-family: var(--font-mono);
@@ -194,11 +203,11 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-primary);
-  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .datasheet-prose .table-scroll tbody td {
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-secondary);
   vertical-align: top;
@@ -302,8 +311,13 @@
   transform: rotate(45deg);
 }
 
-a[data-toc-link][aria-current="location"] {
+.toc-details a[data-toc-link][aria-current="location"] {
   border-color: var(--accent-primary);
   background-color: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
+.toc-rail a[data-toc-link][aria-current="location"] {
+  border-left-color: var(--accent-primary);
   color: var(--text-primary);
 }
