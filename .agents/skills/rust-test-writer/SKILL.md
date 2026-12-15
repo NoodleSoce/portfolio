@@ -1,37 +1,33 @@
 ---
 
 name: rust-test-writer
-description: "Write no_std-friendly Rust unit tests for simulator crates and verify them with cargo test --locked."
+description: "Write deterministic, no_std-friendly Rust unit tests for simulator crates and verify with `cargo test --locked`. Load when adding or modifying Rust code or tests under `crates/`."
 ---
 
 # Rust Test Writer
 
-Use this skill when adding or updating tests under `crates/`.
-
 ## Constraints
 
-- Keep the simulator crate zero-dependency and `no_std`-friendly. Tests should use `core` assertions and avoid `std`-only facilities in production paths.
-- Do not add floating-point or timing dependencies that require OS threads, wall-clock time, or randomness; use deterministic values and fixed sequences.
-- Test public behavior and documented contracts rather than private implementation details.
+- Keep `crates/stm32-env-sim` zero-dependency and `no_std`-clean on `wasm32` (`#![cfg_attr(target_arch = "wasm32", no_std)]`). Use `core` primitives in production paths.
+- Use deterministic inputs only; never introduce wall-clock time, OS threads, or randomness.
+- Test public behavioral contracts and FFI guarantees rather than private helper internals.
 
-## Required Test Patterns
+## Required Coverage Patterns
 
-- **FFI layout assertions:** Use `core::mem::offset_of!` (and size/alignment assertions where relevant) to lock struct field layout expected across the Rust/WASM boundary.
-- **Non-finite input clamping:** Cover `NaN`, `+Inf`, and `-Inf` inputs for every analog conversion or clamping path. Assert outputs are finite and within documented bounds.
-- **Large `step_ms` stability:** Pass very large `step_ms` values and assert O(1)-style bounded computation and stable state. Do not loop once per simulated millisecond; verify repeated small steps and one large step stay consistent with the design contract.
-- **Deterministic edge cases:** Include boundary values such as zero, maximum, midpoints, and the `30.0% RH` quantization edge. Assert exact expected outputs derived from the behavioral model.
-- **Clock-domain behavior:** Keep the 16 ms polling model explicit; do not describe or test it as a timer interrupt.
+- **FFI layout assertions:** Use `core::mem::offset_of!`, `size_of`, and `align_of` to lock `#[repr(C)] SimSnapshot` (108 bytes) across the Rust/WASM linear-memory boundary.
+- **Non-finite input clamping:** Test `f32::NAN`, `f32::INFINITY`, and `f32::NEG_INFINITY` on every sensor input or conversion path; assert finite, in-bounds outputs.
+- **Large `step_ms` stability:** Pass very large `step_ms` values (e.g., `u32::MAX` or multi-hour deltas) and assert bounded O(1) execution and valid state without per-millisecond loops.
+- **Deterministic boundaries:** Cover zero, max, midpoint, and the `30.0% RH` 12-bit quantization edge (`adc1_raw[2] == 1402`, `rh < 30.0`, `Low`).
+- **Polling terminology:** Test the `16 ms` fast-polling mode accurately; do not describe or assert it as a hardware timer interrupt in new comments or names.
 
-## Suggested Structure
+## Test Structure
 
-- Group tests in a `#[cfg(test)] mod tests` block inside the module under test.
-- Name tests for the contract, such as `layout_offsets_match_ffi_contract`, `nan_and_infinity_are_clamped`, and `large_step_is_bounded`.
-- Keep expected numeric outputs explicit; avoid snapshotting display strings unless the formatting itself is the contract.
+- Place unit tests in `#[cfg(test)] mod tests` alongside the tested module.
+- Name tests after the contract (e.g., `snapshot_layout_matches_ffi_contract`, `non_finite_inputs_clamp_safely`, `large_step_ms_is_bounded`).
+- Assert exact numeric/bitmask values (`adc1_raw`, `gpioa_odr`, `flags`); only assert formatted LCD strings when formatting is the contract.
 
 ## Verification
 
-- Run the crate tests with the locked manifest:
-  - `cargo test --locked --manifest-path crates/stm32-env-sim/Cargo.toml`
-- For layout, behavior, or output changes that alter the shipped binary, run `just wasm` to rebuild and update `src/assets/wasm/stm32_env_sim.wasm`.
-- Finish with `just verify`; commit only after it passes.
-- Never run `cargo` commands that mutate `Cargo.lock` unintentionally; `--locked` is required for verification.
+1. Run `cargo test --locked --manifest-path crates/stm32-env-sim/Cargo.toml` (always `--locked` so `Cargo.lock` never drifts).
+2. If runtime behavior or FFI layout changed, run `just wasm` to refresh `src/assets/wasm/stm32_env_sim.wasm`.
+3. Finish with `just verify`.

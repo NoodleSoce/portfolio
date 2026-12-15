@@ -1,48 +1,49 @@
 # Omar Hamdan — Computer Engineering Portfolio
 
-Personal portfolio for Omar Hamdan, a Computer Engineering junior at the American University of Sharjah (AUS). The site is a statically generated multi-page Astro 7 application styled with Tailwind CSS v4 and OKLCH design tokens. It includes interactive hardware labs built from a hand-ported `no_std` Rust-WASM behavioral model, a Typst CV pipeline, and deployment to Cloudflare Workers Static Assets.
+Static multi-page portfolio for Omar Hamdan, Computer Engineering junior at the American University of Sharjah (AUS). Built with Astro 7, Tailwind CSS v4, and OKLCH design tokens, with an interactive STM32L476RG lab backed by a hand-ported `no_std` Rust-WASM behavioral model, a Typst CV build recipe, and Cloudflare Workers Static Assets hosting.
 
 - GitHub: [NoodleSoce](https://github.com/NoodleSoce)
 
 ## Prerequisites
 
-The project is developed on Linux with Node 24 and `pnpm`, plus the Rust, Typst, and Cloudflare tooling used by optional workflows.
+- Node `>=24.0.0` (matches `engines.node` in `package.json`)
+- `pnpm` (`packageManager` is pinned to `pnpm@12.28.0` in `package.json`)
+- Rust toolchain with the `wasm32-unknown-unknown` target (required by `just verify` and `just wasm`)
+- `just` task runner
+- `typst` (only needed for `just pdf`)
+- Chromium for Playwright (`pnpm playwright install chromium`, only needed for `just test-ui`)
 
-- Node 24 via [`mise`](https://mise.jdx.dev/) (`package.json` requires Node `>=24.0.0`)
-- `pnpm` 12 or newer (`packageManager` is pinned in `package.json`)
-- Rust toolchain with the `wasm32-unknown-unknown` target for the simulator crate
-- `just` for repository tasks
-- `typst` to compile the CV PDF (`just pdf`)
-- `wrangler` for manual Cloudflare deployment (`just preview`, `just deploy`)
+`wrangler` is installed locally as a dev dependency via `pnpm install`.
 
 ## Commands
 
-Run `just` with no arguments to list available recipes.
+Run `just` with no arguments to list all recipes.
 
-| Command              | Description                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `just dev`           | Start the local Astro development server.                                                                                   |
-| `just verify`        | Read-only verification gate: Biome CI, Astro check, Rust tests, committed WASM freshness check, Knip, and production build. |
-| `just fix`           | Apply Biome formatting and safe lint fixes.                                                                                 |
-| `just test-ui`       | Build the site and run the Playwright + axe UI suite against `astro preview`.                                               |
-| `just wasm`          | Test the simulator crate, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                              |
-| `just pdf`           | Compile the Typst CV source to `public/omar-hamdan-cv.pdf`.                                                                 |
-| `just preview`       | Build the production site and serve it locally with `wrangler dev`.                                                         |
-| `just diff [range]`  | Write a git diff artifact to `portfolio-diff.txt` with size and token stats.                                                |
-| `just bundle [path]` | Write an XML context bundle to `portfolio-context.txt` with size and token stats.                                           |
-| `just ship`          | Human-only release flow: verify, push, then deploy.                                                                         |
+| Command               | Description                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `just dev`            | Start the local Astro dev server (`pnpm astro dev`).                                                                               |
+| `just verify`         | Read-only check gate: Biome CI, Astro check, locked Rust tests, committed WASM freshness check, Knip, and production build.        |
+| `just fix`            | Apply Biome formatting and safe lint fixes (`pnpm biome check --write .`).                                                         |
+| `just test-ui [args]` | Build the production site and run the Playwright + axe UI suite against `astro preview`.                                           |
+| `just wasm`           | Run simulator tests, build release WASM, and copy the binary to `src/assets/wasm/stm32_env_sim.wasm`.                              |
+| `just pdf`            | Compile `cv/omar-hamdan-cv.typ` to `public/omar-hamdan-cv.pdf` with Typst.                                                         |
+| `just preview`        | Build the site and serve `dist/` locally via `pnpm wrangler dev`.                                                                  |
+| `just diff [args]`    | Write a git diff report to `portfolio-diff.txt` and print size/token stats (`[range]`, `--out`, `--stdout`, `--include-lockfile`). |
+| `just bundle [args]`  | Write an XML context bundle to `portfolio-context.txt` and print size/token stats (`[path...]`, `--out`, `--stdout`).              |
+| `just ship`           | Human-only release command: `just verify`, `just push`, then `just deploy`.                                                        |
 
-Additional `just` recipes: `prune` runs Knip, `upgrade` checks outdated packages, and `push`/`deploy` are human-only remote operations. Agents must never run remote Git or deploy commands.
+Additional recipes: `just prune` (`pnpm knip`), `just upgrade` (`pnpm outdated`), and human-only `just push` (`git push origin main`) and `just deploy` (`just verify` + `pnpm wrangler deploy`). Coding agents must never run remote Git or deploy commands.
 
 ## Directory Map
 
-- `src/` — Astro pages, layouts, components, scripts, data, styles, content, and committed WASM assets.
-- `crates/` — Rust crates, including the `no_std` STM32L476RG behavioral simulator compiled to WebAssembly.
-- `scripts/` — Node 24 utilities for `just diff` and `just bundle`.
-- `tests/` — Playwright + axe UI, accessibility, theme, and CSP tests against the built preview server.
-- `public/` — Static files served at the site root, including the compiled CV PDF and favicon.
-- `cv/` — Typst source for the CV PDF when present.
+- `src/` — Astro pages, layouts, components, scripts, data, styles, MDX content, and `src/assets/wasm/stm32_env_sim.wasm`.
+- `crates/stm32-env-sim/` — Zero-dependency `no_std` Rust-WASM behavioral model for the STM32L476RG environmental monitor.
+- `scripts/` — Node 24 scripts backing `just diff` and `just bundle`.
+- `tests/` — Playwright + axe UI, accessibility, theme, and CSP suite run against `astro preview`.
+- `public/` — Static root assets (`favicon.svg`, plus `omar-hamdan-cv.pdf` once compiled with `just pdf`).
+- `cv/` — Typst CV source (`cv/omar-hamdan-cv.typ`, when present).
+- `.agents/` — Repo rules and shared agent skills.
 
 ## Deployment
 
-The site builds to `dist/` and is served by Cloudflare Workers Static Assets as configured in `wrangler.jsonc`, with `404-page` handling and automatic trailing-slash HTML handling. Deployment is intentionally human-only: run `just preview` locally, and only run `just deploy` or `just ship` from a trusted local shell after verification passes.
+`pnpm astro build` writes static output to `dist/`. `wrangler.jsonc` serves `dist/` via Cloudflare Workers Static Assets with `not_found_handling: "404-page"` and `html_handling: "auto-trailing-slash"`. Verify locally with `just verify` and `just preview`, then deploy manually with `just deploy` or `just ship`.

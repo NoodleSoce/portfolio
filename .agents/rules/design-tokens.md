@@ -8,7 +8,7 @@ description: "Enforce Drafting Bench OKLCH design tokens, accessibility, and CSS
 # Drafting Bench Design System Rules
 
 - **Color system:** Use semantic CSS custom properties from `src/styles/tokens.css` (`--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--border-subtle`, `--border-strong`, `--text-primary`, `--text-secondary`, `--text-muted`, `--accent-primary`, `--accent-subtle`) powered by `light-dark(oklch(...), oklch(...))`.
-- **Tailwind v4 tokens:** Expose tokens through `@theme` so markup uses generated utilities. Avoid piling up arbitrary `[var(--...)]` values when an `@theme` utility exists.
+- **Tailwind v4 tokens:** Use `@theme inline` utilities mapped in `src/styles/global.css` (`bg-canvas`, `bg-surface`, `bg-elevated`, `border-border-subtle`, `border-border-strong`, `text-ink-primary`, `text-ink-secondary`, `text-ink-muted`, `text-accent`, `bg-accent-subtle`). Avoid piling up arbitrary `[var(--...)]` classes when a theme utility exists.
 - **No raw colors:** Never write hardcoded `#hex`, `rgb()`, `rgba()`, `hsl()`, or `hsla()` values. Use `oklch(...)` or `color-mix(in oklab, ...)` for warm/cool tints and composed shades.
 - **No `!important`:** Never use `!important` anywhere in CSS or `<style>` blocks.
 - **Instrument tokens:** `--bench-screen`, `--bench-grid`, `--bench-phosphor`, `--bench-trigger`, and `--bench-ink` are dual-mode `light-dark()` instrument tokens for Live Bench (Light: Drafting Paper plotter palette; Dark: Anodized Carbon oscilloscope palette).

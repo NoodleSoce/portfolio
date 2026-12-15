@@ -2,8 +2,8 @@
 
 ## Project Map
 
-- `src/styles/`: `tokens.css` (OKLCH Drafting Bench tokens exposed through Tailwind CSS v4 `@theme`) and `global.css` (Tailwind v4 + Fontsource + base rules).
-- `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, contact placeholders, focus areas, build log.
+- `src/styles/`: `tokens.css` (OKLCH Drafting Bench CSS custom properties), `global.css` (Tailwind v4 `@theme inline` utility mappings, Fontsource imports, and base rules), and `prose.css` (MDX/article typography).
+- `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, and contact channels.
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/bench/`: `LiveBench.astro` (dual-mode Canvas 2D hardware signal probe hero).
@@ -25,7 +25,7 @@
 
 - Astro 7.x static MPA (`output: "static"`), Vite 8/Rolldown, Tailwind CSS v4 via `@tailwindcss/vite` (never `@astrojs/tailwind` or `tailwind.config.*`).
 - Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
-- Tailwind CSS v4 `@theme` utilities only where possible; avoid piling up arbitrary `[var(--...)]` values. Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`. Use `color-mix(in oklab, ...)` for warm/cool tints.
+- Tailwind CSS v4 `@theme inline` utilities (in `src/styles/global.css`) where possible; avoid piling up arbitrary `[var(--...)]` values. Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`. Use `color-mix(in oklab, ...)` for warm/cool tints.
 - Typography roadmap: migrating from Geist to IBM Plex Sans + IBM Plex Mono via Astro 7 native `fonts` API (`fontProviders.npm({ remote: false })`).
 - Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`; `security.csp.scriptDirective` includes `'wasm-unsafe-eval'` for WebAssembly instantiation.
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), `@*` path aliases.
@@ -33,7 +33,7 @@
 - Knip (`pnpm knip`) must exit 0 with zero false positives.
 - Cloudflare Workers Static Assets (`wrangler.jsonc`) with `assets.directory: "./dist"` and `not_found_handling: "404-page"`.
 - MCU ground truth is `STM32L476RG` everywhere. The simulator is a hand-ported `no_std` Rust-WASM behavioral model; do not claim register-level or bit-level accuracy.
-- Shell environment: CachyOS Linux with `fish` shell. Never emit raw bash heredocs (`<<'EOF'`).
+- Shell environment: CachyOS Linux with `fish` shell. Never emit raw bash heredocs.
 
 ## `just` Commands
 
@@ -47,7 +47,7 @@
 - `just preview` — Build and serve locally via `wrangler dev`.
 - `just upgrade` — Check `pnpm outdated`.
 - `just diff [range]` — Write git diff artifact to `portfolio-diff.txt` via `scripts/diff.mjs` and print size/token stats (supports `--out`, `--stdout`, `--include-lockfile`).
-- `just bundle [path]` — Write XML context bundle to `portfolio-context.txt` via `scripts/bundle.mjs` and print size/token stats.
+- `just bundle [path...]` — Write XML context bundle to `portfolio-context.txt` via `scripts/bundle.mjs` and print size/token stats (supports `--out`, `--stdout`).
 - Human-only (never run by agents): `just push`, `just deploy`, `just ship`.
 
 ## Local Git Rules
