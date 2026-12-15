@@ -2,39 +2,47 @@
 
 ## Project Map
 
-- `src/styles/`: `tokens.css` (OKLCH Drafting Bench tokens) and `global.css` (Tailwind v4 + Fontsource + base rules).
+- `src/styles/`: `tokens.css` (OKLCH Drafting Bench tokens exposed through Tailwind CSS v4 `@theme`) and `global.css` (Tailwind v4 + Fontsource + base rules).
 - `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, contact placeholders, focus areas, build log.
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/bench/`: `LiveBench.astro` (dual-mode Canvas 2D hardware signal probe hero).
 - `src/components/niri/`: `NiriStrip.astro` (Niri Wayland-inspired horizontal window-column strip).
-- `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32 bench UI and WASM bridge).
-- `src/assets/wasm/`: Compiled `stm32_env_sim.wasm` binary loaded by the bench.
+- `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32L476RG bench UI and WASM bridge).
+- `src/assets/wasm/`: Committed `stm32_env_sim.wasm` binary loaded by the bench.
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
 - `src/scripts/live-bench.ts`: Canvas 2D signal probe controller, theme observer, and telemetry sync.
 - `src/scripts/niri-strip.ts`: Niri strip scroll-snap, keyboard navigation, Overview grid, and `bench:set-mode` dispatcher.
 - `src/pages/`: `index.astro`, `projects/`, `labs/`, `notes.astro`, `about.astro`, and `404.astro`.
 - `src/pages/labs/`: `index.astro` and `stm32-env-monitor.astro` interactive lab pages.
-- `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32 simulator crate.
+- `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32L476RG hand-ported behavioral model crate.
 - `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
 - `scripts/diff.mjs`: Node 24+ file-backed git diff reporter (`just diff`).
+- `tests/ui.spec.ts`: Playwright + axe UI suite covering routes, viewports, themes, console/page errors, and CSP violations.
+- `.agents/rules/`: Repo rules for Antigravity; `.agents/skills/`: shared skills for Antigravity and OpenCode.
 
 ## Stack Invariants
 
 - Astro 7.x static MPA (`output: "static"`), Vite 8/Rolldown, Tailwind CSS v4 via `@tailwindcss/vite` (never `@astrojs/tailwind` or `tailwind.config.*`).
 - Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
-- Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`.
+- Tailwind CSS v4 `@theme` utilities only where possible; avoid piling up arbitrary `[var(--...)]` values. Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`. Use `color-mix(in oklab, ...)` for warm/cool tints.
+- Typography roadmap: migrating from Geist to IBM Plex Sans + IBM Plex Mono via Astro 7 native `fonts` API (`fontProviders.npm({ remote: false })`).
 - Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`; `security.csp.scriptDirective` includes `'wasm-unsafe-eval'` for WebAssembly instantiation.
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), `@*` path aliases.
 - Biome v2 only for lint/format (`html.experimentalFullSupportEnabled: true`); never install ESLint or Prettier.
 - Knip (`pnpm knip`) must exit 0 with zero false positives.
 - Cloudflare Workers Static Assets (`wrangler.jsonc`) with `assets.directory: "./dist"` and `not_found_handling: "404-page"`.
+- MCU ground truth is `STM32L476RG` everywhere. The simulator is a hand-ported `no_std` Rust-WASM behavioral model; do not claim register-level or bit-level accuracy.
+- Shell environment: CachyOS Linux with `fish` shell. Never emit raw bash heredocs (`<<'EOF'`).
 
 ## `just` Commands
 
 - `just dev` — Start local Astro dev server.
-- `just wasm` — Build `crates/stm32-env-sim` (`wasm32-unknown-unknown --release`) and copy `stm32_env_sim.wasm` into `src/assets/wasm/`.
-- `just check` — Run `pnpm biome check --write .`, `pnpm astro check`, and `pnpm astro build`.
+- `just verify` — Read-only verification gate: Biome CI, Astro check, Rust tests, committed WASM freshness check, Knip, and Astro build.
+- `just fix` — Apply Biome formatting and safe lint fixes (the only mutating lint command).
+- `just test-ui [args]` — Build the site and run Playwright + axe UI tests against `astro preview`.
+- `just wasm` — Test `crates/stm32-env-sim`, build release WASM (`wasm32-unknown-unknown`), and copy `stm32_env_sim.wasm` into `src/assets/wasm/`.
+- `just pdf` — Compile `cv/omar-hamdan-cv.typ` to `public/omar-hamdan-cv.pdf` with Typst.
 - `just prune` — Run `pnpm knip` dead-code/dependency check.
 - `just preview` — Build and serve locally via `wrangler dev`.
 - `just upgrade` — Check `pnpm outdated`.
@@ -44,8 +52,20 @@
 
 ## Local Git Rules
 
-- Agents may create autonomous local Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, etc.) on `main` only after `just check` and `just prune` pass cleanly.
-- Strictly forbidden: `git push`, `git push --force`, `git reset --hard`, interactive rebase (`git rebase -i`), `just deploy`, `just push`, or `just ship`.
+- Agents may create local Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, etc.) on the current working branch only after `just verify` passes cleanly.
+- Human-only remote Git & deploy: strictly forbidden for agents are `git push`, `git push --force`, `git reset --hard`, interactive rebase (`git rebase -i`), `just push`, `just deploy`, and `just ship`.
+
+## Shared Skills
+
+Antigravity and OpenCode both load repo-local skills from `.agents/skills/<name>/SKILL.md`. Load the relevant skill before starting the matching task:
+
+- `.agents/skills/portfolio-verify/SKILL.md` — Verification ladder and clean-status check.
+- `.agents/skills/hardware-fact-check/SKILL.md` — STM32L476RG ground truth and banned overclaims.
+- `.agents/skills/tailwind-token-cleanup/SKILL.md` — `@theme` utility migration and token hygiene.
+- `.agents/skills/rust-test-writer/SKILL.md` — `no_std`-friendly Rust unit test patterns.
+- `.agents/skills/web-design-guidelines/SKILL.md` — UI, accessibility, and CSS invariants.
+- `.agents/skills/webapp-testing/SKILL.md` — Playwright + axe testing against preview build.
+- `.agents/skills/verification-before-completion/SKILL.md` — Pre-commit checks, scope review, and local-only commit rule.
 
 ## Browser Verification Checklist
 
@@ -53,7 +73,7 @@
 - Verify all interactive chrome elements meet `>= 44px` touch targets.
 - Toggle Light (Drafting Paper) and Dark (Anodized Carbon) modes; verify contrast and zero-flicker reload.
 - Verify keyboard `Tab` / `Enter` navigation, skip link, visible focus rings, and `prefers-reduced-motion: reduce`.
-- Verify zero runtime console errors and zero CSP violations on built output.
+- Verify zero runtime console errors and zero CSP violations on built output (`just test-ui`).
 
 ### Built-in Browser Pre-Flight
 
