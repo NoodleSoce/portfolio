@@ -12,3 +12,5 @@ assets-raw/
 portfolio-context*.txt
 portfolio-diff*.txt
 crates/**/target/
+test-results/
+playwright-report/

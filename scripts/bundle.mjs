@@ -1,24 +1,32 @@
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const DEFAULT_OUT = "portfolio-context.txt";
-const SKIP_DIRS = new Set([
-  "node_modules",
-  "dist",
-  ".astro",
-  ".git",
-  ".wrangler",
-  "assets-raw",
-  "target",
-]);
+
 const SKIP_FILES = new Set([
   "pnpm-lock.yaml",
   "package-lock.json",
   "yarn.lock",
+  "bun.lockb",
   "portfolio-context.txt",
   "portfolio-diff.txt",
 ]);
+
+const SECRET_FILES = new Set([
+  ".npmrc",
+  ".netrc",
+  ".pypirc",
+  "credentials.json",
+  "service-account.json",
+  "secrets.json",
+  "secrets.yaml",
+  "secrets.yml",
+]);
+
+const SECRET_EXTS = new Set([".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".ppk", ".kdbx"]);
+
 const BINARY_EXTS = new Set([
   ".png",
   ".jpg",
@@ -35,10 +43,36 @@ const BINARY_EXTS = new Set([
   ".wasm",
   ".zip",
   ".gz",
+  ".tar",
+  ".bz2",
+  ".xz",
+  ".7z",
+  ".mp3",
+  ".mp4",
+  ".webm",
+  ".mov",
+  ".exe",
+  ".dll",
+  ".so",
+  ".dylib",
 ]);
+
+const isSecretOrEnvFile = (name) => {
+  const lower = name.toLowerCase();
+  return (
+    lower === ".env" ||
+    lower.startsWith(".env.") ||
+    lower === ".dev.vars" ||
+    lower.startsWith(".dev.vars.") ||
+    SECRET_FILES.has(lower) ||
+    SECRET_EXTS.has(extname(lower)) ||
+    /^id_(rsa|dsa|ecdsa|ed25519)$/.test(lower)
+  );
+};
 
 const isSkippedFile = (name) =>
   SKIP_FILES.has(name) ||
+  isSecretOrEnvFile(name) ||
   name.endsWith(".lock") ||
   /^portfolio-context.*\.txt$/i.test(name) ||
   /^portfolio-diff.*\.txt$/i.test(name);
@@ -46,59 +80,106 @@ const isSkippedFile = (name) =>
 const escapeAttr = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const fmtInt = (value) => value.toLocaleString("en-US");
 const fmtKb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
+const splitNul = (text) => text.split("\0").filter((entry) => entry.length > 0);
+
+function fail(message) {
+  process.stderr.write(`Error: ${message}\n`);
+  process.exit(1);
+}
 
 function parseCliArgs(argv) {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    options: {
-      out: { type: "string" },
-      stdout: { type: "boolean", default: false },
-    },
-    allowPositionals: true,
-  });
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: argv,
+      options: {
+        out: { type: "string" },
+        stdout: { type: "boolean", default: false },
+      },
+      allowPositionals: true,
+      strict: true,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    fail(`Invalid CLI arguments: ${message}`);
+  }
+
+  const { values, positionals } = parsed;
+
+  if (values.out?.startsWith("-")) {
+    fail(`Refusing '--out' value starting with '-': ${values.out}`);
+  }
 
   const nonEmptyPositionals = positionals.filter((arg) => arg.length > 0);
-  const scopeArg = nonEmptyPositionals[0] ?? ".";
+  for (const arg of nonEmptyPositionals) {
+    if (arg.startsWith("-")) {
+      fail(`Refusing argument starting with '-': ${arg}`);
+    }
+  }
+
+  const scopeArgs = nonEmptyPositionals.length > 0 ? nonEmptyPositionals : ["."];
   return {
-    scopeArg,
+    scopeArgs,
     outArg: values.out ?? DEFAULT_OUT,
     useStdout: values.stdout,
   };
 }
 
-function collect(entry, excludedPath, files = []) {
-  const stats = statSync(entry);
-  if (stats.isDirectory()) {
-    const entries = readdirSync(entry, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-    for (const item of entries) {
-      if (item.isDirectory() && SKIP_DIRS.has(item.name)) continue;
-      if (!item.isDirectory() && isSkippedFile(item.name)) continue;
-      collect(resolve(entry, item.name), excludedPath, files);
+function resolvePathspecs(root, scopeArgs) {
+  const pathspecs = [];
+  for (const scope of scopeArgs) {
+    const abs = resolve(root, scope);
+    const rel = relative(root, abs).replace(/\\/g, "/");
+    if (rel === ".." || rel.startsWith("../")) {
+      fail(`Path must stay within repository root: ${scope}`);
     }
-    return files;
+    pathspecs.push(rel || ".");
+  }
+  return pathspecs;
+}
+
+function collectTrackedFiles(root, pathspecs, excludedPath) {
+  const raw = execFileSync("git", ["ls-files", "-z", "--", ...pathspecs], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+  const relFiles = splitNul(raw).sort((a, b) => a.localeCompare(b));
+  const files = [];
+
+  for (const relPath of relFiles) {
+    const absPath = resolve(root, relPath);
+    if (excludedPath && absPath === excludedPath) continue;
+
+    const name = basename(relPath);
+    if (isSkippedFile(name)) continue;
+    if (BINARY_EXTS.has(extname(name).toLowerCase())) continue;
+
+    let stats;
+    try {
+      stats = lstatSync(absPath);
+    } catch {
+      continue;
+    }
+    if (!stats.isFile()) continue;
+
+    const buf = readFileSync(absPath);
+    if (buf.includes(0)) continue;
+
+    files.push({ absPath, relPath, text: buf.toString("utf8").trimEnd() });
   }
 
-  if (excludedPath && entry === excludedPath) return files;
-  if (isSkippedFile(basename(entry))) return files;
-  if (BINARY_EXTS.has(extname(entry).toLowerCase())) return files;
-
-  const buf = readFileSync(entry);
-  if (buf.includes(0)) return files;
-  files.push(entry);
   return files;
 }
 
-function buildBundle(root, files) {
-  const entries = files.map((file) => {
-    const rel = relative(root, file).replace(/\\/g, "/");
-    const text = readFileSync(file, "utf8").trimEnd();
-    const xml = `<file path="${escapeAttr(rel)}">\n${text}\n</file>\n`;
+function buildBundle(files) {
+  const entries = files.map(({ relPath, text }) => {
+    const xml = `<file path="${escapeAttr(relPath)}">\n${text}\n</file>\n`;
     const bytes = Buffer.byteLength(xml, "utf8");
     const tokens = Math.ceil(xml.length / 4);
     const lines = xml.split("\n").length - 1;
-    return { rel, xml, bytes, tokens, lines };
+    return { rel: relPath, xml, bytes, tokens, lines };
   });
 
   const bundleXml = entries.map((entry) => entry.xml).join("");
@@ -138,13 +219,13 @@ function formatSummary({ outDisplay, scopeDisplay, entries, totalBytes, totalTok
 }
 
 const root = process.cwd();
-const { scopeArg, outArg, useStdout } = parseCliArgs(process.argv.slice(2));
-const target = resolve(root, scopeArg);
+const { scopeArgs, outArg, useStdout } = parseCliArgs(process.argv.slice(2));
+const pathspecs = resolvePathspecs(root, scopeArgs);
 const outPath = resolve(root, outArg);
 const excludedPath = useStdout ? null : outPath;
 
-const files = collect(target, excludedPath);
-const { entries, bundleXml, totalBytes, totalTokens, totalLines } = buildBundle(root, files);
+const files = collectTrackedFiles(root, pathspecs, excludedPath);
+const { entries, bundleXml, totalBytes, totalTokens, totalLines } = buildBundle(files);
 
 if (useStdout) {
   process.stdout.write(bundleXml);
@@ -153,7 +234,7 @@ if (useStdout) {
   writeFileSync(outPath, bundleXml, "utf8");
   const relOut = relative(root, outPath).replace(/\\/g, "/");
   const outDisplay = relOut.startsWith("..") ? outPath : relOut || outArg;
-  const scopeDisplay = relative(root, target).replace(/\\/g, "/") || ".";
+  const scopeDisplay = pathspecs.join(", ");
   process.stdout.write(
     formatSummary({
       outDisplay,
