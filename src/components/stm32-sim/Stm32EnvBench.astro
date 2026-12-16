@@ -35,7 +35,18 @@ const PRESET_DEFS = [
 
 const ODR_BITS = [4, 5, 6, 7, 9] as const;
 const IDR_BITS = [11, 12, 13] as const;
-const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buzzer_on"] as const;
+const FLAG_KEYS = [
+  "started",
+  "selector",
+  "temp_low",
+  "temp_high",
+  "temp_out",
+  "hum_low",
+  "hum_high",
+  "hum_out",
+  "is_dark",
+  "buzzer_on",
+] as const;
 ---
 
 <section
@@ -55,9 +66,9 @@ const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buz
   >
     <div class="flex flex-wrap items-center gap-2">
       <span class="font-medium tracking-wider text-[var(--sim-status)]">
-        COE 241L // STM32F401VE
+        COE 241L // STM32L476RG
       </span>
-      <span class="text-[var(--sim-ink-secondary)]"> L476-COMPAT · RUST-WASM </span>
+      <span class="text-[var(--sim-ink-secondary)]"> BEHAVIORAL MODEL · RUST-WASM </span>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -237,7 +248,7 @@ const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buz
           aria-pressed="false"
           class="bench-btn inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-3 font-mono text-[length:var(--text-xs)]"
         >
-          Timer IRQ (Improved)
+          16 ms polling (simulated timer)
         </button>
       </fieldset>
     </div>
@@ -288,7 +299,7 @@ const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buz
           class="hw-push-btn flex min-h-12 w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-3 py-2 text-left font-mono"
         >
           <span class="text-[length:var(--text-xs)] font-medium text-[var(--sim-ink)]">
-            PC11 · Power Latch
+            PC11 · Power Button (Held)
           </span>
           <span data-pin-level class="hw-pin-level text-[0.7rem]">LOW 0 · PRESSED</span>
         </button>
@@ -466,9 +477,7 @@ const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buz
       <span class="font-medium tracking-wider text-[var(--sim-ink)]">
         LIVE REGISTER &amp; BUS INSPECTOR
       </span>
-      <span class="text-[var(--sim-ink-muted)]">
-        MEMORY-MAPPED PERIPHERALS (ZERO-COPY SNAPSHOT)
-      </span>
+      <span class="text-[var(--sim-ink-muted)]"> MODELED REGISTER &amp; STATE SNAPSHOT </span>
     </div>
 
     <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -482,7 +491,7 @@ const FLAG_KEYS = ["started", "selector", "temp_out", "hum_out", "is_dark", "buz
         </div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[var(--sim-ink-secondary)]">GPIOA->MODER</span>
-          <span data-reg="gpioa-moder" class="text-[var(--sim-ink)]">0x00155500</span>
+          <span data-reg="gpioa-moder" class="text-[var(--sim-ink)]">0x00000000</span>
         </div>
         <div class="flex items-center justify-between gap-2">
           <span class="text-[var(--sim-ink-secondary)]">GPIOC MOD/PUPD</span>

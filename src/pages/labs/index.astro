@@ -17,11 +17,11 @@ const LABS: readonly LabEntry[] = [
     href: "/labs/stm32-env-monitor",
     title: "STM32 Environmental Monitor (Rust-WASM)",
     summary:
-      "Register-accurate simulation of the COE 241L STM32F401VE indoor monitoring unit (L476 compatibility registers in Proteus): 12-bit ADC1 quantization, LM016L 16×2 LCD, active-low GPIOC buttons, 4-LED XOR logic, 2N2222 piezo buzzer, and Delay(500) vs Timer IRQ latency.",
+      "Hand-ported no_std Rust-WASM behavioral model of the COE 241L STM32L476RG indoor monitor (simulated in Proteus on STM32F401VE via proteus_l476_compat.h): sequential 12-bit ADC1 reads, LM016L 16×2 LCD, active-low GPIOC buttons, 4-LED XOR logic, 2N2222 buzzer, and Delay(500) vs 16 ms polling.",
     domain: "embedded",
     course: "COE 241L",
     runtime: "RUST-WASM",
-    stack: ["Rust no_std", "WebAssembly", "STM32F401VE", "ADC1 / GPIO", "HD44780 LCD"],
+    stack: ["Rust no_std", "WebAssembly", "STM32L476RG", "ADC1 / GPIO", "HD44780 LCD"],
   },
 ];
 ---
@@ -40,8 +40,8 @@ const LABS: readonly LabEntry[] = [
         </p>
         <h1 class="text-[length:var(--text-2xl)] font-semibold leading-[1.12]">Labs</h1>
         <p class="text-[length:var(--text-base)] text-[var(--text-secondary)]">
-          Browser-runnable hardware simulations and instrumentation benches compiled directly from
-          systems code.
+          Browser-runnable behavioral models and instrumentation benches built to test embedded
+          logic and quantization edge cases live.
         </p>
       </div>
     </div>

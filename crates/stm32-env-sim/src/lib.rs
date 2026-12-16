@@ -253,7 +253,7 @@ impl SimState {
         let raw_humid = adc_quantize(v_humid_in);
         self.snapshot.adc1_raw = [raw_temp, raw_light, raw_humid];
 
-        // 2. Bit-accurate firmware conversion matching C f64 -> f32 semantics
+        // 2. Firmware conversion matching C f64 -> f32 arithmetic
         let v_temp = ((raw_temp as f64 / 4096.0) * 3.3) as f32;
         let v_light = ((raw_light as f64 / 4096.0) * 3.3) as f32;
         let v_humid = ((raw_humid as f64 / 4096.0) * 3.3) as f32;
@@ -890,7 +890,7 @@ mod tests {
     }
 
     #[test]
-    fn delay_500_blocking_vs_timer_irq_response_latency() {
+    fn delay_500_blocking_vs_fast_poll_response_latency() {
         // 1. Delay(500) mode: releasing PC11 mid-delay does not take effect until 500 ms expires.
         let mut sim_delay = SimState::new();
         sim_delay.set_buttons(true, false, false);
@@ -909,7 +909,7 @@ mod tests {
         assert_eq!(sim_delay.snapshot.phase, PHASE_OFF);
         assert_eq!(sim_delay.snapshot.started, 0);
 
-        // 2. Timer IRQ mode: keeps 2800 ms startup, then responds within 16 ms.
+        // 2. 16 ms simulated-timer polling mode: keeps 2800 ms startup, then responds within 16 ms.
         let mut sim_irq = SimState::new();
         sim_irq.set_irq_mode(true);
         sim_irq.set_buttons(true, false, false);

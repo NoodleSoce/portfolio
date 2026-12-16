@@ -1,0 +1,287 @@
+<figure
+  class="not-prose stm32-chain rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 sm:p-4"
+>
+  <svg
+    viewBox="0 0 1040 400"
+    class="block h-auto w-full"
+    role="img"
+    aria-labelledby="stm32-chain-title stm32-chain-desc"
+  >
+    <title id="stm32-chain-title">STM32L476RG environmental monitor signal chain</title>
+    <desc id="stm32-chain-desc">
+      Block diagram showing analog sensors TC1047A on PC0, APDS-9002 on PC1, and HIH-5030 on PC2
+      plus active-low buttons on PC11 through PC13 feeding the STM32L476RG sequential 12-bit ADC1
+      and fault logic, driving the LM016L 16x2 LCD, PA4 through PA7 alert LEDs, and a 2N2222
+      transistor stage for the 5 V piezo buzzer on PA9.
+    </desc>
+
+    <defs>
+      <marker
+        id="stm32-arrow"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="sc-arrow-head" />
+      </marker>
+      <marker
+        id="stm32-arrow-accent"
+        viewBox="0 0 10 10"
+        refX="8"
+        refY="5"
+        markerWidth="6"
+        markerHeight="6"
+        orient="auto-start-reverse"
+      >
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="sc-arrow-head-accent" />
+      </marker>
+    </defs>
+
+    <!-- Column headers -->
+    <text x="12" y="22" class="sc-col-label">INPUT STAGE</text>
+    <text x="520" y="22" text-anchor="middle" class="sc-col-label sc-col-accent">
+      CONTROLLER &amp; FIRMWARE LOOP
+    </text>
+    <text x="1028" y="22" text-anchor="end" class="sc-col-label">OUTPUT STAGE</text>
+
+    <!-- Left column: Analog Sensors group -->
+    <rect x="12" y="36" width="308" height="206" rx="4" class="sc-group" />
+    <text x="24" y="56" class="sc-group-title">ANALOG SENSORS (ADC1 · 3.3 V)</text>
+
+    <rect x="24" y="68" width="284" height="48" rx="2" class="sc-node" />
+    <text x="34" y="88" class="sc-node-title">TC1047A Temperature</text>
+    <text x="34" y="106" class="sc-node-meta">PC0 (Ch1) · 100 Ω R24 · 10 mV/°C</text>
+
+    <rect x="24" y="126" width="284" height="48" rx="2" class="sc-node" />
+    <text x="34" y="146" class="sc-node-title">APDS-9002 Light (Inv.)</text>
+    <text x="34" y="164" class="sc-node-meta">PC1 (Ch2) · 1 kΩ R1 pull-up</text>
+
+    <rect x="24" y="184" width="284" height="48" rx="2" class="sc-node" />
+    <text x="34" y="204" class="sc-node-title">HIH-5030 Humidity</text>
+    <text x="34" y="222" class="sc-node-meta">PC2 (Ch3) · Ratiometric %RH</text>
+
+    <!-- Left column: Active-Low Buttons group -->
+    <rect x="12" y="256" width="308" height="126" rx="4" class="sc-group" />
+    <text x="24" y="276" class="sc-group-title">ACTIVE-LOW BUTTONS (4.7 kΩ + 470 Ω)</text>
+
+    <rect x="24" y="288" width="284" height="38" rx="2" class="sc-node" />
+    <text x="34" y="311" class="sc-node-meta">PC11 · Power (held closed)</text>
+
+    <rect x="24" y="334" width="284" height="38" rx="2" class="sc-node" />
+    <text x="34" y="357" class="sc-node-meta">PC12 MSB · PC13 LSB Selector</text>
+
+    <!-- Center column: MCU Container -->
+    <rect x="356" y="36" width="328" height="346" rx="4" class="sc-mcu" />
+    <text x="520" y="60" text-anchor="middle" class="sc-mcu-title">STM32L476RG</text>
+    <text x="520" y="78" text-anchor="middle" class="sc-node-meta">RCC-&gt;AHB2ENR |= 5UL</text>
+    <text x="520" y="96" text-anchor="middle" class="sc-node-sub">
+      Proteus F401VE + l476_compat.h
+    </text>
+
+    <rect x="372" y="114" width="296" height="60" rx="2" class="sc-stage" />
+    <text x="520" y="138" text-anchor="middle" class="sc-node-title">1. Sequential ADC1 Read</text>
+    <text x="520" y="158" text-anchor="middle" class="sc-node-meta">
+      Ch1 → Ch2 → Ch3 · (adc / 4096) × 3.3
+    </text>
+
+    <line
+      x1="520"
+      y1="174"
+      x2="520"
+      y2="198"
+      class="sc-wire-accent"
+      marker-end="url(#stm32-arrow-accent)"
+    />
+
+    <rect x="372" y="202" width="296" height="68" rx="2" class="sc-stage" />
+    <text x="520" y="224" text-anchor="middle" class="sc-node-title">
+      2. Bounds &amp; XOR Fault Logic
+    </text>
+    <text x="520" y="242" text-anchor="middle" class="sc-node-meta">
+      18–28 °C · 30–60% RH · &gt;3.0 V
+    </text>
+    <text x="520" y="260" text-anchor="middle" class="sc-node-meta">temp_out ⊕ hum_out → PA6</text>
+
+    <line
+      x1="520"
+      y1="270"
+      x2="520"
+      y2="294"
+      class="sc-wire-accent"
+      marker-end="url(#stm32-arrow-accent)"
+    />
+
+    <rect x="372" y="298" width="296" height="68" rx="2" class="sc-stage" />
+    <text x="520" y="321" text-anchor="middle" class="sc-node-title">
+      3. Selector &amp; Delay(500) Loop
+    </text>
+    <text x="520" y="340" text-anchor="middle" class="sc-node-meta">
+      00 °C · 01 %RH · 10 Light · 11 °F
+    </text>
+    <text x="520" y="357" text-anchor="middle" class="sc-node-sub">Light mode: buzzer exempt</text>
+
+    <!-- Right column: Outputs -->
+    <rect x="720" y="36" width="308" height="108" rx="4" class="sc-group" />
+    <text x="732" y="56" class="sc-group-title">LM016L 16×2 LCD (4-BIT)</text>
+    <rect x="732" y="68" width="284" height="64" rx="2" class="sc-node" />
+    <text x="742" y="89" class="sc-node-title">HD44780 Character Display</text>
+    <text x="742" y="107" class="sc-node-meta">PA8 RS · PA10 E</text>
+    <text x="742" y="124" class="sc-node-meta">PB3–PB5, PB10 (D4–D7)</text>
+
+    <rect x="720" y="156" width="308" height="108" rx="4" class="sc-group" />
+    <text x="732" y="176" class="sc-group-title">ALERT LED BANK (LD1)</text>
+    <rect x="732" y="188" width="284" height="64" rx="2" class="sc-node" />
+    <text x="742" y="209" class="sc-node-title">PA4–PA7 Active-High LEDs</text>
+    <text x="742" y="227" class="sc-node-meta">PA4 Status · PA5 Hot+Dark</text>
+    <text x="742" y="244" class="sc-node-meta">PA6 XOR · PA7 Hot+Humid</text>
+
+    <rect x="720" y="276" width="308" height="106" rx="4" class="sc-group sc-alert-group" />
+    <text x="732" y="296" class="sc-group-title sc-alert-label">AUDIBLE ALARM STAGE</text>
+    <rect x="732" y="308" width="284" height="64" rx="2" class="sc-node sc-alert-node" />
+    <text x="742" y="328" class="sc-node-title">PA9 → 2N2222 (Q1) → 5 V</text>
+    <text x="742" y="346" class="sc-node-meta">Piezo Buzzer · 1N4007 D1 flyback</text>
+    <text x="742" y="363" class="sc-node-sub">Active on fault (except Light)</text>
+
+    <!-- Connecting wires: Inputs -> MCU -->
+    <path d="M 308 92 H 336 V 136 H 368" class="sc-wire" marker-end="url(#stm32-arrow)" />
+    <path d="M 308 150 H 368" class="sc-wire" marker-end="url(#stm32-arrow)" />
+    <path d="M 308 208 H 336 V 162 H 368" class="sc-wire" marker-end="url(#stm32-arrow)" />
+    <path d="M 308 307 H 336 V 324 H 368" class="sc-wire" marker-end="url(#stm32-arrow)" />
+    <path d="M 308 353 H 336 V 342 H 368" class="sc-wire" marker-end="url(#stm32-arrow)" />
+
+    <!-- Connecting wires: MCU -> Outputs -->
+    <path
+      d="M 668 318 H 698 V 100 H 728"
+      class="sc-wire-accent"
+      marker-end="url(#stm32-arrow-accent)"
+    />
+    <path
+      d="M 668 236 H 690 V 220 H 728"
+      class="sc-wire-accent"
+      marker-end="url(#stm32-arrow-accent)"
+    />
+    <path d="M 668 340 H 728" class="sc-wire-alert" marker-end="url(#stm32-arrow-accent)" />
+  </svg>
+
+  <figcaption
+    class="mt-3 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]"
+  >
+    Signal flow from analog sensors and active-low GPIOC inputs through sequential 12-bit ADC1
+    sampling and threshold logic to the 4-bit LM016L display, PA4–PA7 LEDs, and PA9 buzzer driver.
+  </figcaption>
+</figure>
+
+<style>
+.stm32-chain .sc-col-label {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.stm32-chain .sc-col-accent {
+  fill: var(--bench-phosphor);
+}
+
+.stm32-chain .sc-group {
+  fill: var(--bg-surface);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.stm32-chain .sc-mcu {
+  fill: var(--bg-canvas);
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.stm32-chain .sc-stage {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.stm32-chain .sc-node {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.stm32-chain .sc-alert-group {
+  stroke: var(--bench-trigger);
+}
+
+.stm32-chain .sc-alert-node {
+  fill: var(--accent-subtle);
+  stroke: var(--bench-trigger);
+}
+
+.stm32-chain .sc-group-title {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.stm32-chain .sc-alert-label {
+  fill: var(--bench-trigger);
+}
+
+.stm32-chain .sc-mcu-title {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.stm32-chain .sc-node-title {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stm32-chain .sc-node-meta {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.stm32-chain .sc-node-sub {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.stm32-chain .sc-wire {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.stm32-chain .sc-wire-accent {
+  fill: none;
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.stm32-chain .sc-wire-alert {
+  fill: none;
+  stroke: var(--bench-trigger);
+  stroke-width: 1.5;
+}
+
+.stm32-chain .sc-arrow-head {
+  fill: var(--border-strong);
+}
+
+.stm32-chain .sc-arrow-head-accent {
+  fill: var(--bench-phosphor);
+}
+</style>

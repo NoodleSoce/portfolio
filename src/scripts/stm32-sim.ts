@@ -63,7 +63,11 @@ const PC11_BIT = 1 << 11;
 const PC12_BIT = 1 << 12;
 const PC13_BIT = 1 << 13;
 
+const FLAG_TEMP_LOW = 1 << 0;
+const FLAG_TEMP_HIGH = 1 << 1;
 const FLAG_TEMP_OUT = 1 << 2;
+const FLAG_HUM_LOW = 1 << 3;
+const FLAG_HUM_HIGH = 1 << 4;
 const FLAG_HUM_OUT = 1 << 5;
 const FLAG_IS_DARK = 1 << 6;
 const FLAG_BUZZER_ON = 1 << 7;
@@ -100,14 +104,14 @@ const PRESETS: Readonly<Record<string, PresetConfig>> = {
   },
   "dark-hot-light": {
     id: "dark-hot-light",
-    tempC: 35.0,
+    tempC: 46.0,
     rhPct: 75.0,
-    lightV: 3.15,
+    lightV: 3.29,
     selector: 2,
   },
   "hot-humid-f": {
     id: "hot-humid-f",
-    tempC: 35.0,
+    tempC: 46.0,
     rhPct: 75.0,
     lightV: 2.0,
     selector: 3,
@@ -385,7 +389,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   const snapshotPtr = wasm.sim_snapshot_ptr();
   const buzzerAudio = new PiezoBuzzerAudio();
 
-  // Physical input state (sliders & latched push buttons)
+  // Physical input state (sliders & active-low push buttons)
   let tempPhysC = 25.0;
   let rhPhysPct = 45.0;
   let lightV = 2.0;
@@ -466,7 +470,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     phaseBadge.textContent = isInit ? "INIT (2.8s)" : isActive ? "ACTIVE" : "OFF";
     phaseBadge.dataset.phase = isInit ? "init" : isActive ? "active" : "off";
     sampleCountEl.textContent = `SAMPLES ${String(snap.sampleCount).padStart(4, "0")}`;
-    modeBadgeEl.textContent = snap.irqMode === 1 ? "TIMER IRQ · 16ms" : "DELAY(500) · 500ms";
+    modeBadgeEl.textContent = snap.irqMode === 1 ? "16ms POLL · SIM TIMER" : "DELAY(500) · 500ms";
 
     // LCD 16x2 character matrix
     lcdScreen.dataset.powered = String(isPowered);
@@ -529,7 +533,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       const doneSteps = snap.initDotIndex * 7 + snap.initLedStep + 1;
       delayTextEl.textContent = `INIT STEP ${Math.min(doneSteps, 28)}/28 · ${snap.delayRemainingMs} ms`;
     } else if (isActive) {
-      const label = snap.irqMode === 1 ? "IRQ TICK" : "Delay(500)";
+      const label = snap.irqMode === 1 ? "16 ms poll (sim timer)" : "Delay(500)";
       delayTextEl.textContent = `${label} · ${String(snap.delayRemainingMs).padStart(3, "0")} / ${period} ms`;
     } else {
       delayTextEl.textContent = `IDLE POLL · ${period} ms`;
@@ -579,9 +583,29 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     setFlag("started", String(snap.started), snap.started === 1);
     setFlag("selector", selBin, isActive);
     setFlag(
+      "temp_low",
+      (snap.flags & FLAG_TEMP_LOW) !== 0 ? "1" : "0",
+      (snap.flags & FLAG_TEMP_LOW) !== 0,
+    );
+    setFlag(
+      "temp_high",
+      (snap.flags & FLAG_TEMP_HIGH) !== 0 ? "1" : "0",
+      (snap.flags & FLAG_TEMP_HIGH) !== 0,
+    );
+    setFlag(
       "temp_out",
       (snap.flags & FLAG_TEMP_OUT) !== 0 ? "1" : "0",
       (snap.flags & FLAG_TEMP_OUT) !== 0,
+    );
+    setFlag(
+      "hum_low",
+      (snap.flags & FLAG_HUM_LOW) !== 0 ? "1" : "0",
+      (snap.flags & FLAG_HUM_LOW) !== 0,
+    );
+    setFlag(
+      "hum_high",
+      (snap.flags & FLAG_HUM_HIGH) !== 0 ? "1" : "0",
+      (snap.flags & FLAG_HUM_HIGH) !== 0,
     );
     setFlag(
       "hum_out",
@@ -737,7 +761,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   updateButtonControls();
   renderSnapshot(readSnapshot(wasm, snapshotPtr));
 
-  statusBanner.textContent = "WASM READY · ZERO-COPY LINEAR MEMORY";
+  statusBanner.textContent = "WASM READY · BEHAVIORAL MODEL";
   statusBanner.dataset.state = "ready";
 
   // Visibility-aware requestAnimationFrame loop (pauses off-screen and on hidden tabs)
