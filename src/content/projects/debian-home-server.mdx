@@ -1,0 +1,96 @@
+---
+title: "Self-Hosted Debian Home Server"
+summary: "Headless Debian 13.8 home server on an HP EliteBook (i5-8265U, 16 GB DDR4, 512 GB LUKS SSD), pairing a native systemd control plane with rootless Podman Quadlets for private campus access over zero open router ports. v2 rebuild in progress; post-rebuild telemetry values are marked TBD pending live capture."
+date: 2026-12-19
+domain: "systems"
+status: "in-progress"
+stack: ["Debian 13.8", "Podman Quadlets", "systemd", "NetBird / Tailscale", "Caddy", "Authelia"]
+accentHue: 235
+featured: true
+draft: false
+---
+
+import HomelabTopology from "@components/diagrams/HomelabTopology.astro";
+
+## At a Glance
+
+- **Hardware:** HP EliteBook, Intel i5-8265U, 16 GB DDR4, 512 GB LUKS SSD.
+- **OS & Runtime:** Debian 13.8 headless, native `systemd` control plane + Rootless Podman Quadlets.
+- **Access & Auth:** Zero open router ports, NetBird mesh with Tailscale fallback, Caddy + Authelia.
+- **Status:** v2 rebuild in progress; telemetry slots marked `TBD` pending live capture.
+
+<HomelabTopology />
+
+## Problem & Constraints
+
+The goal is turning a spare HP EliteBook into a quiet, low-power 24/7 host for private Git mirrors, split DNS, service alerts, and internal web utilities reachable from university Wi-Fi and mobile networks. Running a consumer laptop headless introduces five practical constraints:
+
+- **No ECC memory and a single 512 GB SSD:** OS, logs, containers, databases, and backup staging share one LUKS-encrypted flash drive. Write amplification and runaway log growth are real failure modes.
+- **Closed-lid thermals:** Sustaining background load with the lid closed relies on keeping idle CPU demand low and avoiding heavy always-on workloads.
+- **Power-loss riding via BIOS battery cap:** An HP BIOS 80% battery charge limit lets the internal battery serve as a built-in mini-UPS for brief power cuts while limiting long-term cell wear.
+- **Campus Wi-Fi and CGNAT:** Incoming home-router ports are closed. Remote access has to survive asymmetric NAT and restrictive university firewall rules without exposing internal dashboards directly to the internet.
+- **Single-node fault domain:** When everything lives on one host, a kernel freeze or storage stall takes down monitoring alongside the services being monitored.
+
+## v1 → v2 Architecture & Key Decisions
+
+The v1 setup accumulated two container runtimes and mixed core networking into application containers. The v2 rebuild strips the stack down to explicit failure boundaries:
+
+| Area | v1 State | v2 Decision | Rationale |
+| --- | --- | --- | --- |
+| Survival plane | Mixed with app containers | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald`, `restic`) | Container updates or runtime crashes never break DNS, TLS termination, or remote SSH access. |
+| Container runtime | Docker + Podman dual runtime | Rootless Podman Quadlets only | Removed duplicate daemon RAM and networking overhead; replaced archived Watchtower with native `podman-auto-update.timer` health-check rollbacks. |
+| Remote mesh | Single VPN path | NetBird primary, Tailscale fallback | Open-source WireGuard mesh tested against campus Wi-Fi; Tailscale stays reserved if university firewall policy blocks NetBird relays. |
+| Monitoring | Heavy stack on primary SSD | Beszel first, Prometheus/Grafana/Loki later | Protects laptop SSD endurance during rebuild; heavier TSDB and log storage move to bounded retention or an external node once v2 stabilizes. |
+| Git & auth | Forgejo absent in later v1, no SSO | Re-add Forgejo + add Authelia | Private mirror for AUS firmware, CAD, and `homelab-infra`, gated behind SQLite-backed OIDC/2FA and Caddy `forward_auth`. |
+
+Three services stay intentionally deferred from the v1 wishlist until actual hardware or workflow demand justifies the idle overhead:
+
+- **Home Assistant:** Waiting on physical sensors and actuators rather than idling with virtual entities.
+- **n8n:** Waiting on concrete recurring automation workflows worth maintaining.
+- **Local LLMs / Ollama:** Poor latency and memory bandwidth on a CPU-only i5-8265U make it a poor fit for a low-power always-on laptop.
+
+## Active Investigation: Fresh-Install SSD Log-Spam Freeze
+
+A recurring issue appeared on fresh Linux installs on this laptop: log writes rapidly fill or saturate the SSD until the system freezes.
+
+- **Current symptom:** Heavy sustained disk writes from log spam end in a full host hang requiring a hard power cycle.
+- **Leading hypothesis (unconfirmed):** A PCIe Advanced Error Reporting (AER) corrected-error flood triggered by Linux PCIe Active State Power Management (ASPM) on laptop hardware.
+- **Day-1 v2 capture plan (pending verification on v2 first boot):**
+  1. Capture early boot and error rates via `dmesg` and `journalctl` while enforcing a `200M` `journald` cap to slow disk exhaustion.
+  2. Compare `pcie_aspm=off` against `pci=noaer` boot flags alongside idle wall-watt readings before keeping either parameter permanently.
+
+No root cause or fix is declared here until v2 first-boot logs confirm the exact error source.
+
+## Proof & Numbers
+
+Hardware and OS specifications below are known from the machine configuration. All runtime power, memory, fault-diagnosis, and recovery metrics remain open until v2 capture completes.
+
+| Metric / Spec | Value | Notes |
+| --- | --- | --- |
+| Operating System | `Debian 13.8` | Headless base install, native `systemd` control plane |
+| CPU | `Intel i5-8265U` | Laptop TDP envelope; CPU-only workload target |
+| Memory | `16 GB DDR4` | Non-ECC |
+| Primary Storage | `512 GB LUKS SSD` | Single encrypted drive; `journald` capped at `200M` |
+| Idle AC Wall Power (W) | TBD — pending v2 capture | Measure with kill-a-watt / smart plug, lid closed, full v2 stack up |
+| Peak AC Wall Power (W) | TBD — pending v2 capture | Measure under `restic` backup + container update burst |
+| CPU Package Idle Power (`turbostat`) | TBD — pending v2 capture | Capture baseline plus `pcie_aspm=off` vs. `pci=noaer` delta |
+| Full-Stack Idle RAM (`free -h`) | TBD — pending v2 capture | Capture after native services + rootless Quadlets settle |
+| Confirmed SSD Freeze Root Cause | TBD — pending v2 capture | Leading hypothesis only: PCIe AER flood under Linux ASPM |
+| `restic` Off-Box Restore Time | TBD — pending v2 capture | Timed test restore from off-box backup repository |
+
+## Planned Expansion: Raspberry Pi 5 (16 GB) Telemetry & Reusable Project Node
+
+Keeping monitoring on the same laptop it watches creates a blind spot: if the EliteBook hangs during an SSD write storm or loses power after rebooting to a LUKS prompt, alerts die with the host. A second low-power board removes that single point of failure.
+
+Planned configuration for the Raspberry Pi 5 (16 GB):
+
+- **Base OS & runtime:** Debian ARM64 or Raspberry Pi OS Lite (64-bit) with rootless Podman Quadlets and a NetBird/Tailscale peer joining the same mesh.
+- **Out-of-band observability:** Retention-capped Prometheus, Grafana, Loki, and Uptime Kuma scraping and probing the EliteBook externally so outage alerts survive a primary-host freeze.
+- **Optional public heartbeat:** Outbound-only Cloudflare Worker + KV status bridge publishing basic liveness metadata without opening inbound ports or exposing private topology.
+- **Reusable hardware bench:** Python and Rust tooling for GPIO, I2C, SPI, and UART so the board stays available for future Computer Engineering hardware labs or a later Home Assistant + Zigbee deployment.
+
+## What I Would Change Next Time
+
+- **Add out-of-band unlock and console access:** Full-disk LUKS encryption stalls unattended reboots after an outage. A PiKVM or serial console would allow remote passphrase entry without physical access.
+- **Split OS and log/TSDB storage:** Putting high-churn journal logs, Prometheus blocks, and Loki chunks on a dedicated NVMe or endurance-rated drive isolates wear from the root filesystem.
+- **Use hardware with native Linux charge-threshold `sysfs` support:** Managing the battery ceiling directly from Linux rather than only in HP BIOS makes telemetry and maintenance checks easier to automate.

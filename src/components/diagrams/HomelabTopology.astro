@@ -1,0 +1,397 @@
+<figure
+  class="not-prose homelab-topology rounded-md border border-border-subtle bg-elevated p-3 sm:p-4"
+>
+  <div class="overflow-x-auto pb-1">
+    <svg
+      viewBox="0 0 880 600"
+      class="ht-svg block h-auto w-full"
+      role="img"
+      aria-labelledby="homelab-topology-title homelab-topology-desc"
+    >
+      <title id="homelab-topology-title">
+        Self-hosted Debian home server architecture and planned Raspberry Pi 5 expansion
+      </title>
+      <desc id="homelab-topology-desc">
+        Four-zone architecture diagram. Zone 1 shows campus Wi-Fi and CGNAT laptop or mobile clients
+        connecting through a WireGuard mesh tunnel using NetBird (Tailscale fallback) with zero open
+        router ports across a NAT boundary. Zone 2 shows the HP EliteBook native systemd control
+        plane on Debian 13.8 with LUKS encryption running the mesh VPN client, AdGuard Home split
+        DNS, Caddy HTTPS with forward_auth, journald capped at 200M with a restic backup timer, and
+        Beszel Agent. Zone 3 shows rootless Podman Quadlets on the same host running Authelia,
+        Forgejo, Uptime Kuma, ntfy, Beszel Hub, and podman-auto-update.timer. Zone 4 shows a dashed
+        planned expansion for a Raspberry Pi 5 (16 GB) running out-of-band Prometheus, Grafana,
+        Loki, and Uptime Kuma, an optional outbound-only Cloudflare Worker and KV heartbeat bridge,
+        and a reusable GPIO, I2C, SPI, and UART hardware lab bench.
+      </desc>
+
+      <defs>
+        <marker
+          id="hl-arrow"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ht-arrow-head" />
+        </marker>
+        <marker
+          id="hl-arrow-accent"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ht-arrow-head-accent" />
+        </marker>
+        <marker
+          id="hl-arrow-muted"
+          viewBox="0 0 10 10"
+          refX="8"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ht-arrow-head-muted" />
+        </marker>
+      </defs>
+
+      <!-- Top Band Labels -->
+      <text x="12" y="24" class="ht-col-label">CAMPUS / WAN</text>
+      <text x="227" y="24" text-anchor="middle" class="ht-col-label ht-col-trigger">NAT</text>
+      <text x="558" y="24" text-anchor="middle" class="ht-col-label ht-col-accent">
+        PRIMARY HOST · SINGLE LAPTOP
+      </text>
+
+      <!-- Vertical NAT boundary -->
+      <line x1="227" y1="36" x2="227" y2="404" class="ht-boundary" />
+
+      <!-- Zone 1: Client & Campus Edge -->
+      <rect x="12" y="40" width="194" height="360" rx="4" class="ht-group" />
+      <text x="24" y="62" class="ht-group-title">1 · CLIENT &amp; EDGE</text>
+
+      <rect x="24" y="76" width="170" height="76" rx="2" class="ht-node" />
+      <text x="34" y="99" class="ht-node-title">Laptop / Mobile</text>
+      <text x="34" y="119" class="ht-node-meta">Campus Wi-Fi</text>
+      <text x="34" y="137" class="ht-node-meta">CGNAT client</text>
+
+      <line
+        x1="109"
+        y1="152"
+        x2="109"
+        y2="180"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <rect x="24" y="184" width="170" height="84" rx="2" class="ht-node ht-node-accent" />
+      <text x="34" y="207" class="ht-node-title">WireGuard Mesh</text>
+      <text x="34" y="227" class="ht-node-meta">NetBird (primary)</text>
+      <text x="34" y="246" class="ht-node-meta">Tailscale fallback</text>
+
+      <rect x="24" y="294" width="170" height="58" rx="2" class="ht-badge-trigger" />
+      <text x="109" y="319" text-anchor="middle" class="ht-badge-title">0 open router ports</text>
+      <text x="109" y="338" text-anchor="middle" class="ht-node-meta">No NAT forwards</text>
+
+      <text x="109" y="382" text-anchor="middle" class="ht-node-sub">
+        Encrypted outbound tunnel
+      </text>
+
+      <!-- HP EliteBook Host Enclosure (Zones 2 & 3) -->
+      <rect x="248" y="40" width="620" height="360" rx="4" class="ht-host" />
+      <text x="558" y="61" text-anchor="middle" class="ht-host-title">
+        HP ELITEBOOK · DEBIAN 13.8 HEADLESS · i5-8265U · 16 GB · 512 GB LUKS SSD
+      </text>
+
+      <!-- Zone 2: Native systemd Control Plane -->
+      <rect x="260" y="72" width="284" height="314" rx="4" class="ht-group" />
+      <text x="272" y="92" class="ht-group-title">2 · NATIVE SYSTEMD</text>
+
+      <rect x="272" y="102" width="260" height="46" rx="2" class="ht-node" />
+      <text x="282" y="122" class="ht-node-title">Mesh VPN Client</text>
+      <text x="282" y="139" class="ht-node-meta">NetBird · Tailscale fallback</text>
+
+      <rect x="272" y="158" width="260" height="46" rx="2" class="ht-node" />
+      <text x="282" y="178" class="ht-node-title">AdGuard Home</text>
+      <text x="282" y="195" class="ht-node-meta">Opt-in LAN + VPN split DNS</text>
+
+      <rect x="272" y="214" width="260" height="46" rx="2" class="ht-node" />
+      <text x="282" y="234" class="ht-node-title">Caddy Reverse Proxy</text>
+      <text x="282" y="251" class="ht-node-meta">.home.arpa · forward_auth</text>
+
+      <rect x="272" y="270" width="260" height="46" rx="2" class="ht-node" />
+      <text x="282" y="290" class="ht-node-title">journald + restic</text>
+      <text x="282" y="307" class="ht-node-meta">200M log cap · backup timer</text>
+
+      <rect x="272" y="326" width="260" height="46" rx="2" class="ht-node" />
+      <text x="282" y="346" class="ht-node-title">Beszel Agent</text>
+      <text x="282" y="363" class="ht-node-meta">Lightweight host metrics</text>
+
+      <!-- Zone 3: Rootless Podman Quadlets -->
+      <rect x="572" y="72" width="284" height="314" rx="4" class="ht-group" />
+      <text x="584" y="92" class="ht-group-title">3 · ROOTLESS PODMAN QUADLETS</text>
+
+      <rect x="584" y="102" width="260" height="42" rx="2" class="ht-node" />
+      <text x="594" y="120" class="ht-node-title">Authelia</text>
+      <text x="594" y="136" class="ht-node-meta">SQLite · OIDC / 2FA gate</text>
+
+      <rect x="584" y="150" width="260" height="42" rx="2" class="ht-node" />
+      <text x="594" y="168" class="ht-node-title">Forgejo</text>
+      <text x="594" y="184" class="ht-node-meta">Private Git mirror</text>
+
+      <rect x="584" y="198" width="260" height="42" rx="2" class="ht-node" />
+      <text x="594" y="216" class="ht-node-title">Uptime Kuma</text>
+      <text x="594" y="232" class="ht-node-meta">HTTP / TCP probes</text>
+
+      <rect x="584" y="246" width="260" height="42" rx="2" class="ht-node" />
+      <text x="594" y="264" class="ht-node-title">ntfy</text>
+      <text x="594" y="280" class="ht-node-meta">Push alert notifications</text>
+
+      <rect x="584" y="294" width="260" height="42" rx="2" class="ht-node" />
+      <text x="594" y="312" class="ht-node-title">Beszel Hub</text>
+      <text x="594" y="328" class="ht-node-meta">Metric collector &amp; UI</text>
+
+      <rect x="584" y="344" width="260" height="28" rx="2" class="ht-runtime-bar" />
+      <text x="714" y="362" text-anchor="middle" class="ht-runtime-label">
+        podman-auto-update.timer
+      </text>
+
+      <!-- Wire: Zone 1 WireGuard Mesh -> Zone 2 Mesh VPN Client -->
+      <path
+        d="M 194 226 H 236 V 125 H 268"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <!-- Wires: Zone 2 Caddy -> Zone 3 Quadlets (orthogonal bus, zero crossings) -->
+      <path d="M 532 237 H 556" class="ht-wire-accent" />
+      <path d="M 556 123 V 267" class="ht-wire-accent" />
+      <path d="M 556 123 H 580" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 556 171 H 580" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 556 219 H 580" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 556 267 H 580" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+
+      <!-- Wire: Zone 2 Beszel Agent -> Zone 3 Beszel Hub -->
+      <path d="M 532 349 H 558 V 315 H 580" class="ht-wire" marker-end="url(#hl-arrow)" />
+
+      <!-- Planned dashed links: Row 1 -> Zone 4 -->
+      <line
+        x1="109"
+        y1="400"
+        x2="109"
+        y2="442"
+        class="ht-wire-dashed"
+        marker-end="url(#hl-arrow-muted)"
+      />
+      <text x="118" y="426" class="ht-link-label">mesh peer (planned)</text>
+
+      <line
+        x1="402"
+        y1="400"
+        x2="402"
+        y2="442"
+        class="ht-wire-dashed"
+        marker-end="url(#hl-arrow-muted)"
+      />
+      <text x="411" y="426" class="ht-link-label">
+        out-of-band telemetry &amp; probes (planned)
+      </text>
+
+      <!-- Zone 4: Planned Expansion -->
+      <rect x="12" y="446" width="856" height="140" rx="4" class="ht-group ht-group-planned" />
+      <text x="26" y="468" class="ht-group-title ht-planned-title">
+        4 · PLANNED EXPANSION — RASPBERRY PI 5 (16 GB) TELEMETRY &amp; HARDWARE NODE
+      </text>
+
+      <rect x="26" y="482" width="268" height="88" rx="2" class="ht-node ht-node-planned" />
+      <text x="38" y="505" class="ht-node-title">Out-of-Band Telemetry</text>
+      <text x="38" y="527" class="ht-node-meta">Prometheus · Grafana · Loki</text>
+      <text x="38" y="547" class="ht-node-meta">Uptime Kuma (independent)</text>
+
+      <rect x="306" y="482" width="268" height="88" rx="2" class="ht-node ht-node-planned" />
+      <text x="318" y="505" class="ht-node-title">Public Heartbeat (Optional)</text>
+      <text x="318" y="527" class="ht-node-meta">CF Worker + KV bridge</text>
+      <text x="318" y="547" class="ht-node-meta">Outbound-only status push</text>
+
+      <rect x="586" y="482" width="268" height="88" rx="2" class="ht-node ht-node-planned" />
+      <text x="598" y="505" class="ht-node-title">Hardware Lab Bench</text>
+      <text x="598" y="527" class="ht-node-meta">GPIO · I2C · SPI · UART</text>
+      <text x="598" y="547" class="ht-node-meta">Reusable CE lab / sensor node</text>
+    </svg>
+  </div>
+
+  <figcaption
+    class="mt-3 border-t border-border-subtle pt-2.5 font-mono text-[length:var(--text-xs)] text-ink-secondary"
+  >
+    v2 host isolation splits remote access, split DNS, TLS proxy, and backup timers in native
+    systemd from application services running as rootless Podman Quadlets, with a dashed Raspberry
+    Pi 5 expansion reserved for out-of-band observability and hardware labs.
+  </figcaption>
+</figure>
+
+<style>
+.homelab-topology .ht-svg {
+  min-width: 860px;
+}
+
+.homelab-topology .ht-col-label {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.homelab-topology .ht-col-accent {
+  fill: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-col-trigger {
+  fill: var(--bench-trigger);
+}
+
+.homelab-topology .ht-boundary {
+  stroke: var(--bench-trigger);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-host {
+  fill: var(--bg-canvas);
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-host-title {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.homelab-topology .ht-group {
+  fill: var(--bg-surface);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-group-planned {
+  stroke: var(--border-strong);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-group-title {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.homelab-topology .ht-planned-title {
+  fill: var(--accent-primary);
+}
+
+.homelab-topology .ht-node {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-node-accent {
+  stroke: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-node-planned {
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+}
+
+.homelab-topology .ht-badge-trigger {
+  fill: color-mix(in oklab, var(--bench-trigger) 12%, transparent);
+  stroke: var(--bench-trigger);
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-badge-title {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.homelab-topology .ht-runtime-bar {
+  fill: var(--bg-canvas);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-runtime-label {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.homelab-topology .ht-node-title {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.homelab-topology .ht-node-meta {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-node-sub {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-link-label {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-wire {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-wire-accent {
+  fill: none;
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-wire-dashed {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-arrow-head {
+  fill: var(--border-strong);
+}
+
+.homelab-topology .ht-arrow-head-accent {
+  fill: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-arrow-head-muted {
+  fill: var(--border-strong);
+}
+</style>
