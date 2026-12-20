@@ -51,8 +51,20 @@ pub const INIT_GPIOA_MODER: u32 =
 
 const OFF_DELAY_MS: u32 = 50;
 const INIT_STEP_MS: u32 = 100;
+const INIT_DOT_COUNT: u32 = 4;
 const ACTIVE_DELAY_MS: u32 = 500;
 const IRQ_DELAY_MS: u32 = 16;
+
+const NOMINAL_TEMP_C: f32 = 25.0;
+const NOMINAL_LIGHT_V: f32 = 2.0;
+const NOMINAL_RH_PCT: f32 = 45.0;
+
+const MIN_TEMP_C: f32 = -10.0;
+const MAX_TEMP_C: f32 = 60.0;
+const MIN_LIGHT_V: f32 = 1.24;
+const MAX_LIGHT_V: f32 = 3.30;
+const MIN_RH_PCT: f32 = 0.0;
+const MAX_RH_PCT: f32 = 100.0;
 
 const INIT_LED_PINS: [u32; 7] = [
     PA4_LED1_STATUS,
@@ -63,6 +75,8 @@ const INIT_LED_PINS: [u32; 7] = [
     PA5_LED2_HOT_DARK,
     PA4_LED1_STATUS,
 ];
+
+const INIT_TOTAL_STEPS: u32 = INIT_DOT_COUNT * (INIT_LED_PINS.len() as u32);
 
 /// Zero-copy hardware and firmware snapshot exposed over WASM linear memory.
 ///
@@ -148,23 +162,23 @@ impl SimState {
     pub const fn new() -> Self {
         Self {
             snapshot: SimSnapshot::new(),
-            temp_phys_c: 25.0,
-            light_v: 2.0,
-            rh_phys_pct: 45.0,
+            temp_phys_c: NOMINAL_TEMP_C,
+            light_v: NOMINAL_LIGHT_V,
+            rh_phys_pct: NOMINAL_RH_PCT,
         }
     }
 
     pub fn reset(&mut self) {
         self.snapshot = SimSnapshot::new();
-        self.temp_phys_c = 25.0;
-        self.light_v = 2.0;
-        self.rh_phys_pct = 45.0;
+        self.temp_phys_c = NOMINAL_TEMP_C;
+        self.light_v = NOMINAL_LIGHT_V;
+        self.rh_phys_pct = NOMINAL_RH_PCT;
     }
 
     pub fn set_sensors(&mut self, temp_phys_c: f32, light_v: f32, rh_phys_pct: f32) {
-        self.temp_phys_c = clamp_f32(temp_phys_c, -10.0, 60.0);
-        self.light_v = clamp_f32(light_v, 1.24, 3.30);
-        self.rh_phys_pct = clamp_f32(rh_phys_pct, 0.0, 100.0);
+        self.temp_phys_c = sanitize_f32(temp_phys_c, NOMINAL_TEMP_C, MIN_TEMP_C, MAX_TEMP_C);
+        self.light_v = sanitize_f32(light_v, NOMINAL_LIGHT_V, MIN_LIGHT_V, MAX_LIGHT_V);
+        self.rh_phys_pct = sanitize_f32(rh_phys_pct, NOMINAL_RH_PCT, MIN_RH_PCT, MAX_RH_PCT);
     }
 
     /// Sets physical active-low button states on `GPIOC->IDR` (1 = released, 0 = pressed).
@@ -387,7 +401,7 @@ impl SimState {
         self.snapshot.sample_count = self.snapshot.sample_count.wrapping_add(1);
     }
 
-    /// Advances the hardware/firmware timing state machine by `dt_ms` milliseconds.
+    /// Advances the hardware/firmware timing state machine by `dt_ms` milliseconds in O(1) time.
     pub fn step_ms(&mut self, dt_ms: u32) {
         // Immediate state entry checks so even `step_ms(0)` reflects OFF -> INIT or INIT abort.
         match self.snapshot.phase {
@@ -405,87 +419,86 @@ impl SimState {
                     return;
                 }
             }
-            _ => {}
+            PHASE_ACTIVE => {}
+            _ => {
+                self.enter_off();
+                return;
+            }
         }
 
         let mut remaining = dt_ms;
-        while remaining > 0 {
-            match self.snapshot.phase {
-                PHASE_OFF => {
-                    if self.power_pressed() {
-                        self.enter_init();
-                    } else {
-                        self.enter_off();
-                        break;
-                    }
-                }
-                PHASE_INIT => {
-                    if !self.power_pressed() {
-                        self.enter_off();
-                        break;
-                    }
-                    if remaining < self.snapshot.delay_remaining_ms {
-                        self.snapshot.delay_remaining_ms -= remaining;
-                        break;
-                    }
-                    remaining -= self.snapshot.delay_remaining_ms;
+        if remaining == 0 {
+            return;
+        }
 
-                    // Re-check PC11 on every step boundary (mid-loop abort fix).
-                    if !self.power_pressed() {
-                        self.enter_off();
-                        break;
-                    }
-
-                    let next_step = self.snapshot.init_led_step + 1;
-                    if (next_step as usize) < INIT_LED_PINS.len() {
-                        self.snapshot.init_led_step = next_step;
-                        self.snapshot.gpioa_odr = INIT_LED_PINS[next_step as usize];
-                        self.snapshot.delay_remaining_ms = INIT_STEP_MS;
-                    } else {
-                        let next_dot = self.snapshot.init_dot_index + 1;
-                        if next_dot < 4 {
-                            self.snapshot.init_dot_index = next_dot;
-                            self.snapshot.init_led_step = 0;
-                            self.snapshot.lcd_ddram[12 + (next_dot as usize)] = b'.';
-                            self.snapshot.gpioa_odr = INIT_LED_PINS[0];
-                            self.snapshot.delay_remaining_ms = INIT_STEP_MS;
-                        } else {
-                            // 28th step completed: latch PA4, clear LCD, enter ACTIVE, run first pass.
-                            self.clear_lcd();
-                            self.snapshot.gpioa_odr = PA4_LED1_STATUS;
-                            self.snapshot.started = 1;
-                            self.snapshot.phase = PHASE_ACTIVE;
-                            self.snapshot.init_dot_index = 4;
-                            self.snapshot.init_led_step = 0;
-                            self.run_active_pass();
-                            let period = self.active_period_ms();
-                            self.snapshot.delay_period_ms = period;
-                            self.snapshot.delay_remaining_ms = period;
-                        }
-                    }
-                }
-                PHASE_ACTIVE => {
-                    if remaining < self.snapshot.delay_remaining_ms {
-                        self.snapshot.delay_remaining_ms -= remaining;
-                        break;
-                    }
-                    remaining -= self.snapshot.delay_remaining_ms;
-
-                    if !self.power_pressed() {
-                        self.enter_off();
-                        break;
-                    }
-
-                    self.run_active_pass();
-                    let period = self.active_period_ms();
-                    self.snapshot.delay_period_ms = period;
-                    self.snapshot.delay_remaining_ms = period;
-                }
-                _ => {
-                    self.enter_off();
-                    break;
-                }
+        if self.snapshot.phase == PHASE_INIT {
+            if remaining < self.snapshot.delay_remaining_ms {
+                self.snapshot.delay_remaining_ms -= remaining;
+                return;
             }
+            remaining -= self.snapshot.delay_remaining_ms;
+
+            let led_steps_per_dot = INIT_LED_PINS.len() as u32;
+            let current_step = (self.snapshot.init_dot_index as u32)
+                .saturating_mul(led_steps_per_dot)
+                .saturating_add(self.snapshot.init_led_step as u32);
+            let steps_to_finish = INIT_TOTAL_STEPS.saturating_sub(current_step).max(1);
+            let extra_steps = remaining / INIT_STEP_MS;
+            let total_advanced = 1u32.saturating_add(extra_steps);
+
+            if total_advanced < steps_to_finish {
+                let new_step = current_step + total_advanced;
+                let new_dot = (new_step / led_steps_per_dot) as u8;
+                let new_led_step = (new_step % led_steps_per_dot) as u8;
+                for dot in 0..=new_dot {
+                    self.snapshot.lcd_ddram[12 + (dot as usize)] = b'.';
+                }
+                self.snapshot.init_dot_index = new_dot;
+                self.snapshot.init_led_step = new_led_step;
+                self.snapshot.gpioa_odr = INIT_LED_PINS[new_led_step as usize];
+                self.snapshot.delay_period_ms = INIT_STEP_MS;
+                self.snapshot.delay_remaining_ms = INIT_STEP_MS - (remaining % INIT_STEP_MS);
+                return;
+            }
+
+            // 28th step completed: latch PA4, clear LCD, enter ACTIVE, run first pass.
+            remaining -= (steps_to_finish - 1) * INIT_STEP_MS;
+            self.clear_lcd();
+            self.snapshot.gpioa_odr = PA4_LED1_STATUS;
+            self.snapshot.started = 1;
+            self.snapshot.phase = PHASE_ACTIVE;
+            self.snapshot.init_dot_index = INIT_DOT_COUNT as u8;
+            self.snapshot.init_led_step = 0;
+            self.run_active_pass();
+            let period = self.active_period_ms();
+            self.snapshot.delay_period_ms = period;
+            self.snapshot.delay_remaining_ms = period;
+
+            if remaining == 0 {
+                return;
+            }
+        }
+
+        if self.snapshot.phase == PHASE_ACTIVE {
+            if remaining < self.snapshot.delay_remaining_ms {
+                self.snapshot.delay_remaining_ms -= remaining;
+                return;
+            }
+            remaining -= self.snapshot.delay_remaining_ms;
+
+            if !self.power_pressed() {
+                self.enter_off();
+                return;
+            }
+
+            let period = self.active_period_ms();
+            let extra_passes = remaining / period;
+            let leftover = remaining % period;
+
+            self.run_active_pass();
+            self.snapshot.sample_count = self.snapshot.sample_count.wrapping_add(extra_passes);
+            self.snapshot.delay_period_ms = period;
+            self.snapshot.delay_remaining_ms = period - leftover;
         }
     }
 }
@@ -497,8 +510,14 @@ impl Default for SimState {
 }
 
 #[inline]
+fn sanitize_f32(v: f32, fallback: f32, min: f32, max: f32) -> f32 {
+    let finite = if v.is_finite() { v } else { fallback };
+    clamp_f32(finite, min, max)
+}
+
+#[inline]
 fn clamp_f32(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
+    if !v.is_finite() || v < min {
         min
     } else if v > max {
         max
@@ -509,7 +528,7 @@ fn clamp_f32(v: f32, min: f32, max: f32) -> f32 {
 
 #[inline]
 fn clamp_f64(v: f64, min: f64, max: f64) -> f64 {
-    if v < min {
+    if !v.is_finite() || v < min {
         min
     } else if v > max {
         max
@@ -520,6 +539,9 @@ fn clamp_f64(v: f64, min: f64, max: f64) -> f64 {
 
 #[inline]
 fn adc_quantize(v_in: f64) -> u16 {
+    if !v_in.is_finite() {
+        return 0;
+    }
     let clamped = clamp_f64(v_in, 0.0, 3.3);
     let scaled = (clamped / 3.3) * 4096.0;
     if scaled <= 0.0 {
@@ -544,8 +566,9 @@ fn write_bytes(buf: &mut [u8; 32], start: usize, src: &[u8]) -> usize {
 }
 
 fn write_f32_2dp(buf: &mut [u8; 32], start: usize, val: f32) -> usize {
-    let neg = val < 0.0;
-    let abs_val = if neg { -(val as f64) } else { val as f64 };
+    let safe_val = if val.is_finite() { val } else { 0.0 };
+    let neg = safe_val < 0.0;
+    let abs_val = if neg { -(safe_val as f64) } else { safe_val as f64 };
     let scaled = (abs_val * 100.0 + 0.5) as u64;
     let whole = scaled / 100;
     let frac = scaled % 100;
@@ -645,7 +668,7 @@ pub extern "C" fn sim_snapshot_size() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::mem::{offset_of, size_of};
+    use core::mem::{align_of, offset_of, size_of};
 
     fn lcd_row(snap: &SimSnapshot, row: usize) -> &str {
         let slice = if row == 0 {
@@ -924,5 +947,206 @@ mod tests {
         sim_irq.step_ms(16);
         assert_eq!(sim_irq.snapshot.phase, PHASE_OFF);
         assert_eq!(sim_irq.snapshot.started, 0);
+    }
+
+    #[test]
+    fn nan_sensor_inputs_fall_back_to_nominal() {
+        let mut nominal = SimState::new();
+        nominal.set_sensors(NOMINAL_TEMP_C, NOMINAL_LIGHT_V, NOMINAL_RH_PCT);
+        nominal.set_buttons(true, false, false);
+        nominal.step_ms(2800);
+
+        let mut sim = SimState::new();
+        sim.set_sensors(f32::NAN, f32::NAN, f32::NAN);
+        sim.set_buttons(true, false, false);
+        sim.step_ms(2800);
+
+        assert!(sim.snapshot.v_temp.is_finite());
+        assert!(sim.snapshot.v_light.is_finite());
+        assert!(sim.snapshot.v_humid.is_finite());
+        assert!(sim.snapshot.temp_c.is_finite());
+        assert!(sim.snapshot.temp_f.is_finite());
+        assert!(sim.snapshot.rh.is_finite());
+        assert_eq!(sim.snapshot.adc1_raw, nominal.snapshot.adc1_raw);
+        assert_eq!(sim.snapshot.gpioa_odr, nominal.snapshot.gpioa_odr);
+        assert_eq!(sim.snapshot.flags, nominal.snapshot.flags);
+        assert_eq!(sim.snapshot.lcd_ddram, nominal.snapshot.lcd_ddram);
+
+        // Partial NaN only resets the invalid channel while keeping valid channels intact.
+        sim.set_sensors(40.0, f32::NAN, 75.0);
+        sim.step_ms(500);
+        assert_eq!(sim.snapshot.adc1_raw[1], nominal.snapshot.adc1_raw[1]);
+        assert!(sim.snapshot.temp_c > 39.0);
+        assert!(sim.snapshot.rh > 74.0);
+    }
+
+    #[test]
+    fn infinite_sensor_inputs_fall_back_to_nominal() {
+        let mut nominal = SimState::new();
+        nominal.set_sensors(NOMINAL_TEMP_C, NOMINAL_LIGHT_V, NOMINAL_RH_PCT);
+        nominal.set_buttons(true, false, false);
+        nominal.step_ms(2800);
+
+        for (t, l, h) in [
+            (f32::INFINITY, f32::INFINITY, f32::INFINITY),
+            (f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY),
+            (f32::INFINITY, f32::NEG_INFINITY, f32::INFINITY),
+        ] {
+            let mut sim = SimState::new();
+            sim.set_sensors(t, l, h);
+            sim.set_buttons(true, false, false);
+            sim.step_ms(2800);
+
+            assert!(sim.snapshot.v_temp.is_finite());
+            assert!(sim.snapshot.v_light.is_finite());
+            assert!(sim.snapshot.v_humid.is_finite());
+            assert!(sim.snapshot.temp_c.is_finite());
+            assert!(sim.snapshot.temp_f.is_finite());
+            assert!(sim.snapshot.rh.is_finite());
+            assert_eq!(sim.snapshot.adc1_raw, nominal.snapshot.adc1_raw);
+            assert_eq!(sim.snapshot.gpioa_odr, nominal.snapshot.gpioa_odr);
+            assert_eq!(sim.snapshot.flags, nominal.snapshot.flags);
+            assert_eq!(sim.snapshot.lcd_ddram, nominal.snapshot.lcd_ddram);
+        }
+    }
+
+    #[test]
+    fn huge_step_ms_advances_in_o1_deterministically() {
+        // 500 ms blocking delay mode across u32::MAX ms from OFF.
+        let mut sim_delay = SimState::new();
+        sim_delay.set_sensors(25.0, 2.0, 45.0);
+        sim_delay.set_buttons(true, false, false);
+        sim_delay.step_ms(u32::MAX);
+
+        assert_eq!(sim_delay.snapshot.phase, PHASE_ACTIVE);
+        assert_eq!(sim_delay.snapshot.started, 1);
+        assert_eq!(sim_delay.snapshot.delay_period_ms, ACTIVE_DELAY_MS);
+        assert_eq!(sim_delay.snapshot.delay_remaining_ms, 5);
+        assert_eq!(sim_delay.snapshot.sample_count, 8_589_929);
+        assert_eq!(sim_delay.snapshot.gpioa_odr, PA4_LED1_STATUS);
+
+        // 16 ms fast-polling mode across u32::MAX ms from OFF.
+        let mut sim_fast = SimState::new();
+        sim_fast.set_irq_mode(true);
+        sim_fast.set_sensors(25.0, 2.0, 45.0);
+        sim_fast.set_buttons(true, false, false);
+        sim_fast.step_ms(u32::MAX);
+
+        assert_eq!(sim_fast.snapshot.phase, PHASE_ACTIVE);
+        assert_eq!(sim_fast.snapshot.started, 1);
+        assert_eq!(sim_fast.snapshot.delay_period_ms, IRQ_DELAY_MS);
+        assert_eq!(sim_fast.snapshot.delay_remaining_ms, 1);
+        assert_eq!(sim_fast.snapshot.sample_count, 268_435_281);
+
+        // Releasing power button and stepping u32::MAX cleanly powers OFF in O(1).
+        sim_fast.set_buttons(false, false, false);
+        sim_fast.step_ms(u32::MAX);
+        assert_eq!(sim_fast.snapshot.phase, PHASE_OFF);
+        assert_eq!(sim_fast.snapshot.started, 0);
+        assert_eq!(sim_fast.snapshot.gpioa_odr, 0);
+    }
+
+    #[test]
+    fn step_ms_o1_matches_incremental_ticks_across_phases() {
+        let test_deltas: [u32; 13] = [
+            0, 1, 99, 100, 101, 699, 700, 1050, 2799, 2800, 2801, 3300, 5317,
+        ];
+
+        for fast_poll in [false, true] {
+            for dt in test_deltas {
+                let mut batch = SimState::new();
+                let mut inc = SimState::new();
+                batch.set_irq_mode(fast_poll);
+                inc.set_irq_mode(fast_poll);
+                batch.set_buttons(true, false, false);
+                inc.set_buttons(true, false, false);
+
+                batch.step_ms(dt);
+                if dt == 0 {
+                    inc.step_ms(0);
+                } else {
+                    for _ in 0..dt {
+                        inc.step_ms(1);
+                    }
+                }
+
+                assert_eq!(batch.snapshot.phase, inc.snapshot.phase, "dt={dt}");
+                assert_eq!(batch.snapshot.started, inc.snapshot.started, "dt={dt}");
+                assert_eq!(
+                    batch.snapshot.init_dot_index, inc.snapshot.init_dot_index,
+                    "dt={dt}"
+                );
+                assert_eq!(
+                    batch.snapshot.init_led_step, inc.snapshot.init_led_step,
+                    "dt={dt}"
+                );
+                assert_eq!(
+                    batch.snapshot.delay_period_ms, inc.snapshot.delay_period_ms,
+                    "dt={dt}"
+                );
+                assert_eq!(
+                    batch.snapshot.delay_remaining_ms, inc.snapshot.delay_remaining_ms,
+                    "dt={dt}"
+                );
+                assert_eq!(
+                    batch.snapshot.sample_count, inc.snapshot.sample_count,
+                    "dt={dt}"
+                );
+                assert_eq!(batch.snapshot.gpioa_odr, inc.snapshot.gpioa_odr, "dt={dt}");
+                assert_eq!(batch.snapshot.flags, inc.snapshot.flags, "dt={dt}");
+                assert_eq!(batch.snapshot.lcd_ddram, inc.snapshot.lcd_ddram, "dt={dt}");
+            }
+        }
+    }
+
+    #[test]
+    fn snapshot_layout_alignment_and_padding_contract() {
+        assert_eq!(size_of::<SimSnapshot>(), 108);
+        assert_eq!(align_of::<SimSnapshot>(), 4);
+        assert_eq!(sim_snapshot_size(), 108);
+        assert_eq!(size_of::<SimSnapshot>() % align_of::<SimSnapshot>(), 0);
+        assert_eq!(offset_of!(SimSnapshot, rcc_ahb2enr), 0);
+        assert_eq!(offset_of!(SimSnapshot, adc1_raw), 60);
+        assert_eq!(offset_of!(SimSnapshot, lcd_ddram), 66);
+        assert_eq!(offset_of!(SimSnapshot, init_led_step), 104);
+        assert_eq!(offset_of!(SimSnapshot, _pad), 105);
+        assert_eq!((sim_snapshot_ptr() as usize) % align_of::<SimSnapshot>(), 0);
+    }
+
+    #[test]
+    fn sensor_boundary_clamping_and_nominal_state_stability() {
+        let mut sim = SimState::new();
+        sim.set_buttons(true, false, false);
+        sim.step_ms(2800);
+
+        // Extreme low finite values clamp cleanly to physical bounds (-10 C, 1.24 V, 0% RH).
+        sim.set_sensors(-1000.0, -50.0, -200.0);
+        sim.step_ms(500);
+        assert_eq!(sim.snapshot.adc1_raw, [496, 1539, 620]);
+        assert!(sim.snapshot.temp_c.is_finite() && sim.snapshot.temp_c < 18.0);
+        assert!(sim.snapshot.rh.is_finite() && sim.snapshot.rh < 30.0);
+        assert_eq!(sim.snapshot.flags & FLAG_IS_DARK, 0);
+
+        // Extreme high finite values clamp cleanly to physical bounds (60 C, 3.30 V, 100% RH).
+        sim.set_sensors(1000.0, 99.0, 500.0);
+        sim.step_ms(500);
+        assert_eq!(sim.snapshot.adc1_raw, [1365, 4095, 3225]);
+        assert!(sim.snapshot.temp_c.is_finite() && sim.snapshot.temp_c > 28.0);
+        assert!(sim.snapshot.rh.is_finite() && sim.snapshot.rh > 60.0);
+        assert_ne!(sim.snapshot.flags & FLAG_IS_DARK, 0);
+
+        // Reset restores clean OFF nominal state and deterministic startup on re-power.
+        sim.reset();
+        assert_eq!(sim.snapshot.phase, PHASE_OFF);
+        assert_eq!(sim.snapshot.started, 0);
+        assert_eq!(sim.snapshot.sample_count, 0);
+        assert_eq!(sim.snapshot.gpioa_odr, 0);
+        sim.set_buttons(true, false, false);
+        sim.step_ms(2800);
+        assert_eq!(sim.snapshot.phase, PHASE_ACTIVE);
+        assert_eq!(sim.snapshot.sample_count, 1);
+        assert_eq!(sim.snapshot.gpioa_odr, PA4_LED1_STATUS);
+        assert_eq!(lcd_row(&sim.snapshot, 0), "Temp: 24.93 C");
+        assert_eq!(lcd_row(&sim.snapshot, 1), "Normal");
     }
 }

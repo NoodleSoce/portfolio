@@ -59,7 +59,7 @@ upgrade:
 
 push:
     @branch="$(git branch --show-current)"; \
-    if [[ "$branch" != "main" ]]; then \
+    if [ "$branch" != "main" ]; then \
         echo "Error: 'just push' must run on 'main' (current branch: ${branch:-detached HEAD})." >&2; \
         exit 1; \
     fi

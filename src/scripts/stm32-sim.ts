@@ -48,6 +48,7 @@ interface PresetConfig {
 }
 
 const EXPECTED_SNAPSHOT_SIZE = 108;
+const EXPECTED_SNAPSHOT_ALIGN = 4;
 
 const PHASE_OFF = 0;
 const PHASE_INIT = 1;
@@ -169,36 +170,66 @@ async function instantiateSimWasm(): Promise<SimWasmExports> {
   return instance.exports;
 }
 
-function readSnapshot(exports: SimWasmExports, ptr: number): SimSnapshotView {
-  const buf = exports.memory.buffer;
-  const view = new DataView(buf, ptr, EXPECTED_SNAPSHOT_SIZE);
-  const lcdBytes = new Uint8Array(buf, ptr + 66, 32);
+function assertValidSnapshotBounds(buffer: ArrayBuffer, ptr: number): void {
+  if (!Number.isSafeInteger(ptr) || ptr < 0) {
+    throw new RangeError(`Invalid SimSnapshot pointer: ${ptr}.`);
+  }
+  if (ptr % EXPECTED_SNAPSHOT_ALIGN !== 0) {
+    throw new RangeError(
+      `Misaligned SimSnapshot pointer: ${ptr} is not ${EXPECTED_SNAPSHOT_ALIGN}-byte aligned.`,
+    );
+  }
+  if (ptr + EXPECTED_SNAPSHOT_SIZE > buffer.byteLength) {
+    throw new RangeError(
+      `SimSnapshot bounds [${ptr}, ${ptr + EXPECTED_SNAPSHOT_SIZE}) exceed WASM linear memory (${buffer.byteLength} bytes).`,
+    );
+  }
+}
 
-  return {
-    rccAhb2enr: view.getUint32(0, true),
-    gpiocModer: view.getUint32(4, true),
-    gpiocPupdr: view.getUint32(8, true),
-    gpiocIdr: view.getUint32(12, true),
-    gpioaModer: view.getUint32(16, true),
-    gpioaOdr: view.getUint32(20, true),
-    vTemp: view.getFloat32(24, true),
-    vLight: view.getFloat32(28, true),
-    vHumid: view.getFloat32(32, true),
-    tempC: view.getFloat32(36, true),
-    tempF: view.getFloat32(40, true),
-    rh: view.getFloat32(44, true),
-    delayRemainingMs: view.getUint32(48, true),
-    delayPeriodMs: view.getUint32(52, true),
-    sampleCount: view.getUint32(56, true),
-    adc1Raw: [view.getUint16(60, true), view.getUint16(62, true), view.getUint16(64, true)],
-    lcdBytes,
-    started: view.getUint8(98),
-    phase: view.getUint8(99),
-    selector: view.getUint8(100),
-    flags: view.getUint8(101),
-    irqMode: view.getUint8(102),
-    initDotIndex: view.getUint8(103),
-    initLedStep: view.getUint8(104),
+function createSnapshotReader(exports: SimWasmExports, ptr: number): () => SimSnapshotView {
+  let cachedView: DataView | null = null;
+  let cachedLcdBytes: Uint8Array | null = null;
+
+  const ensureViews = (buf: ArrayBuffer): { view: DataView; lcdBytes: Uint8Array } => {
+    if (cachedView === null || cachedLcdBytes === null || cachedView.buffer !== buf) {
+      assertValidSnapshotBounds(buf, ptr);
+      cachedView = new DataView(buf, ptr, EXPECTED_SNAPSHOT_SIZE);
+      cachedLcdBytes = new Uint8Array(buf, ptr + 66, 32);
+    }
+    return { view: cachedView, lcdBytes: cachedLcdBytes };
+  };
+
+  ensureViews(exports.memory.buffer);
+
+  return (): SimSnapshotView => {
+    const { view, lcdBytes } = ensureViews(exports.memory.buffer);
+
+    return {
+      rccAhb2enr: view.getUint32(0, true),
+      gpiocModer: view.getUint32(4, true),
+      gpiocPupdr: view.getUint32(8, true),
+      gpiocIdr: view.getUint32(12, true),
+      gpioaModer: view.getUint32(16, true),
+      gpioaOdr: view.getUint32(20, true),
+      vTemp: view.getFloat32(24, true),
+      vLight: view.getFloat32(28, true),
+      vHumid: view.getFloat32(32, true),
+      tempC: view.getFloat32(36, true),
+      tempF: view.getFloat32(40, true),
+      rh: view.getFloat32(44, true),
+      delayRemainingMs: view.getUint32(48, true),
+      delayPeriodMs: view.getUint32(52, true),
+      sampleCount: view.getUint32(56, true),
+      adc1Raw: [view.getUint16(60, true), view.getUint16(62, true), view.getUint16(64, true)],
+      lcdBytes,
+      started: view.getUint8(98),
+      phase: view.getUint8(99),
+      selector: view.getUint8(100),
+      flags: view.getUint8(101),
+      irqMode: view.getUint8(102),
+      initDotIndex: view.getUint8(103),
+      initLedStep: view.getUint8(104),
+    };
   };
 }
 
@@ -377,8 +408,11 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   }
 
   let wasm: SimWasmExports;
+  let readSnapshot: () => SimSnapshotView;
   try {
     wasm = await instantiateSimWasm();
+    const snapshotPtr = wasm.sim_snapshot_ptr() >>> 0;
+    readSnapshot = createSnapshotReader(wasm, snapshotPtr);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to initialize WASM module.";
     statusBanner.textContent = `WASM ERROR // ${message}`;
@@ -386,7 +420,6 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     return;
   }
 
-  const snapshotPtr = wasm.sim_snapshot_ptr();
   const buzzerAudio = new PiezoBuzzerAudio();
 
   // Physical input state (sliders & active-low push buttons)
@@ -651,7 +684,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       wasm.sim_step_ms(0);
     } else {
       pushInputsToWasm();
-      const snapBefore = readSnapshot(wasm, snapshotPtr);
+      const snapBefore = readSnapshot();
       if (snapBefore.phase === PHASE_OFF) {
         wasm.sim_step_ms(2800);
       } else if (snapBefore.phase === PHASE_INIT) {
@@ -661,7 +694,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       }
     }
 
-    renderSnapshot(readSnapshot(wasm, snapshotPtr));
+    renderSnapshot(readSnapshot());
   }
 
   // Wire controls
@@ -672,7 +705,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     updateButtonControls();
     // Reflect immediate GPIOC->IDR change (and OFF->INIT or INIT abort immediately)
     wasm.sim_step_ms(0);
-    renderSnapshot(readSnapshot(wasm, snapshotPtr));
+    renderSnapshot(readSnapshot());
   });
 
   btnMsb.addEventListener("click", () => {
@@ -680,7 +713,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     msbPressed = !msbPressed;
     pushInputsToWasm();
     updateButtonControls();
-    renderSnapshot(readSnapshot(wasm, snapshotPtr));
+    renderSnapshot(readSnapshot());
   });
 
   btnLsb.addEventListener("click", () => {
@@ -688,7 +721,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     lsbPressed = !lsbPressed;
     pushInputsToWasm();
     updateButtonControls();
-    renderSnapshot(readSnapshot(wasm, snapshotPtr));
+    renderSnapshot(readSnapshot());
   });
 
   for (const pick of quickPickBtns) {
@@ -700,7 +733,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       lsbPressed = (val & 0b01) !== 0;
       pushInputsToWasm();
       updateButtonControls();
-      renderSnapshot(readSnapshot(wasm, snapshotPtr));
+      renderSnapshot(readSnapshot());
     });
   }
 
@@ -709,7 +742,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       irqMode = modeBtn.dataset.irqMode === "1";
       pushInputsToWasm();
       updateButtonControls();
-      renderSnapshot(readSnapshot(wasm, snapshotPtr));
+      renderSnapshot(readSnapshot());
     });
   }
 
@@ -759,7 +792,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   wasm.sim_step_ms(0);
   updateSensorReadouts();
   updateButtonControls();
-  renderSnapshot(readSnapshot(wasm, snapshotPtr));
+  renderSnapshot(readSnapshot());
 
   statusBanner.textContent = "WASM READY · BEHAVIORAL MODEL";
   statusBanner.dataset.state = "ready";
@@ -794,7 +827,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       if (wholeMs > 0) {
         carryMs -= wholeMs;
         wasm.sim_step_ms(wholeMs);
-        renderSnapshot(readSnapshot(wasm, snapshotPtr));
+        renderSnapshot(readSnapshot());
       }
     }
     lastFrameMs = nowMs;
