@@ -121,7 +121,11 @@ test("serves public CV PDF cleanly", async ({ request }) => {
   expect(body.subarray(0, 5).toString("ascii")).toBe("%PDF-");
 });
 
-test("hides /notes from primary navigation and keeps /about privacy-safe", async ({ page }) => {
+const PUBLIC_EMAIL_HREF = "mailto:omarmaherh@tutamail.com";
+
+test("hides /notes from primary navigation, renders contact email, and keeps GPA and phone off /about", async ({
+  page,
+}) => {
   for (const route of ["/", "/about"] as const) {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -130,7 +134,19 @@ test("hides /notes from primary navigation and keeps /about privacy-safe", async
       await expect(page.locator('header nav a[href="/notes"]')).toHaveCount(0);
       await expect(page.locator('header nav a[href="/about"]')).toHaveCount(1);
       await expect(page.locator('header nav a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
-      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+
+      const footerEmail = page.locator(`footer a[href="${PUBLIC_EMAIL_HREF}"]`);
+      await expect(footerEmail).toHaveCount(1);
+      await expect(footerEmail).not.toHaveAttribute("target", "_blank");
+
+      if (route === "/about") {
+        const mainEmail = page.locator(`main a[href="${PUBLIC_EMAIL_HREF}"]`);
+        await expect(mainEmail).toHaveCount(1);
+        await expect(mainEmail).not.toHaveAttribute("target", "_blank");
+      }
+
+      const bodyText = (await page.locator("body").textContent()) ?? "";
+      expect(bodyText, `Unexpected phone number on ${route}`).not.toContain("+971");
 
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -145,5 +161,4 @@ test("hides /notes from primary navigation and keeps /about privacy-safe", async
   await page.goto("/about", { waitUntil: "networkidle" });
   const aboutText = (await page.locator("body").textContent()) ?? "";
   expect(aboutText).not.toContain("3.28");
-  expect(aboutText.toLowerCase()).not.toContain("tutamail");
 });
