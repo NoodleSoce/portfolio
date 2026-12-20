@@ -5,6 +5,7 @@ const ROUTES = [
   "/",
   "/projects/stm32-env-monitor",
   "/projects/robot-car",
+  "/projects/debian-home-server",
   "/labs/stm32-env-monitor",
 ] as const;
 

@@ -16,7 +16,7 @@ import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArc
 ## At a Glance
 
 - **What:** 3D-printed rear-wheel-drive autonomous car running a timed `50 Hz` PWM sequence on an Arduino controller for the 22nd NGN110 Competition (EcoVelocity Arduino Car Challenge).
-- **Role & Course:** 5-person team for AUS `NGN 110` (Fall 2024); I served as team leader, coordinator, builder, assembler, and planner, handling mechanical CAD edits, 3D printing, perfboard soldering, multimeter debugging, and autonomous tuning.
+- **Role & Course:** 5-person team for AUS `NGN 110` (Fall 2024); I was team leader, coordinator, builder, assembler, and planner, handling mechanical CAD edits, 3D printing, perfboard soldering, multimeter debugging, and autonomous tuning.
 - **Stack:** FreeCAD, Cura, PLA+ on a Creality Ender-3 V2, `A2212/13T 1000KV` brushless outrunner, `2:1` herringbone gear reduction, `TowerPro MG90S` servo, `ELEGOO UNO R3` (`<Servo.h>`), and a `J Power 4200 mAh 3S` LiPo.
 - **Key Result:** Placed 2nd overall out of 700+ competing students, finishing in `~4.5–5.5 s` on a single competition run (less than half the time of 1st place) at `~11%` race throttle, while an `~850 g` total mass cost us 1st place under the time-vs-weight scoring formula.
 
@@ -55,7 +55,7 @@ Control ran on open-loop timing using Arduino `<Servo.h>` (`ESC.attach(9)`), out
 
 Wiring started around an **Arduino Nano** socketed onto a **hand-soldered perfboard**, which also carried a 2-resistor `5 V -> 3.3 V` voltage divider on the Bluetooth module's RX line. Before closing up the harness, I verified point-to-point solder joints with an **XL830L** digital multimeter (continuity checks and `5 V` rail checks).
 
-For power, we bought a **J Power 4200 mAh 3S (11.1 V nominal)** LiPo with an XT60 connector because it was the cheapest locally available 3S pack. That decision saved money upfront and removed battery-capacity anxiety during practice, yet it became the main driver behind the `~850 g` total mass penalty.
+For power, we bought a **J Power 4200 mAh 3S (11.1 V nominal)** LiPo with an XT60 connector because it was the cheapest locally available 3S pack. That decision saved money upfront and meant we never worried about running flat during practice, but it drove the `~850 g` weight penalty.
 
 ## The Hardest Bug
 
