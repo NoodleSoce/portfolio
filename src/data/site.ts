@@ -63,9 +63,4 @@ export const CONTACT_CHANNELS: readonly ContactChannel[] = [
     value: "github.com/NoodleSoce",
     href: "https://github.com/NoodleSoce",
   },
-  {
-    label: "Portfolio",
-    value: "portfolio.omarmaherh.workers.dev",
-    href: "https://portfolio.omarmaherh.workers.dev",
-  },
 ];

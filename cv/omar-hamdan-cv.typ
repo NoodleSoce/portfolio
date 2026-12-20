@@ -113,7 +113,7 @@
 #v(0.3em)
 - Register-level bare-metal Embedded C firmware targeting STM32L476RG (ARM Cortex-M4), simulated in Proteus.
 - 12-bit sequential ADC reading temperature (TC1047A), ambient light (APDS-9002), and relative humidity (HIH-5030), paired with 3 active-low GPIO push buttons (PC11–PC13) for power and 2-bit mode selection.
-- Live readings on a 4-bit 16×2 character LCD with 4 status/alert LEDs and a transistor-driven piezo buzzer alarm; hand-ported behavioral logic to a no_std Rust-WASM browser simulator.
+- Live readings on a 4-bit 16×2 character LCD with 4 status/alert LEDs and a transistor-driven piezo buzzer alarm; hand-ported behavioral logic to a no\_std Rust-WASM browser simulator.
 
 #v(0.95em)
 #entry-header(
@@ -123,7 +123,7 @@
 #v(0.3em)
 - Repurposing an HP EliteBook (i5-8265U, 16 GB RAM, LUKS-encrypted 512 GB SSD) into a headless Debian 13.8 server standardized on Rootless Podman and systemd Quadlets with automated updates.
 - Private-only topology with zero open router ports: NetBird mesh VPN, opt-in AdGuard Home split DNS, and Caddy reverse proxy with Authelia 2FA/OIDC.
-- Hosting Forgejo (private Git mirror), Beszel, Uptime Kuma, and ntfy alerts with off-box restic backups.
+- Configuring Forgejo (private Git mirror), Beszel, Uptime Kuma, and ntfy alerts with off-box restic backups.
 
 #v(0.95em)
 #entry-header(
