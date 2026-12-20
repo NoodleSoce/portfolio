@@ -225,6 +225,34 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and expanded ins
   }
 });
 
+test("robot car nominal calibration finishes open-loop and closed-loop cleanly for 850 g and 575 g", () => {
+  for (const massGrams of [850, 575] as const) {
+    const nominal = runFullSimulation({
+      massGrams,
+      mu: 0.8,
+      steerBiasDeg: 0,
+      backlashDeg: 0,
+      initialChargePct: 100,
+      seed: 1,
+      irEdgeSensor: false,
+    });
+
+    expect(nominal.openLoop.status, `Nominal open-loop should finish for ${massGrams}g`).toBe(
+      "finished",
+    );
+    expect(nominal.openLoop.x).toBeLessThan(0);
+    expect(nominal.openLoop.y).toBeGreaterThan(0);
+    expect(nominal.openLoop.finishTime).not.toBeNull();
+    expect(
+      nominal.openLoop.minClearance,
+      `Nominal open-loop min clearance should be >= 0.30 m for ${massGrams}g`,
+    ).toBeGreaterThanOrEqual(0.3);
+
+    expect(nominal.closedLoop.status).toBe("finished");
+    expect(nominal.closedLoop.finishTime).not.toBeNull();
+  }
+});
+
 test("robot car physics acceptance: seed 1 disturbance crashes open-loop and finishes closed-loop for 850 g and 575 g", () => {
   for (const massGrams of [850, 575] as const) {
     for (const irEdgeSensor of [true, false] as const) {
@@ -316,4 +344,24 @@ test("robot car simulator lab mounts canvas, controls respond, reduced-motion re
       `Horizontal overflow on /labs/robot-car-sim at ${viewport.width}x${viewport.height}`,
     ).toBe(false);
   }
+
+  // Normal motion mode: toggling mass or IR edge automatically restarts the run
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/labs/robot-car-sim", { waitUntil: "networkidle" });
+
+  const bench = page.locator("[data-robot-car-bench]");
+  await bench.locator('[data-action="pause"]').click();
+  await expect(bench.locator("[data-sim-status]")).toHaveText("PAUSED");
+
+  await bench.locator('[data-control-mass="575"]').click();
+  await expect(bench.locator('[data-control-mass="575"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(bench.locator("[data-sim-status]")).toHaveText("RUNNING");
+
+  await bench.locator('[data-action="pause"]').click();
+  await expect(bench.locator("[data-sim-status]")).toHaveText("PAUSED");
+
+  await bench.locator("[data-control-ir]").click();
+  await expect(bench.locator("[data-control-ir]")).toHaveAttribute("aria-pressed", "false");
+  await expect(bench.locator("[data-sim-status]")).toHaveText("RUNNING");
 });

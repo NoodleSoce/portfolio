@@ -556,115 +556,15 @@ function stepVehiclePhysics(
   }
 }
 
-const calibrationCache = new Map<MassOption, OpenLoopCalibration>();
-
-function evaluateOpenLoopCandidate(
-  massGrams: MassOption,
-  t1: number,
-  t2: number,
-): { finished: boolean; minClearance: number; score: number } {
-  const nominalParams: SimParams = {
-    massGrams,
-    mu: 0.8,
-    steerBiasDeg: 0,
-    backlashDeg: 0,
-    initialChargePct: 100,
-    seed: 1,
-    irEdgeSensor: false,
-  };
-  const car = createInitialCarState(100, 0);
-  const dummyRandn = () => 0;
-  const cal: OpenLoopCalibration = { t1, t2 };
-  const maxSteps = Math.ceil(MAX_RUN_TIME / SIM_DT);
-
-  for (let i = 0; i < maxSteps && car.status === "running"; i += 1) {
-    stepVehiclePhysics(car, "open-loop", nominalParams, cal, dummyRandn, false);
-  }
-
-  if (car.status === "finished") {
-    return {
-      finished: true,
-      minClearance: car.minClearance,
-      score: 100 + car.minClearance,
-    };
-  }
-  const sProgress = trackArcLength(car.x, car.y);
-  return {
-    finished: false,
-    minClearance: car.minClearance,
-    score: sProgress,
-  };
-}
+// Pre-solved nominal open-loop turn windows (mu=0.80, bias=0 deg, backlash=0 deg, charge=100%).
+// Verified by tests/ui.spec.ts to finish cleanly with >= 0.30 m minimum wall clearance.
+const NOMINAL_OPEN_LOOP_CALIBRATION: Readonly<Record<MassOption, OpenLoopCalibration>> = {
+  850: { t1: 3.051, t2: 4.627 },
+  575: { t1: 2.801, t2: 4.347 },
+};
 
 function calibrateOpenLoop(massGrams: MassOption): OpenLoopCalibration {
-  const cached = calibrationCache.get(massGrams);
-  if (cached) return cached;
-
-  // Estimate t1 directly by running straight until x crosses 5.0 m
-  const nominalParams: SimParams = {
-    massGrams,
-    mu: 0.8,
-    steerBiasDeg: 0,
-    backlashDeg: 0,
-    initialChargePct: 100,
-    seed: 1,
-    irEdgeSensor: false,
-  };
-  const probe = createInitialCarState(100, 0);
-  const dummyRandn = () => 0;
-  const straightOnly: OpenLoopCalibration = { t1: 99, t2: 99 };
-  let approxT1 = 2.0;
-  let speedAtEntry = 2.5;
-  while (probe.status === "running" && probe.t < 6.0) {
-    stepVehiclePhysics(probe, "open-loop", nominalParams, straightOnly, dummyRandn, false);
-    if (probe.x >= TRACK_STRAIGHT_LEN) {
-      approxT1 = probe.t;
-      speedAtEntry = Math.max(probe.vx, 1.0);
-      break;
-    }
-  }
-  const approxDuration = Math.PI / speedAtEntry;
-
-  // Coarse grid search around estimated (t1, duration), then local refinement
-  let bestT1 = approxT1;
-  let bestDur = approxDuration;
-  let bestScore = -Infinity;
-
-  for (let dt1 = -0.14; dt1 <= 0.141; dt1 += 0.02) {
-    for (let ddur = -0.24; ddur <= 0.241; ddur += 0.02) {
-      const t1 = Math.max(0.5, approxT1 + dt1);
-      const dur = Math.max(0.5, approxDuration + ddur);
-      const res = evaluateOpenLoopCandidate(massGrams, t1, t1 + dur);
-      if (res.score > bestScore) {
-        bestScore = res.score;
-        bestT1 = t1;
-        bestDur = dur;
-      }
-    }
-  }
-
-  // Fine grid refinement (2 ms resolution)
-  const centerT1 = bestT1;
-  const centerDur = bestDur;
-  for (let dt1 = -0.02; dt1 <= 0.021; dt1 += 0.002) {
-    for (let ddur = -0.02; ddur <= 0.021; ddur += 0.002) {
-      const t1 = centerT1 + dt1;
-      const dur = centerDur + ddur;
-      const res = evaluateOpenLoopCandidate(massGrams, t1, t1 + dur);
-      if (res.score > bestScore) {
-        bestScore = res.score;
-        bestT1 = t1;
-        bestDur = dur;
-      }
-    }
-  }
-
-  const result: OpenLoopCalibration = {
-    t1: Math.round(bestT1 * 1000) / 1000,
-    t2: Math.round((bestT1 + bestDur) * 1000) / 1000,
-  };
-  calibrationCache.set(massGrams, result);
-  return result;
+  return NOMINAL_OPEN_LOOP_CALIBRATION[massGrams];
 }
 
 function toTelemetry(car: InternalCarState): CarTelemetry {

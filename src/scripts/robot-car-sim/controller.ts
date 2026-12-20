@@ -46,9 +46,54 @@ function formatResult(car: CarTelemetry): string {
   return "RUNNING";
 }
 
-function updateCarHud(root: HTMLElement, prefix: "ol" | "cl", car: CarTelemetry): void {
-  const set = (field: string, text: string): void => {
-    const el = root.querySelector<HTMLElement>(`[data-hud="${prefix}-${field}"]`);
+const HUD_FIELDS = [
+  "t",
+  "s",
+  "v",
+  "u",
+  "vbatt",
+  "delta",
+  "psi",
+  "r",
+  "ey",
+  "alphar",
+  "minclr",
+  "phase",
+] as const;
+
+type HudField = (typeof HUD_FIELDS)[number];
+
+interface CarHudRefs {
+  readonly fields: Readonly<Record<HudField, HTMLElement | null>>;
+  readonly result: HTMLElement | null;
+}
+
+const READOUT_KEYS = ["mu", "bias", "backlash", "charge"] as const;
+type ReadoutKey = (typeof READOUT_KEYS)[number];
+type ReadoutRefs = Readonly<Record<ReadoutKey, HTMLElement | null>>;
+
+function queryCarHudRefs(root: HTMLElement, prefix: "ol" | "cl"): CarHudRefs {
+  const fields: Partial<Record<HudField, HTMLElement | null>> = {};
+  for (const field of HUD_FIELDS) {
+    fields[field] = root.querySelector<HTMLElement>(`[data-hud="${prefix}-${field}"]`);
+  }
+  return {
+    fields: fields as Record<HudField, HTMLElement | null>,
+    result: root.querySelector<HTMLElement>(`[data-hud="${prefix}-result"]`),
+  };
+}
+
+function queryReadoutRefs(root: HTMLElement): ReadoutRefs {
+  const refs: Partial<Record<ReadoutKey, HTMLElement | null>> = {};
+  for (const key of READOUT_KEYS) {
+    refs[key] = root.querySelector<HTMLElement>(`[data-val="${key}"]`);
+  }
+  return refs as ReadoutRefs;
+}
+
+function updateCarHud(hud: CarHudRefs, car: CarTelemetry): void {
+  const set = (field: HudField, text: string): void => {
+    const el = hud.fields[field];
     if (el && el.textContent !== text) {
       el.textContent = text;
     }
@@ -72,13 +117,15 @@ function updateCarHud(root: HTMLElement, prefix: "ol" | "cl", car: CarTelemetry)
   set("minclr", minClrText);
   set("phase", formatPhase(car.phase));
 
-  const resultEl = root.querySelector<HTMLElement>(`[data-hud="${prefix}-result"]`);
+  const resultEl = hud.result;
   if (resultEl) {
     const resultText = formatResult(car);
     if (resultEl.textContent !== resultText) {
       resultEl.textContent = resultText;
     }
-    resultEl.dataset.status = car.status;
+    if (resultEl.dataset.status !== car.status) {
+      resultEl.dataset.status = car.status;
+    }
   }
 }
 
@@ -107,6 +154,10 @@ function mountBench(root: HTMLElement): void {
   const inputCharge = root.querySelector<HTMLInputElement>('[data-control="charge"]');
   const inputSeed = root.querySelector<HTMLInputElement>('[data-control="seed"]');
 
+  const olHud = queryCarHudRefs(root, "ol");
+  const clHud = queryCarHudRefs(root, "cl");
+  const readoutRefs = queryReadoutRefs(root);
+
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -122,9 +173,9 @@ function mountBench(root: HTMLElement): void {
   let isIntersecting = true;
   let lastAnnouncedSummary = "";
 
-  const setReadout = (key: string, value: string): void => {
-    const el = root.querySelector<HTMLElement>(`[data-val="${key}"]`);
-    if (el) el.textContent = value;
+  const setReadout = (key: ReadoutKey, value: string): void => {
+    const el = readoutRefs[key];
+    if (el && el.textContent !== value) el.textContent = value;
   };
 
   const syncControlReadouts = (): void => {
@@ -194,8 +245,8 @@ function mountBench(root: HTMLElement): void {
 
   const renderAll = (): void => {
     renderSimulationFrame(canvas, snapshot, palette, reducedMotion);
-    updateCarHud(root, "ol", snapshot.openLoop);
-    updateCarHud(root, "cl", snapshot.closedLoop);
+    updateCarHud(olHud, snapshot.openLoop);
+    updateCarHud(clHud, snapshot.closedLoop);
     syncStatusBadges();
     announceIfCompleted();
   };
@@ -285,10 +336,10 @@ function mountBench(root: HTMLElement): void {
     }
   };
 
-  const updateParams = (patch: Partial<SimParams>): void => {
+  const updateParams = (patch: Partial<SimParams>, autoStart = reducedMotion): void => {
     params = { ...params, ...patch };
     syncControlReadouts();
-    resetSimulation(reducedMotion);
+    resetSimulation(autoStart);
   };
 
   // Wire buttons
@@ -318,13 +369,13 @@ function mountBench(root: HTMLElement): void {
     btn.addEventListener("click", () => {
       const m: MassOption = btn.dataset.controlMass === "575" ? 575 : 850;
       if (m !== params.massGrams) {
-        updateParams({ massGrams: m });
+        updateParams({ massGrams: m }, true);
       }
     });
   }
 
   btnIr?.addEventListener("click", () => {
-    updateParams({ irEdgeSensor: !params.irEdgeSensor });
+    updateParams({ irEdgeSensor: !params.irEdgeSensor }, true);
   });
 
   inputMu?.addEventListener("input", () => {

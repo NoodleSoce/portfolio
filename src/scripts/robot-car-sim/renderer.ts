@@ -118,8 +118,8 @@ function dot(a: Vec3, b: Vec3): number {
 }
 
 function createPerspectiveCamera(width: number, height: number): Camera {
-  const target: Vec3 = { x: 3.25, y: 0, z: 0 };
-  const distance = 9.0;
+  const target: Vec3 = { x: 3.15, y: -0.05, z: -0.05 };
+  const distance = 7.3;
   const elevation = (35 * Math.PI) / 180;
   const azimuth = (-60 * Math.PI) / 180;
   const fovY = (40 * Math.PI) / 180;
@@ -140,9 +140,10 @@ function createPerspectiveCamera(width: number, height: number): Camera {
   const right = normalize(cross(forward, worldUp));
   const up = cross(right, forward);
 
-  // Use exact 40 deg vertical FOV; guard horizontal span only on narrow portrait viewports.
+  // Use exact 40 deg vertical FOV on wide viewports; guard horizontal span on narrow viewports
+  // so START, FINISH, and the full hairpin remain inside the frame with margin.
   const focalByHeight = height / 2 / Math.tan(fovY / 2);
-  const focalByWidth = width / 2 / 0.48;
+  const focalByWidth = width / 2 / 0.62;
   const focal = Math.min(focalByHeight, focalByWidth);
 
   return {
@@ -678,7 +679,10 @@ function drawImpactMarker(
   screenX: number,
   screenY: number,
   crashS: number | null,
+  canvasWidth: number,
+  canvasHeight: number,
   palette: ThemePalette,
+  preferLeft = false,
 ): void {
   const r = 8;
   ctx.save();
@@ -698,11 +702,34 @@ function drawImpactMarker(
   ctx.stroke();
 
   if (crashS !== null) {
+    const label = `WALL @ s=${crashS.toFixed(2)}m`;
     ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
+    const padX = 7;
+    const textWidth = ctx.measureText(label).width;
+    const pillW = Math.ceil(textWidth + padX * 2);
+    const pillH = 22;
+
+    const rawX = preferLeft ? screenX - pillW - 14 : screenX + 14;
+    const rawY = preferLeft ? screenY - pillH - 10 : screenY - pillH - 6;
+    const pillX = Math.max(8, Math.min(canvasWidth - pillW - 8, rawX));
+    const pillY = Math.max(8, Math.min(canvasHeight - pillH - 8, rawY));
+
+    ctx.fillStyle = palette.bg;
+    ctx.strokeStyle = palette.crash;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(pillX, pillY, pillW, pillH, 3);
+    } else {
+      ctx.rect(pillX, pillY, pillW, pillH);
+    }
+    ctx.fill();
+    ctx.stroke();
+
     ctx.fillStyle = palette.crash;
-    ctx.textBaseline = "bottom";
+    ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillText(`WALL @ s=${crashS.toFixed(2)}m`, screenX + 14, screenY - 4);
+    ctx.fillText(label, pillX + padX, pillY + pillH / 2 + 0.5);
   }
   ctx.restore();
 }
@@ -760,34 +787,46 @@ function renderPerspective3D(
     ctx.restore();
   }
 
-  // Impact X markers
+  // Anchor labels outside the lanes so finished cars never overlap them (drawn before impact pills).
+  ctx.save();
+  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = palette.inkSecondary;
+  ctx.textBaseline = "top";
+  const startLabel = project3D(cam, { x: 0, y: -1.78, z: 0.02 });
+  const startHalfW = ctx.measureText("START").width / 2;
+  ctx.fillText(
+    "START",
+    Math.max(8 + startHalfW, Math.min(width - 8 - startHalfW, startLabel.x)),
+    Math.min(height - 20, startLabel.y + 6),
+  );
+
+  ctx.fillStyle = palette.finishLine;
+  ctx.textBaseline = "bottom";
+  const finishLabel = project3D(cam, { x: 0, y: 1.78, z: 0.02 });
+  const finishHalfW = ctx.measureText("FINISH").width / 2;
+  ctx.fillText(
+    "FINISH",
+    Math.max(8 + finishHalfW, Math.min(width - 8 - finishHalfW, finishLabel.x)),
+    Math.max(20, finishLabel.y - 4),
+  );
+
+  ctx.fillStyle = palette.inkSecondary;
+  ctx.textBaseline = "middle";
+  const apexLabel = project3D(cam, { x: 4.55, y: 0, z: 0.06 });
+  ctx.fillText("R = 1.0 m", apexLabel.x, apexLabel.y);
+  ctx.restore();
+
+  // Impact X markers (drawn last so opaque pills always sit on top of labels and track walls).
   for (const car of [snapshot.openLoop, snapshot.closedLoop] as const) {
     if (car.crashPoint) {
       const p = project3D(cam, { x: car.crashPoint.x, y: car.crashPoint.y, z: 0.065 });
       if (p.visible) {
-        drawImpactMarker(ctx, p.x, p.y, car.crashS, palette);
+        drawImpactMarker(ctx, p.x, p.y, car.crashS, width, height, palette);
       }
     }
   }
-
-  // Anchor labels on floor
-  ctx.save();
-  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
-  ctx.fillStyle = palette.inkSecondary;
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "right";
-  const startLabel = project3D(cam, { x: -0.25, y: -1.0, z: 0.02 });
-  ctx.fillText("START", startLabel.x, startLabel.y);
-
-  ctx.fillStyle = palette.finishLine;
-  const finishLabel = project3D(cam, { x: -0.25, y: 1.0, z: 0.02 });
-  ctx.fillText("FINISH", finishLabel.x, finishLabel.y);
-
-  ctx.fillStyle = palette.inkSecondary;
-  ctx.textAlign = "center";
-  const apexLabel = project3D(cam, { x: 5.0, y: 0, z: 0.06 });
-  ctx.fillText("R = 1.0 m", apexLabel.x, apexLabel.y);
-  ctx.restore();
 }
 
 function renderTopDownOrtho(
@@ -973,30 +1012,44 @@ function renderTopDownOrtho(
   drawCar2D(snapshot.openLoop, true);
   drawCar2D(snapshot.closedLoop, false);
 
-  // Impact X markers
+  // Labels placed outside the lanes so finished cars never overlap them (drawn before impact pills).
+  ctx.save();
+  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = palette.inkSecondary;
+  ctx.textBaseline = "top";
+  const stL = toScreen(0, -1.78);
+  const startHalfW = ctx.measureText("START").width / 2;
+  ctx.fillText(
+    "START",
+    Math.max(8 + startHalfW, Math.min(width - 8 - startHalfW, stL.x)),
+    Math.min(height - 20, stL.y),
+  );
+
+  ctx.fillStyle = palette.finishLine;
+  ctx.textBaseline = "bottom";
+  const fiL = toScreen(0, 1.78);
+  const finishHalfW = ctx.measureText("FINISH").width / 2;
+  ctx.fillText(
+    "FINISH",
+    Math.max(8 + finishHalfW, Math.min(width - 8 - finishHalfW, fiL.x)),
+    Math.max(20, fiL.y),
+  );
+
+  ctx.fillStyle = palette.inkSecondary;
+  ctx.textBaseline = "middle";
+  const apL = toScreen(width < 480 ? 4.8 : 5.0, 0);
+  ctx.fillText("R = 1.0 m", apL.x, apL.y);
+  ctx.restore();
+
+  // Impact X markers (drawn last so opaque pills always sit cleanly on top).
   for (const car of [snapshot.openLoop, snapshot.closedLoop] as const) {
     if (car.crashPoint) {
       const pt = toScreen(car.crashPoint.x, car.crashPoint.y);
-      drawImpactMarker(ctx, pt.x, pt.y, car.crashS, palette);
+      drawImpactMarker(ctx, pt.x, pt.y, car.crashS, width, height, palette, width < 480);
     }
   }
-
-  // Labels
-  ctx.save();
-  ctx.font = '500 12px "IBM Plex Mono", ui-monospace, monospace';
-  ctx.fillStyle = palette.inkSecondary;
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "right";
-  const stL = toScreen(-0.34, -1.0);
-  ctx.fillText("START", stL.x, stL.y);
-  ctx.fillStyle = palette.finishLine;
-  const fiL = toScreen(-0.34, 1.0);
-  ctx.fillText("FINISH", fiL.x, fiL.y);
-  ctx.fillStyle = palette.inkSecondary;
-  ctx.textAlign = "center";
-  const apL = toScreen(5.0, 0);
-  ctx.fillText("R = 1.0 m", apL.x, apL.y);
-  ctx.restore();
 }
 
 export function renderSimulationFrame(
