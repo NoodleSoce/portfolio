@@ -17,7 +17,7 @@ import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 ## At a Glance
 
 - **What:** Commercial-building indoor monitor written in bare-metal C for STM32L476RG registers (`RCC->AHB2ENR |= 5UL`), paired with a hand-ported `no_std` Rust-WASM behavioral simulator.
-- **Role & Course:** 2-person COE 241L lab project at the American University of Sharjah (AUS) with Adnan Alhayek; shared firmware bring-up, sensor scaling, fault logic, and Proteus verification.
+- **Role & Course:** 2-person COE 241L lab project at the American University of Sharjah (AUS); shared firmware bring-up, sensor scaling, fault logic, and Proteus verification.
 - **Stack:** C (`proteus_l476_compat.h`, `lcd.h`, `adc.h`), STM32L476RG register map (simulated in Proteus on an STM32F401VE), 12-bit `ADC1`, LM016L 16×2 LCD, and Rust-WASM.
 - **Key Result:** Verified across 9 Proteus test states (`25.00 °C` Normal, `27.80%` Low, `30.0%` quantization boundary at `29.76%` Low, `3.29 V` Dark + High Temp buzzer exemption, and `114.71 °F` Hot & Humid); verbatim C source lives at `firmware/stm32-env-monitor/main.c`.
 
@@ -57,7 +57,7 @@ You can drive the inputs directly below—including the **30.0% Quantization Edg
 
 ### Register Initialization (Verbatim from `main.c`)
 
-`RCC->AHB2ENR |= 5UL` enables both `GPIOA` (bit 0) and `GPIOC` (bit 2). Each pin is configured with explicit bit shifts on `MODER` and `PUPDR`, outputs on `PA4–PA7` and `PA9` are cleared, and `lcd_init()` sets up the 4-bit display bus before entering the loop:
+`RCC->AHB2ENR |= 5UL` enables both `GPIOA` (bit 0) and `GPIOC` (bit 2). `GPIOB` (used by `PB3–PB5` and `PB10` for the LM016L `D4–D7` lines) is not clocked or configured in `main.c`; that setup is left to the external `lcd.h` helper called via `lcd_init()`, which is not stored in this repository. Each remaining pin is configured with explicit bit shifts on `MODER` and `PUPDR`, and outputs on `PA4–PA7` and `PA9` are cleared before entering the loop:
 
 ```c
 RCC->AHB2ENR |= 5UL; // 101: enable GPIOA and GPIOC peripheral clocks
@@ -244,7 +244,7 @@ Delay(500);
 Two edge cases caused trouble during Proteus testing:
 
 1. **Mid-startup `PC11` release falling through to `started = 1`:** Early on, releasing `PC11` during the 2.8 s LED sweep broke only out of the inner `for` loop. Execution dropped straight past the outer loop, turned on `PA4`, and set `started = 1` with the power button no longer held. Checking `(GPIOC->IDR & (1UL << 11)) != 0` inside every sweep loop *and* right after the outer `for` loop—clearing `PA4–PA7`, wiping the LCD, and issuing `continue`—made startup cancellation clean at any step.
-2. **The `30.0% RH` 12-bit quantization boundary:** Setting the HIH-5030 stimulus in Proteus to exactly `30.0% RH` places the ideal sensor voltage at $3.3 \times (0.00636 \times 30.0 + 0.1515) = 1.12959\;\text{V}$. A 12-bit unipolar `ADC1` truncates that to code `1402` (`1.12954 V`), which converts back to `29.9977%` in ideal floating point and `29.76%` under Proteus analog node tolerances. Because `rh < 30.0` triggers strictly below 30.0%, that boundary reads `Low` in Proteus (and prints `30.00 %` / `Low` in ideal 2-decimal math in the simulator[^1]). By contrast, `60.0% RH` quantizes slightly inside the upper bound (`59.67%` in Proteus, `59.98%` ideal) and stays `Normal`.
+2. **The `30.0% RH` 12-bit quantization boundary:** Setting the HIH-5030 stimulus in Proteus to exactly `30.0% RH` places the ideal sensor voltage at $3.3 \times (0.00636 \times 30.0 + 0.1515) = 1.12959\;\text{V}$. A 12-bit unipolar `ADC1` truncates that to code `1402` (`1.12954 V`), which converts back to `29.9977%` in ideal floating point; the recorded Proteus run displayed `29.76 %` (the raw `ADC1` count in Proteus was not logged, so the exact offset below the ideal code was not isolated). Because `rh < 30.0` triggers strictly below `30.0%`, that boundary reads `Low` in Proteus (and prints `30.00 %` / `Low` under ideal 2-decimal rounding in the browser simulator[^1]). By contrast, `60.0% RH` quantizes slightly inside the upper bound (`59.67 %` recorded in Proteus, `59.98%` ideal) and stays `Normal`.
 
 ## Proof & Numbers
 

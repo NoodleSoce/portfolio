@@ -1,6 +1,6 @@
 ---
 title: "3D-Printed Autonomous Robot Car"
-summary: "2nd-place autonomous brushless RWD robot car built for AUS NGN 110 (700+ students). Adapted Carduino II PLA+ chassis with a 2:1 herringbone gear reduction, A2212/13T 1000KV outrunner, MG90S steering servo, and ELEGOO UNO R3 open-loop timing, plus a Rev 2 closed-loop architecture."
+summary: "2nd-place autonomous brushless RWD robot car built for AUS NGN 110 (700+ students). Adapted Carduino II PLA+ chassis with a 2:1 herringbone gear reduction, A2212/13T 1000KV outrunner, MG90S steering servo, ELEGOO UNO R3 open-loop timing, and a proposed Rev 2 closed-loop design."
 date: 2024-12-01
 domain: "hardware"
 course: "NGN 110"
@@ -16,9 +16,9 @@ import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArc
 ## At a Glance
 
 - **What:** 3D-printed rear-wheel-drive autonomous car running a timed `50 Hz` PWM sequence on an Arduino controller for the 22nd NGN110 Competition (EcoVelocity Arduino Car Challenge).
-- **Role & Course:** 5-person team for AUS `NGN 110` (Fall 2024); I was team leader, coordinator, builder, assembler, and planner, handling mechanical CAD edits, 3D printing, perfboard soldering, multimeter debugging, and autonomous tuning.
+- **Role & Course:** 5-person team for AUS `NGN 110` (Fall 2024); team lead; handled FreeCAD edits, PLA+ printing, perfboard soldering, multimeter debugging, and autonomous tuning.
 - **Stack:** FreeCAD, Cura, PLA+ on a Creality Ender-3 V2, `A2212/13T 1000KV` brushless outrunner, `2:1` herringbone gear reduction, `TowerPro MG90S` servo, `ELEGOO UNO R3` (`<Servo.h>`), and a `J Power 4200 mAh 3S` LiPo.
-- **Key Result:** Placed 2nd overall out of 700+ competing students, finishing in `~4.5–5.5 s` on a single competition run (less than half the time of 1st place) at `~11%` race throttle, while an `~850 g` total mass cost us 1st place under the time-vs-weight scoring formula.
+- **Key Result:** Placed 2nd overall out of 700+ competing students, finishing the single official run in an estimated `~4.5–5.5 s` (stopwatch/video estimate; exact official time was not published) at `~11%` race throttle. Based on that estimate, we were roughly half or less of the 1st-place run time, while an `~850 g` total mass cost us 1st under the time-vs-weight scoring formula.
 
 ## Problem & Constraint
 
@@ -26,7 +26,7 @@ The Fall 2024 EcoVelocity track was a U-shaped hairpin layout on smooth taped pl
 
 Competition rules required a fully autonomous start-to-finish run. Bluetooth was allowed only for start and stop commands, so we kept a Bluetooth module on the bench to trigger test runs and removed it before race day after it behaved flakily.
 
-Scoring combined run time and total vehicle mass as a ratio. That created the main tradeoff of the build. Our car completed the course cleanly on its single official run in `~4.5–5.5 s` at `~11%` conservative race throttle (faster tests dropped below `4.5 s`), which was less than half the time of the 1st-place team. An oversized `4200 mAh 3S` battery pushed total mass to `~850 g`, and that weight penalty let a much lighter ruler-based car take 1st place despite poor steering and three attempts.
+Scoring combined run time and total vehicle mass as a ratio, which set up the main tradeoff of the build. Our car completed the course cleanly on its single official run in an estimated `~4.5–5.5 s` at `~11%` conservative race throttle (a stopwatch/video estimate, since exact official run times were not published; faster tests dropped below `4.5 s`). That estimate put us at roughly half or less of the 1st-place run time, but the oversized `4200 mAh 3S` battery pushed total mass to `~850 g`. Under the time-vs-weight formula, that mass penalty let a much lighter design take 1st place.
 
 ## Design & Tradeoffs
 
@@ -70,7 +70,7 @@ Because the car had no sensors closing the loop, three separate failure modes st
 | Item | Value | Notes |
 | --- | --- | --- |
 | Competition Result | `2nd / 700+` students | 22nd NGN110 Competition (EcoVelocity, Fall 2024) |
-| Official Run Time | `~4.5–5.5 s` (`< 4.5 s` tests) | Single run at `~11%` conservative throttle; `< 50%` of 1st-place time |
+| Estimated Run Time | `~4.5–5.5 s` (`< 4.5 s` tests) | Stopwatch/video estimate (official time unpublished) at `~11%` throttle; roughly half or less of 1st-place time |
 | Track Geometry | `~13.14 m` centerline | Two `5 m × 1 m` straights, `1 m` inner gap, `0.5 m` inner-radius `180°` turn |
 | Footprint & Mass | `~35 × 25 cm`, `~850 g` | Oversized `4200 mAh 3S` pack dominated total mass |
 | Total Spend | `~850–900 AED` | Includes replacement ESC, servos, and controller |

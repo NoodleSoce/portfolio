@@ -16,7 +16,7 @@ export const SITE = {
   handle: "OH // COE",
   title: "Omar Hamdan — Computer Engineering",
   description:
-    "Third-year Computer Engineering student at AUS writing bare-metal STM32 firmware and running self-hosted Debian Linux systems. Seeking an 8-week Summer 2027 engineering internship.",
+    "Third-year Computer Engineering student at AUS writing bare-metal STM32 firmware and building a self-hosted Debian Linux home server. Seeking an 8-week Summer 2027 engineering internship.",
   institution: "American University of Sharjah (AUS)",
   location: "Dubai, UAE",
   program: "B.S. Computer Engineering · Expected May 2028",

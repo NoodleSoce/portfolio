@@ -1,6 +1,6 @@
 ---
 title: "Self-Hosted Debian Home Server"
-summary: "Headless Debian 13.8 home server on a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB encrypted SSD), pairing native systemd core services with rootless Podman containers for private remote access without opening router ports."
+summary: "In-progress headless Debian 13.8 home server setup on a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS-encrypted SSD), pairing native systemd core services with rootless Podman Quadlets for private remote access without opening router ports."
 date: 2026-12-19
 domain: "systems"
 status: "in-progress"
@@ -15,9 +15,9 @@ import HomelabTopology from "@components/diagrams/HomelabTopology.astro";
 ## At a Glance
 
 - **Hardware:** HP EliteBook (Intel i5-8265U, 16 GB DDR4, 512 GB LUKS-encrypted SSD)
-- **OS & Runtime:** Headless Debian 13.8, native `systemd` services + rootless Podman Quadlets
-- **Access & Auth:** Private WireGuard mesh (zero open router ports), Caddy HTTPS, Authelia 2FA/SSO
-- **Status:** Setup in progress; runtime measurements are marked `TBD` until captured on the live box
+- **OS & Runtime (target):** Headless Debian 13.8 with full-disk LUKS encryption, native `systemd` services + rootless Podman Quadlets
+- **Access & Auth:** Private WireGuard mesh (zero open router ports), Caddy HTTPS, Authelia `forward_auth` SSO + 2FA
+- **Status:** Setup in progress (Debian 13.8 install and Quadlet rollout not yet complete); runtime measurements remain `TBD` until the box is live
 
 <HomelabTopology/>
 
@@ -40,8 +40,8 @@ Core networking stays outside the container runtime so a bad container update ca
 | Core host services | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald`, `restic`) | Keeps VPN, split DNS, reverse proxy, log caps, and backups working even if containers restart or break. |
 | Container runtime | Rootless Podman Quadlets | One runtime instead of splitting services across Docker and Podman. No root daemon, container logs follow the host `journald` cap, and `podman-auto-update.timer` handles updates with automatic rollback (since Watchtower is archived). |
 | Remote access | NetBird (Tailscale as backup) | Open-source WireGuard mesh with zero open home ports. Tailscale stays as a backup if strict outside networks block NetBird. |
-| Monitoring | Beszel first, Prometheus + Grafana + Loki later | Beszel gives CPU, RAM, disk, and temperature tracking with very little memory or disk write load. Heavier metric and log storage can wait until limits are tuned or moved to a second machine. |
-| Git and login | Forgejo + Authelia | Private Git mirror for my projects and server configs, paired with SQLite-backed Authelia for 2FA and single sign-on through Caddy `forward_auth`. |
+| Monitoring and alerts | Beszel, Uptime Kuma, and `ntfy` (Prometheus + Grafana + Loki planned on Pi 5) | Lightweight Quadlets handle CPU, RAM, disk, temperature, uptime checks, and push alerts on the single SSD; heavier metric and log storage waits for the planned Raspberry Pi 5 (16 GB). |
+| Git and login | Forgejo + Authelia | Private Git mirror for my projects and server configs, paired with SQLite-backed Authelia for `forward_auth` SSO and 2FA through Caddy. |
 
 A few services I tried before are intentionally left off this build:
 
@@ -51,9 +51,9 @@ A few services I tried before are intentionally left off this build:
 
 ## SSD Freeze Issue (Under Investigation)
 
-On fresh Debian installs on this laptop, runaway log writes have repeatedly filled the SSD until the system froze and needed a hard reboot.
+On earlier fresh Debian install attempts on this laptop, runaway log writes repeatedly filled the SSD until the system froze and needed a hard reboot.
 
-My current hypothesis is a PCIe AER (Advanced Error Reporting) error flood caused by how Linux PCIe power management (ASPM) interacts with this laptop's hardware. Once Debian finishes installing, the first step is to capture the real errors with `dmesg` and `journalctl` while keeping `journald` capped at `200M`, then test `pcie_aspm=off` against `pci=noaer` and compare idle power draw before picking a permanent fix.
+My current hypothesis is a PCIe AER (Advanced Error Reporting) error flood caused by how Linux PCIe power management (ASPM) interacts with this laptop's hardware. Once the current headless Debian 13.8 install is up and stable, the first step is to capture the actual errors with `dmesg` and `journalctl` while keeping `journald` capped at `200M`, then test `pcie_aspm=off` against `pci=noaer` and compare idle power draw before picking a permanent fix.
 
 ## Specs and Measurements
 
@@ -61,7 +61,7 @@ Hardware specs below are from the laptop. Live power, memory, bug-fix, and resto
 
 | Item | Value | Notes |
 | --- | --- | --- |
-| OS | `Debian 13.8` | Headless install with full-disk LUKS encryption |
+| OS (target) | `Debian 13.8` | Planned headless install with full-disk LUKS encryption (in progress) |
 | CPU | `Intel i5-8265U` | Laptop low-power chip |
 | Memory | `16 GB DDR4` | Shared across host services and containers |
 | Storage | `512 GB LUKS SSD` | Single drive; `journald` capped at `200M` |
@@ -79,7 +79,7 @@ Running monitoring on the same laptop it watches means alerts stop working if th
 Planned setup for the Pi:
 
 - **OS and containers:** 64-bit Debian or Raspberry Pi OS Lite, rootless Podman Quadlets, joined to the same WireGuard mesh.
-- **Separate monitoring:** Prometheus, Grafana, Loki (with disk caps), and Uptime Kuma checking the EliteBook from outside so alerts still fire if the laptop goes offline.
+- **Separate monitoring:** Prometheus, Grafana, and Loki (with disk caps) checking the EliteBook from outside so metrics and alerts survive if the laptop goes offline.
 - **Optional portfolio status feed:** An outbound-only script pushing basic server status (uptime, CPU temperature, RAM usage) to a Cloudflare Worker and KV store so this website can show live stats without opening any inbound ports at home.
 - **Reusable hardware bench:** Python and Rust tools for GPIO, I2C, SPI, and UART so the Pi can double as a test board for embedded projects or run Home Assistant later.
 

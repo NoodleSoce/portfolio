@@ -8,8 +8,8 @@ dev:
 
 # Run Rust tests, build release WASM, and update the committed .wasm artifact
 wasm:
-    cargo test --manifest-path crates/stm32-env-sim/Cargo.toml
-    cargo build --manifest-path crates/stm32-env-sim/Cargo.toml --target wasm32-unknown-unknown --release
+    cargo test --locked --manifest-path crates/stm32-env-sim/Cargo.toml
+    cargo build --locked --manifest-path crates/stm32-env-sim/Cargo.toml --target wasm32-unknown-unknown --release
     mkdir -p src/assets/wasm
     cp crates/stm32-env-sim/target/wasm32-unknown-unknown/release/stm32_env_sim.wasm src/assets/wasm/stm32_env_sim.wasm
 
@@ -58,12 +58,17 @@ upgrade:
     pnpm outdated
 
 push:
+    @branch="$(git branch --show-current)"; \
+    if [[ "$branch" != "main" ]]; then \
+        echo "Error: 'just push' must run on 'main' (current branch: ${branch:-detached HEAD})." >&2; \
+        exit 1; \
+    fi
     git push origin main
 
 deploy: verify
     pnpm wrangler deploy
 
-ship: verify push deploy
+ship: verify test-ui push deploy
 
 # Write git diff artifact to portfolio-diff.txt and print size/token stats
 diff *args:

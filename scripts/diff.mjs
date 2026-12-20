@@ -1,10 +1,36 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, dirname, extname, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const DEFAULT_OUT = "portfolio-diff.txt";
 const LOCKFILE_NAME = "pnpm-lock.yaml";
+
+const SECRET_FILES = new Set([
+  ".npmrc",
+  ".netrc",
+  ".pypirc",
+  "credentials.json",
+  "service-account.json",
+  "secrets.json",
+  "secrets.yaml",
+  "secrets.yml",
+]);
+
+const SECRET_EXTS = new Set([".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".ppk", ".kdbx"]);
+
+const isSecretOrEnvFile = (name) => {
+  const lower = name.toLowerCase();
+  return (
+    lower === ".env" ||
+    lower.startsWith(".env.") ||
+    lower === ".dev.vars" ||
+    lower.startsWith(".dev.vars.") ||
+    SECRET_FILES.has(lower) ||
+    SECRET_EXTS.has(extname(lower)) ||
+    /^id_(rsa|dsa|ecdsa|ed25519)$/.test(lower)
+  );
+};
 
 const fmtInt = (value) => value.toLocaleString("en-US");
 const fmtKb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
@@ -97,9 +123,15 @@ function parseCliArgs(argv) {
 function readUntrackedTextFiles(root, untrackedFiles, includeLockfile) {
   const included = [];
   const skippedBinary = [];
+  const skippedSecret = [];
 
   for (const relPath of untrackedFiles) {
-    if (!includeLockfile && basename(relPath) === LOCKFILE_NAME) continue;
+    const name = basename(relPath);
+    if (!includeLockfile && name === LOCKFILE_NAME) continue;
+    if (isSecretOrEnvFile(name)) {
+      skippedSecret.push(relPath);
+      continue;
+    }
 
     const absPath = resolve(root, relPath);
     let stats;
@@ -122,7 +154,7 @@ function readUntrackedTextFiles(root, untrackedFiles, includeLockfile) {
     });
   }
 
-  return { included, skippedBinary };
+  return { included, skippedBinary, skippedSecret };
 }
 
 function collectDiff(root, { rangeArg, includeLockfile, excludedRelPath }) {
@@ -200,18 +232,21 @@ function collectDiff(root, { rangeArg, includeLockfile, excludedRelPath }) {
   sections.push("", "## Diff", patchOutput || "(none)");
 
   if (untrackedFiles.length > 0) {
-    const { included, skippedBinary } = readUntrackedTextFiles(
+    const { included, skippedBinary, skippedSecret } = readUntrackedTextFiles(
       root,
       untrackedFiles,
       includeLockfile,
     );
-    if (included.length > 0 || skippedBinary.length > 0) {
+    if (included.length > 0 || skippedBinary.length > 0 || skippedSecret.length > 0) {
       sections.push("", "## Untracked file contents");
       for (const file of included) {
         sections.push("", `=== Untracked file: ${file.relPath} ===`, file.content);
       }
       for (const relPath of skippedBinary) {
         sections.push("", `=== Untracked file: ${relPath} (binary skipped) ===`);
+      }
+      for (const relPath of skippedSecret) {
+        sections.push("", `=== Untracked file: ${relPath} (secret/env file skipped) ===`);
       }
     }
   }

@@ -111,7 +111,7 @@
   text(size: 9.5pt, style: "italic", fill: muted)[Fall 2026],
 )
 #v(0.3em)
-- Register-level bare-metal Embedded C firmware targeting STM32L476RG (ARM Cortex-M4), simulated in Proteus.
+- Register-level bare-metal Embedded C firmware targeting STM32L476RG (ARM Cortex-M4), simulated in Proteus (via STM32F401VE compat layer).
 - 12-bit sequential ADC reading temperature (TC1047A), ambient light (APDS-9002), and relative humidity (HIH-5030), paired with 3 active-low GPIO push buttons (PC11–PC13) for power and 2-bit mode selection.
 - Live readings on a 4-bit 16×2 character LCD with 4 status/alert LEDs and a transistor-driven piezo buzzer alarm; hand-ported behavioral logic to a no\_std Rust-WASM browser simulator.
 
@@ -121,9 +121,9 @@
   text(size: 9.5pt, style: "italic", fill: muted)[In Progress],
 )
 #v(0.3em)
-- Repurposing an HP EliteBook (i5-8265U, 16 GB RAM, LUKS-encrypted 512 GB SSD) into a headless Debian 13.8 server standardized on Rootless Podman and systemd Quadlets with automated updates.
-- Private-only topology with zero open router ports: NetBird mesh VPN, opt-in AdGuard Home split DNS, and Caddy reverse proxy with Authelia 2FA/OIDC.
-- Configuring Forgejo (private Git mirror), Beszel, Uptime Kuma, and ntfy alerts with off-box restic backups.
+- Repurposing an HP EliteBook (i5-8265U, 16 GB RAM, 512 GB SSD) into a headless Debian 13.8 server with full-disk LUKS encryption, native systemd core services, and rootless Podman Quadlets.
+- Private-only topology with zero open router ports: NetBird mesh VPN (Tailscale backup), AdGuard Home split DNS, and Caddy reverse proxy with Authelia `forward_auth` SSO and 2FA.
+- Quadlet plan: Forgejo (private Git mirror), Beszel, Uptime Kuma, and ntfy alerts with off-box restic backups; planned Raspberry Pi 5 (16 GB) for Prometheus, Grafana, Loki, and a hardware bench.
 
 #v(0.95em)
 #entry-header(
@@ -131,7 +131,7 @@
   text(size: 9.5pt, style: "italic", fill: muted)[Fall 2024],
 )
 #v(0.3em)
-- Led a 5-person team to 2nd overall out of 700+ students in the AUS NGN110 EcoVelocity competition, finishing the \~13.14 m hairpin track in less than half the time of 1st place (\~4.5–5.5 s) while losing 1st on the time-vs-weight ratio due to an oversized 4200 mAh 3S LiPo (\~850 g total).
+- Led a 5-person team to 2nd overall out of 700+ students in the AUS NGN110 EcoVelocity competition, finishing the \~13.14 m hairpin track in an estimated \~4.5–5.5 s (stopwatch/video estimate; official time unpublished), roughly half or less of 1st-place time, while losing 1st on the time-vs-weight ratio due to a 4200 mAh 3S LiPo (\~850 g total).
 - Modified roughly half of the open-source Carduino II CAD models in FreeCAD and printed custom PLA+ chassis wings, bearing-seated wheel hubs, and a 2:1 herringbone rear gear.
 - Integrated an A2212 1000KV brushless motor, MG90S metal-gear steering servo, and hand-soldered perfboard harness (swapping from a damaged Arduino Nano to an ELEGOO UNO R3 pre-race) running open-loop timed path control in #box[Arduino C/C++.]
 
