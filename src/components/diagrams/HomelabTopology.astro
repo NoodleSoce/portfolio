@@ -1,0 +1,465 @@
+<figure
+  class="not-prose homelab-topology rounded-md border border-border-subtle bg-elevated p-3 sm:p-4"
+>
+  <div class="overflow-x-auto pb-1">
+    <svg
+      viewBox="0 0 920 470"
+      class="ht-svg block h-auto w-full"
+      role="img"
+      aria-labelledby="homelab-topology-title homelab-topology-desc"
+    >
+      <title id="homelab-topology-title">
+        Self-hosted Debian home server network topology and planned Raspberry Pi 5 node
+      </title>
+      <desc id="homelab-topology-desc">
+        Architecture diagram showing remote laptop or phone clients on mobile data or public Wi-Fi
+        connecting over a WireGuard mesh using NetBird with Tailscale as backup across a home router
+        NAT boundary marked 0 open ports. On the HP EliteBook running headless Debian 13.8 with a
+        512 GB LUKS-encrypted SSD, native systemd runs the mesh VPN client, flowing to AdGuard Home
+        for private split DNS and Caddy Proxy for HTTPS on .home.arpa. Caddy exchanges forward_auth
+        checks bidirectionally with Authelia and proxies Forgejo, Uptime Kuma, ntfy, and Beszel Hub
+        running as rootless Podman Quadlets. A host ops footer row contains journald capped at 200M,
+        restic backups, podman-auto-update, and Beszel Agent, which reports metrics up to Beszel
+        Hub. A dashed bottom panel shows a planned Raspberry Pi 5 (16 GB) node on the same WireGuard
+        mesh with external monitoring sending health and metric checks up to the HP EliteBook, an
+        optional outbound-only portfolio status feed to a Cloudflare Worker and KV store, and a
+        reusable GPIO, I2C, SPI, and UART hardware lab bench.
+      </desc>
+
+      <defs>
+        <marker
+          id="hl-arrow-accent"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ht-arrow-head-accent" />
+        </marker>
+        <marker
+          id="hl-arrow-muted"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ht-arrow-head-muted" />
+        </marker>
+      </defs>
+
+      <!-- Top band labels -->
+      <text x="16" y="18" class="ht-col-label">OUTSIDE NETWORK</text>
+      <text x="242" y="18" text-anchor="middle" class="ht-col-label ht-col-trigger">
+        HOME ROUTER / NAT
+      </text>
+      <text x="599" y="18" text-anchor="middle" class="ht-col-label ht-col-accent">
+        HOME HOST · SINGLE LAPTOP
+      </text>
+
+      <!-- Vertical dashed NAT boundary -->
+      <line x1="242" y1="26" x2="242" y2="336" class="ht-boundary" />
+
+      <!-- Left column: REMOTE ACCESS -->
+      <rect x="16" y="28" width="174" height="234" rx="4" class="ht-group" />
+      <text x="28" y="48" class="ht-group-title">REMOTE ACCESS</text>
+
+      <rect x="26" y="68" width="154" height="66" rx="2" class="ht-node" />
+      <text x="103" y="90" text-anchor="middle" class="ht-node-title">Laptop / Phone</text>
+      <text x="103" y="109" text-anchor="middle" class="ht-node-meta">Mobile data</text>
+      <text x="103" y="125" text-anchor="middle" class="ht-node-meta">Public Wi-Fi</text>
+
+      <line
+        x1="103"
+        y1="134"
+        x2="103"
+        y2="161"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <rect x="26" y="162" width="154" height="66" rx="2" class="ht-node ht-node-accent" />
+      <text x="103" y="184" text-anchor="middle" class="ht-node-title">WireGuard Mesh</text>
+      <text x="103" y="203" text-anchor="middle" class="ht-node-meta">NetBird</text>
+      <text x="103" y="219" text-anchor="middle" class="ht-node-meta">Tailscale backup</text>
+
+      <text x="103" y="248" text-anchor="middle" class="ht-muted-meta">Outbound mesh tunnel</text>
+
+      <!-- Main Box: HP ELITEBOOK -->
+      <rect x="294" y="28" width="610" height="308" rx="4" class="ht-host" />
+      <text x="599" y="47" text-anchor="middle" class="ht-host-title">
+        HP ELITEBOOK · DEBIAN 13.8 HEADLESS · i5-8265U · 16 GB · 512 GB LUKS SSD
+      </text>
+
+      <!-- Left sub-column: NATIVE SYSTEMD -->
+      <rect x="306" y="58" width="190" height="204" rx="4" class="ht-group" />
+      <text x="316" y="76" class="ht-group-title">NATIVE SYSTEMD</text>
+
+      <rect x="316" y="85" width="170" height="44" rx="2" class="ht-node" />
+      <text x="326" y="104" class="ht-node-title">Mesh VPN Client</text>
+      <text x="326" y="121" class="ht-node-meta">NetBird · Tailscale</text>
+
+      <line
+        x1="401"
+        y1="129"
+        x2="401"
+        y2="146"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <rect x="316" y="147" width="170" height="44" rx="2" class="ht-node" />
+      <text x="326" y="166" class="ht-node-title">AdGuard Home</text>
+      <text x="326" y="183" class="ht-node-meta">Private split DNS</text>
+
+      <line
+        x1="401"
+        y1="191"
+        x2="401"
+        y2="208"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <rect x="316" y="209" width="170" height="44" rx="2" class="ht-node ht-node-accent" />
+      <text x="326" y="228" class="ht-node-title">Caddy Proxy</text>
+      <text x="326" y="245" class="ht-node-meta">HTTPS · .home.arpa</text>
+
+      <!-- Right sub-column: ROOTLESS PODMAN QUADLETS -->
+      <rect x="612" y="58" width="280" height="204" rx="4" class="ht-group" />
+      <text x="622" y="76" class="ht-group-title">ROOTLESS PODMAN QUADLETS</text>
+
+      <!-- Highlighted Authelia card -->
+      <rect x="622" y="85" width="260" height="42" rx="2" class="ht-node ht-node-auth" />
+      <text x="633" y="103" class="ht-node-title">Authelia</text>
+      <text x="633" y="119" class="ht-node-meta">SQLite · 2FA / OIDC</text>
+      <text x="871" y="110" text-anchor="end" class="ht-tag-label">AUTH GATE</text>
+
+      <!-- 2x2 App Grid -->
+      <rect x="622" y="145" width="120" height="44" rx="2" class="ht-node" />
+      <text x="631" y="164" class="ht-node-title-sm">Forgejo</text>
+      <text x="631" y="180" class="ht-node-meta">Git mirror</text>
+
+      <rect x="762" y="145" width="120" height="44" rx="2" class="ht-node" />
+      <text x="771" y="164" class="ht-node-title-sm">Uptime Kuma</text>
+      <text x="771" y="180" class="ht-node-meta">Status probes</text>
+
+      <rect x="622" y="207" width="120" height="44" rx="2" class="ht-node" />
+      <text x="631" y="226" class="ht-node-title-sm">ntfy</text>
+      <text x="631" y="242" class="ht-node-meta">Push alerts</text>
+
+      <rect x="762" y="207" width="120" height="44" rx="2" class="ht-node" />
+      <text x="771" y="226" class="ht-node-title-sm">Beszel Hub</text>
+      <text x="771" y="242" class="ht-node-meta">Metrics UI</text>
+
+      <!-- Host Ops & Maintenance footer strip -->
+      <rect x="306" y="274" width="586" height="52" rx="4" class="ht-group" />
+      <text x="316" y="289" class="ht-group-title-sm">HOST OPS &amp; MAINTENANCE</text>
+
+      <rect x="316" y="295" width="150" height="25" rx="3" class="ht-ops-pill" />
+      <text x="391" y="311" text-anchor="middle" class="ht-ops-text">journald (200M cap)</text>
+
+      <rect x="474" y="295" width="124" height="25" rx="3" class="ht-ops-pill" />
+      <text x="536" y="311" text-anchor="middle" class="ht-ops-text">restic backups</text>
+
+      <rect x="606" y="295" width="148" height="25" rx="3" class="ht-ops-pill" />
+      <text x="680" y="311" text-anchor="middle" class="ht-ops-text">podman-auto-update</text>
+
+      <rect x="762" y="295" width="120" height="25" rx="3" class="ht-ops-pill" />
+      <text x="822" y="311" text-anchor="middle" class="ht-ops-text">Beszel Agent</text>
+
+      <!-- Wire: WireGuard Mesh -> Mesh VPN Client across NAT boundary -->
+      <path
+        d="M 180 195 H 272 V 107 H 315"
+        class="ht-wire-accent"
+        marker-end="url(#hl-arrow-accent)"
+      />
+
+      <!-- Pill centered ON the NAT boundary line -->
+      <rect x="193" y="228" width="98" height="25" rx="12.5" class="ht-badge-trigger" />
+      <text x="242" y="244" text-anchor="middle" class="ht-badge-title">0 open ports</text>
+
+      <!-- Bidirectional forward_auth wire: Caddy Proxy <-> Authelia -->
+      <path
+        d="M 487 223 H 505 V 106 H 621"
+        class="ht-wire-accent"
+        marker-start="url(#hl-arrow-accent)"
+        marker-end="url(#hl-arrow-accent)"
+      />
+      <rect x="510" y="95" width="102" height="22" rx="11" class="ht-pill-label-bg" />
+      <text x="561" y="110" text-anchor="middle" class="ht-wire-label">forward_auth</text>
+
+      <!-- Orthogonal proxy bus: Caddy Proxy -> all 4 apps -->
+      <path d="M 486 239 H 600" class="ht-wire-accent" />
+      <text x="546" y="232" text-anchor="middle" class="ht-wire-label-subtle">HTTPS</text>
+      <path d="M 600 167 V 239" class="ht-wire-accent" />
+      <path d="M 600 167 H 621" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 600 229 H 621" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 600 198 H 750" class="ht-wire-accent" />
+      <path d="M 750 167 V 229" class="ht-wire-accent" />
+      <path d="M 750 167 H 761" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <path d="M 750 229 H 761" class="ht-wire-accent" marker-end="url(#hl-arrow-accent)" />
+      <circle cx="600" cy="198" r="2.5" class="ht-junction" />
+      <circle cx="600" cy="229" r="2.5" class="ht-junction" />
+      <circle cx="750" cy="198" r="2.5" class="ht-junction" />
+
+      <!-- Dashed host metrics arrow: Beszel Agent -> Beszel Hub -->
+      <line
+        x1="822"
+        y1="295"
+        x2="822"
+        y2="252"
+        class="ht-wire-dashed"
+        marker-end="url(#hl-arrow-muted)"
+      />
+      <text x="830" y="289" class="ht-muted-meta">metrics</text>
+
+      <!-- Planned dashed arrow: Raspberry Pi 5 monitoring -> HP EliteBook -->
+      <path
+        d="M 168 374 V 355 H 344 V 337"
+        class="ht-wire-dashed"
+        marker-end="url(#hl-arrow-muted)"
+      />
+      <text x="356" y="359" class="ht-link-label">
+        external health &amp; metric checks (planned) · same WireGuard mesh
+      </text>
+
+      <!-- Bottom Strip: PLANNED · RASPBERRY PI 5 (16 GB) -->
+      <rect x="16" y="374" width="888" height="90" rx="4" class="ht-group ht-group-planned" />
+      <text x="28" y="393" class="ht-group-title ht-planned-title">
+        PLANNED · RASPBERRY PI 5 (16 GB)
+      </text>
+
+      <rect x="28" y="401" width="280" height="55" rx="2" class="ht-node ht-node-planned" />
+      <text x="39" y="418" class="ht-node-title-sm">External Monitoring</text>
+      <text x="39" y="434" class="ht-node-meta">Prometheus · Grafana · Loki</text>
+      <text x="39" y="449" class="ht-node-meta">Uptime Kuma</text>
+
+      <rect x="320" y="401" width="280" height="55" rx="2" class="ht-node ht-node-planned" />
+      <text x="331" y="418" class="ht-node-title-sm">Portfolio Status Feed</text>
+      <text x="331" y="434" class="ht-node-meta">Outbound push → CF Worker + KV</text>
+      <text x="331" y="449" class="ht-node-meta">No inbound home ports</text>
+
+      <rect x="612" y="401" width="280" height="55" rx="2" class="ht-node ht-node-planned" />
+      <text x="623" y="418" class="ht-node-title-sm">Hardware Lab Bench</text>
+      <text x="623" y="434" class="ht-node-meta">GPIO · I2C · SPI · UART</text>
+      <text x="623" y="449" class="ht-node-meta">Reusable lab / sensor node</text>
+    </svg>
+  </div>
+
+  <figcaption
+    class="mt-3 border-t border-border-subtle pt-2.5 font-mono text-[length:var(--text-xs)] text-ink-secondary"
+  >
+    Core networking, reverse proxy, and backups run natively under systemd, while apps run in
+    rootless Podman Quadlets behind Caddy and Authelia. The dashed bottom panel shows the planned
+    Raspberry Pi 5 node for external monitoring and hardware labs.
+  </figcaption>
+</figure>
+
+<style>
+.homelab-topology .ht-svg {
+  min-width: 860px;
+}
+
+.homelab-topology .ht-col-label {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.homelab-topology .ht-col-accent {
+  fill: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-col-trigger {
+  fill: var(--bench-trigger);
+}
+
+.homelab-topology .ht-boundary {
+  stroke: var(--bench-trigger);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-host {
+  fill: var(--bg-canvas);
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-host-title {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+
+.homelab-topology .ht-group {
+  fill: var(--bg-surface);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-group-planned {
+  stroke: var(--border-strong);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-group-title {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.homelab-topology .ht-group-title-sm {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.homelab-topology .ht-planned-title {
+  fill: var(--accent-primary);
+}
+
+.homelab-topology .ht-node {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-node-accent {
+  stroke: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-node-auth {
+  fill: color-mix(in oklab, var(--bench-phosphor) 9%, var(--bg-elevated));
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-node-planned {
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+}
+
+.homelab-topology .ht-ops-pill {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-ops-text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.homelab-topology .ht-badge-trigger {
+  fill: color-mix(in oklab, var(--bench-trigger) 14%, var(--bg-canvas));
+  stroke: var(--bench-trigger);
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-badge-title {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.homelab-topology .ht-pill-label-bg {
+  fill: var(--bg-canvas);
+  stroke: var(--bench-phosphor);
+  stroke-width: 1;
+}
+
+.homelab-topology .ht-wire-label {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.homelab-topology .ht-wire-label-subtle {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-tag-label {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.homelab-topology .ht-node-title {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.homelab-topology .ht-node-title-sm {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.homelab-topology .ht-node-meta {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-muted-meta {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-link-label {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.homelab-topology .ht-wire-accent {
+  fill: none;
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.homelab-topology .ht-wire-dashed {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.25;
+}
+
+.homelab-topology .ht-junction {
+  fill: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-arrow-head-accent {
+  fill: var(--bench-phosphor);
+}
+
+.homelab-topology .ht-arrow-head-muted {
+  fill: var(--border-strong);
+}
+</style>

@@ -19,12 +19,12 @@
   );
   --accent-subtle: color-mix(in oklch, var(--accent-primary) 12%, transparent);
 
-  /* Always-dark Instrument Tokens (reserved for Live Bench) */
-  --bench-screen: oklch(0.125 0.005 80);
-  --bench-grid: oklch(0.23 0.008 180);
-  --bench-phosphor: oklch(0.76 0.145 182);
-  --bench-trigger: oklch(0.75 0.185 40);
-  --bench-ink: oklch(0.92 0.005 85);
+  /* Dual-mode Instrument Tokens (Light: Drafting Paper Plotter / Dark: Carbon Oscilloscope) */
+  --bench-screen: light-dark(oklch(0.95 0.008 85), oklch(0.125 0.005 80));
+  --bench-grid: light-dark(oklch(0.83 0.01 82), oklch(0.23 0.008 180));
+  --bench-phosphor: light-dark(oklch(0.45 0.13 185), oklch(0.76 0.145 182));
+  --bench-trigger: light-dark(oklch(0.54 0.19 38), oklch(0.75 0.185 40));
+  --bench-ink: light-dark(oklch(0.18 0.008 75), oklch(0.92 0.005 85));
 
   /* Typography */
   --font-display: "Geist Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;

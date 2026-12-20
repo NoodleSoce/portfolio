@@ -6,7 +6,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
 <BaseLayout
   title={`STM32 Environmental Monitor — Labs — ${SITE.name}`}
-  description="Register-accurate Rust-WASM simulation of the COE 241L STM32F401VE Indoor Environmental Monitoring Unit with LM016L LCD, 12-bit ADC1 quantization, active-low GPIOC inputs, and live register telemetry."
+  description="Hand-ported no_std Rust-WASM behavioral model of the COE 241L STM32L476RG Indoor Environmental Monitoring Unit (simulated in Proteus on STM32F401VE) with LM016L LCD, sequential 12-bit ADC1 quantization, active-low GPIOC inputs, and Delay(500) vs 16 ms polling."
 >
   <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
     <div class="bench-container py-[var(--space-md)]">
@@ -32,7 +32,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
         <p
           class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-primary)]"
         >
-          {"LAB // COE 241L · STM32F401VE (L476 COMPAT)"}
+          {"LAB // COE 241L · STM32L476RG"}
         </p>
 
         <h1 class="max-w-3xl text-[length:var(--text-2xl)] font-semibold leading-[1.12]">
@@ -40,11 +40,12 @@ import BaseLayout from "@layouts/BaseLayout.astro";
         </h1>
 
         <p class="max-w-3xl text-[length:var(--text-base)] text-[var(--text-secondary)]">
-          Zero-dependency Rust <code class="text-[length:var(--text-sm)]">no_std</code> firmware
-          compiled to WebAssembly, faithfully modeling memory-mapped registers, 12-bit ADC1
-          quantization edges, active-low external pull-up buttons, and blocking{" "}
-          <code class="text-[length:var(--text-sm)]">Delay(500)</code> poll latency against a 16 ms
-          timer-interrupt alternative.
+          A hand-ported Rust <code class="text-[length:var(--text-sm)]">no_std</code> behavioral
+          model running in WebAssembly. It reproduces the STM32L476RG firmware&apos;s 12-bit ADC1
+          quantization, active-low external pull-up buttons, LED fault table, and blocking{" "}
+          <code class="text-[length:var(--text-sm)]">Delay(500)</code> lag compared against a 16 ms
+          simulated-timer polling mode (hardware timer interrupts are a planned firmware
+          improvement).
         </p>
       </div>
     </div>
@@ -65,7 +66,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
           {"ARCHITECTURE // HARDWARE SUMMARY"}
         </p>
         <h2 class="text-[length:var(--text-xl)] font-semibold">
-          Proteus Target &amp; Firmware Signal Chain
+          Hardware Target &amp; Signal Chain
         </h2>
 
         <div class="grid gap-4 md:grid-cols-3">
@@ -75,17 +76,19 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             <h3
               class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-primary)]"
             >
-              MCU &amp; Register Map
+              MCU &amp; Pin Setup
             </h3>
             <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-              Targets the COE 241L Proteus schematic built on an{" "}
-              <code class="text-[length:var(--text-xs)]">STM32F401VE</code> configured with
-              STM32L476-compatible register layouts (<code class="text-[length:var(--text-xs)]"
-                >RCC-&gt;AHB2ENR = 0x5</code
-              >,{" "}
-              <code class="text-[length:var(--text-xs)]">GPIOA-&gt;MODER = 0x00155500</code>,{" "}
-              <code class="text-[length:var(--text-xs)]">GPIOC-&gt;MODER = 0x3F</code>,{" "}
-              <code class="text-[length:var(--text-xs)]">PUPDR = 0</code>).
+              Written for STM32L476RG registers (
+              <code class="text-[length:var(--text-xs)]">RCC-&gt;AHB2ENR |= 5UL</code>) and
+              simulated in Proteus on an STM32F401VE via{" "}
+              <code class="text-[length:var(--text-xs)]">proteus_l476_compat.h</code>.{" "}
+              <code class="text-[length:var(--text-xs)]">PC0–PC2</code> run in analog mode,{" "}
+              <code class="text-[length:var(--text-xs)]">PC11–PC13</code> are floating inputs (4.7
+              k&Omega; pull-ups + 470 &Omega; series, with{" "}
+              <code class="text-[length:var(--text-xs)]">PC11</code> held closed while running), and
+              <code class="text-[length:var(--text-xs)]">PA4–PA7</code> &amp;{" "}
+              <code class="text-[length:var(--text-xs)]">PA9</code> are digital outputs.
             </p>
           </div>
 
@@ -95,35 +98,39 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             <h3
               class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-primary)]"
             >
-              Sensors &amp; 12-Bit Quantization
+              Sequential 12-Bit ADC1
             </h3>
             <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-              Samples TC1047A temperature (<code class="text-[length:var(--text-xs)]">PC0</code>),
-              inverted APDS-9002 ambient light (<code class="text-[length:var(--text-xs)]">PC1</code
-              >), and HIH-5030 humidity (<code class="text-[length:var(--text-xs)]">PC2</code>)
-              through a 12-bit 3.3 V ADC1. Exact{" "}
-              <code class="text-[length:var(--text-xs)]">f64 &rarr; f32</code>{" "}
-              math reproduces the 30.0% RH quantization edge (code 1402 &rarr; 29.998% &rarr; Low).
-            </p>
-          </div>
-
-          <div
-            class="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
-          >
-            <h3
-              class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-primary)]"
-            >
-              Drivers, Alerts &amp; Timing
-            </h3>
-            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-              Drives the LM016L 16&times;2 LCD (<code class="text-[length:var(--text-xs)]"
-                >PA8/PA10</code
-              >), 4-LED alert bank (<code class="text-[length:var(--text-xs)]">PA4..PA7</code>{" "}
-              including single-fault XOR on <code class="text-[length:var(--text-xs)]">PA6</code>),
-              and a 5 V piezo buzzer via a 2N2222 NPN stage (<code
+              Reads TC1047A temperature (<code class="text-[length:var(--text-xs)]">PC0</code>, 100
+              &Omega; <code class="text-[length:var(--text-xs)]">R24</code>), inverted APDS-9002
+              light (<code class="text-[length:var(--text-xs)]">PC1</code>, 1 k&Omega;{" "}
+              <code class="text-[length:var(--text-xs)]">R1</code> pull-up), and HIH-5030 humidity (<code
                 class="text-[length:var(--text-xs)]"
-                >PA9</code
-              >, exempt in Light mode).
+                >PC2</code
+              >) sequentially at 3.3 V reference. Matching
+              <code class="text-[length:var(--text-xs)]">(adc / 4096.0) * 3.3</code>{" "}
+              reproduces the 30.0% RH quantization edge (code 1402 &rarr; 29.998% &rarr; Low).
+            </p>
+          </div>
+
+          <div
+            class="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
+          >
+            <h3
+              class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-primary)]"
+            >
+              LCD, LEDs &amp; Buzzer
+            </h3>
+            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
+              Drives the LM016L 16&times;2 LCD in 4-bit mode (
+              <code class="text-[length:var(--text-xs)]">PA8</code> RS,{" "}
+              <code class="text-[length:var(--text-xs)]">PA10</code> E,{" "}
+              <code class="text-[length:var(--text-xs)]">PB3–PB5</code>,{" "}
+              <code class="text-[length:var(--text-xs)]">PB10</code>), four active-high LEDs (
+              <code class="text-[length:var(--text-xs)]">PA4–PA7</code>, with single-fault XOR on{" "}
+              <code class="text-[length:var(--text-xs)]">PA6</code>), and a 5 V piezo buzzer via a
+              2N2222 NPN stage on <code class="text-[length:var(--text-xs)]">PA9</code> (silent in
+              Light mode).
             </p>
           </div>
         </div>

@@ -2,7 +2,7 @@
 name = "stm32-env-sim"
 version = "0.1.0"
 edition = "2024"
-description = "Register-accurate Rust-WASM simulation of the COE 241L STM32 Indoor Environmental Monitoring Unit."
+description = "Hand-ported no_std Rust-WASM behavioral model of the COE 241L STM32L476RG environmental monitor firmware."
 publish = false
 
 [lib]

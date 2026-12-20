@@ -2,40 +2,42 @@
 import { CONTACT_CHANNELS, SITE } from "@data/site";
 ---
 
-<footer class="mt-auto border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+<footer class="mt-auto border-t border-border-subtle bg-surface">
   <div
     class="bench-container flex flex-col gap-6 py-8 md:flex-row md:items-center md:justify-between"
   >
     <div class="space-y-1">
-      <p
-        class="font-mono text-[length:var(--text-xs)] uppercase tracking-wider text-[var(--text-primary)]"
-      >
+      <p class="font-mono text-xs uppercase tracking-wider text-ink-primary">
         {SITE.name} · {SITE.institution}
       </p>
-      <p class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
-        {SITE.location} · {SITE.targetRole}
-      </p>
+      <p class="font-mono text-xs text-ink-muted">{SITE.location} · {SITE.targetRole}</p>
     </div>
 
-    <ul class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Contact channels">
-      {CONTACT_CHANNELS.map((channel) => (
-        <li>
-          {channel.href ? (
-            <a
-              href={channel.href}
-              class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)] no-underline transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-            >
-              <span class="text-[var(--text-muted)]">{channel.label}:</span>
-              <span>{channel.value}</span>
-            </a>
-          ) : (
-            <span class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
-              <span>{channel.label}:</span>
-              <span>{channel.value}</span>
-            </span>
-          )}
-        </li>
-      ))}
+    <ul class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Public links">
+      {CONTACT_CHANNELS.map((channel) => {
+        const openNewTab =
+          channel.href?.startsWith("https://") || channel.href?.endsWith(".pdf") || false;
+        return (
+          <li>
+            {channel.href ? (
+              <a
+                href={channel.href}
+                target={openNewTab ? "_blank" : undefined}
+                rel={openNewTab ? "noopener noreferrer" : undefined}
+                class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-elevated px-3 font-mono text-xs text-ink-secondary no-underline transition-colors hover:border-border-strong hover:text-ink-primary"
+              >
+                <span class="text-ink-muted">{channel.label}:</span>
+                <span class="break-all">{channel.value}</span>
+              </a>
+            ) : (
+              <span class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-dashed border-border-subtle bg-canvas px-3 font-mono text-xs text-ink-muted">
+                <span>{channel.label}:</span>
+                <span class="break-all">{channel.value}</span>
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   </div>
 </footer>
