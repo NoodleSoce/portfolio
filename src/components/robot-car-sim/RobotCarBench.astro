@@ -1,0 +1,650 @@
+---
+interface Props {
+  idPrefix?: string;
+}
+
+const { idPrefix = "robot-car" } = Astro.props;
+
+const muId = `${idPrefix}-mu`;
+const biasId = `${idPrefix}-bias`;
+const backlashId = `${idPrefix}-backlash`;
+const chargeId = `${idPrefix}-charge`;
+const seedId = `${idPrefix}-seed`;
+
+const THEME_TOKENS = [
+  "bg",
+  "grid",
+  "trackFloor",
+  "wallTop",
+  "wallSide",
+  "wallStroke",
+  "centerline",
+  "finishLine",
+  "closedTop",
+  "closedSide",
+  "closedFront",
+  "closedTrail",
+  "openTop",
+  "openSide",
+  "openStroke",
+  "openTrail",
+  "wheelFill",
+  "wheelStroke",
+  "shadow",
+  "crash",
+  "inkPrimary",
+  "inkSecondary",
+] as const;
+
+const HUD_ROWS = [
+  { key: "t", label: "t", initial: "0.00 s" },
+  { key: "s", label: "s", initial: "0.00 m" },
+  { key: "v", label: "v_hat / v", initial: "0.00 / 0.00 m/s" },
+  { key: "u", label: "u (duty)", initial: "0% (0.00)" },
+  { key: "vbatt", label: "V_batt", initial: "12.15 V" },
+  { key: "delta", label: "δ_cmd / δ", initial: "+0.0° / +2.0°" },
+  { key: "psi", label: "ψ_hat / ψ_ref", initial: "0.0° / 0.0°" },
+  { key: "r", label: "r (yaw rate)", initial: "+0.00 rad/s" },
+  { key: "ey", label: "e_y (lat err)", initial: "+0.000 m" },
+  { key: "alphar", label: "α_r (rear slip)", initial: "+0.0°" },
+  { key: "minclr", label: "min clearance", initial: "0.375 m" },
+  { key: "phase", label: "phase", initial: "STRAIGHT 1" },
+] as const;
+---
+
+<section
+  class="rc-bench not-prose relative rounded-md border border-border-strong bg-surface p-3 text-ink-primary sm:p-5"
+  data-robot-car-bench
+  data-sim-state="initializing"
+  aria-label="Robot Car Open-Loop vs Rev 2 Closed-Loop Simulator"
+>
+  <!-- Hidden CSS token probes for CSP-safe Canvas 2D theme resolution -->
+  <div class="rc-theme-probes" aria-hidden="true">
+    {THEME_TOKENS.map((token) => <span data-theme-token={token} class={`rc-tok-${token}`} />)}
+  </div>
+
+  <!-- Corner Fiducials -->
+  <span class="rc-fiducial rc-fiducial-tl" aria-hidden="true">+</span>
+  <span class="rc-fiducial rc-fiducial-tr" aria-hidden="true">+</span>
+  <span class="rc-fiducial rc-fiducial-bl" aria-hidden="true">+</span>
+  <span class="rc-fiducial rc-fiducial-br" aria-hidden="true">+</span>
+
+  <!-- Chassis Status Bar -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border-subtle pb-3 font-mono text-xs"
+  >
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rc-closed-text font-medium tracking-wider">NGN 110 // U-HAIRPIN SIM</span>
+      <span class="text-ink-secondary">240 Hz PHYSICS · 100 Hz REV 2 LOOP</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span
+        data-ol-cal
+        class="rounded-sm border border-border-subtle bg-elevated px-2 py-0.5 tabular-nums text-ink-secondary"
+      >
+        OL CAL t1=3.05s · t2=4.63s
+      </span>
+      <span
+        data-view-mode
+        class="rounded-sm border border-border-subtle bg-elevated px-2 py-0.5 text-ink-secondary"
+      >
+        3D PERSPECTIVE
+      </span>
+      <span
+        data-sim-status
+        class="rc-closed-badge rounded-sm border px-2 py-0.5 font-medium uppercase tracking-wider"
+      >
+        READY
+      </span>
+    </div>
+  </div>
+
+  <!-- Projected-3D / Reduced-Motion Orthographic Viewport -->
+  <div class="mt-4 overflow-hidden rounded-sm border border-border-subtle bg-elevated">
+    <div class="rc-viewport relative w-full">
+      <canvas
+        data-sim-canvas
+        class="block h-full w-full"
+        width="960"
+        height="540"
+        aria-hidden="true"
+      ></canvas>
+    </div>
+
+    <!-- Legend Strip -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border-subtle bg-surface px-3 py-2 font-mono text-xs text-ink-secondary"
+    >
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-2">
+          <span class="rc-swatch rc-swatch-closed" aria-hidden="true"></span>
+          <span>Solid: Rev 2 Closed-Loop</span>
+        </span>
+        <span class="inline-flex items-center gap-2">
+          <span class="rc-swatch rc-swatch-open" aria-hidden="true"></span>
+          <span>Ghost: Open-Loop Timed</span>
+        </span>
+        <span class="inline-flex items-center gap-2">
+          <span class="rc-swatch-x font-semibold" aria-hidden="true">&times;</span>
+          <span>Wall Impact</span>
+        </span>
+      </div>
+      <span class="tabular-nums">Track: 13.14 m centerline · 1.0 m lane · R = 1.0 m</span>
+    </div>
+  </div>
+
+  <!-- Screen-reader live summary updated on run completion -->
+  <p class="sr-only" role="status" aria-live="polite" data-sim-summary></p>
+
+  <!-- Transport & Configuration Controls -->
+  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+    <!-- Left Column: Transport, Mass, IR Toggle & Seed -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-4 rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-5"
+    >
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+          <span class="font-medium tracking-wider text-ink-primary">TRANSPORT CONTROLS</span>
+          <span class="text-ink-secondary">FIXED dt = 1/240 s</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+          <button
+            type="button"
+            data-action="run"
+            aria-pressed="false"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+          >
+            Run
+          </button>
+          <button
+            type="button"
+            data-action="pause"
+            aria-pressed="false"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+          >
+            Pause
+          </button>
+          <button
+            type="button"
+            data-action="step"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+          >
+            Step +0.1 s
+          </button>
+          <button
+            type="button"
+            data-action="reset"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <fieldset class="m-0 space-y-2 border-0 border-t border-border-subtle p-0 pt-3">
+        <legend class="font-mono text-xs font-medium tracking-wider text-ink-primary">
+          CHASSIS MASS &amp; 3S PACK
+        </legend>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            data-control-mass="850"
+            data-active="true"
+            aria-pressed="true"
+            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-sm border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+          >
+            <span class="font-medium">850 g</span>
+            <span class="text-ink-secondary">4200 mAh · 45 m&Omega;</span>
+          </button>
+          <button
+            type="button"
+            data-control-mass="575"
+            data-active="false"
+            aria-pressed="false"
+            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-sm border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+          >
+            <span class="font-medium">575 g</span>
+            <span class="text-ink-secondary">Compact · 75 m&Omega;</span>
+          </button>
+        </div>
+      </fieldset>
+
+      <div class="grid grid-cols-1 gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
+        <div class="flex flex-col justify-between gap-1.5">
+          <span class="font-mono text-xs font-medium text-ink-primary">LANE EDGE SENSOR</span>
+          <button
+            type="button"
+            data-control-ir
+            data-active="true"
+            aria-pressed="true"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+          >
+            IR Edge: ON
+          </button>
+        </div>
+
+        <div class="flex flex-col justify-between gap-1.5">
+          <label for={seedId} class="font-mono text-xs font-medium text-ink-primary">
+            NOISE SEED (PRNG)
+          </label>
+          <input
+            id={seedId}
+            type="number"
+            min="1"
+            max="9999"
+            step="1"
+            value="1"
+            data-control="seed"
+            class="min-h-11 w-full rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs tabular-nums text-ink-primary"
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Physical Disturbance Sliders -->
+    <div
+      class="flex min-w-0 flex-col justify-between gap-3 rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-7"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+        <span class="font-medium tracking-wider text-ink-primary">DISTURBANCE PARAMETERS</span>
+        <span class="text-ink-secondary">NOMINAL CAL: &mu;=0.80 · 0&deg; · 100%</span>
+      </div>
+
+      <!-- Surface Grip mu -->
+      <div class="space-y-1 border-b border-border-subtle pb-2.5">
+        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
+          <label for={muId} class="font-medium text-ink-primary">Surface Grip (&mu;)</label>
+          <span data-val="mu" class="rc-closed-text font-medium tabular-nums">0.60</span>
+        </div>
+        <input
+          id={muId}
+          type="range"
+          min="0.50"
+          max="0.95"
+          step="0.05"
+          value="0.60"
+          data-control="mu"
+          class="rc-slider min-h-11 w-full"
+        >
+        <div class="flex justify-between font-mono text-xs text-ink-secondary">
+          <span>0.50 (slick plywood)</span>
+          <span>0.95 (high-grip asphalt)</span>
+        </div>
+      </div>
+
+      <!-- Steering Bias -->
+      <div class="space-y-1 border-b border-border-subtle pb-2.5">
+        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
+          <label for={biasId} class="font-medium text-ink-primary">
+            Steering Trim Bias (&delta;_bias)
+          </label>
+          <span data-val="bias" class="rc-closed-text font-medium tabular-nums">+2.0&deg;</span>
+        </div>
+        <input
+          id={biasId}
+          type="range"
+          min="-4.0"
+          max="4.0"
+          step="0.5"
+          value="2.0"
+          data-control="bias"
+          class="rc-slider min-h-11 w-full"
+        >
+        <div class="flex justify-between font-mono text-xs text-ink-secondary">
+          <span>&minus;4.0&deg; (right pull)</span>
+          <span>+4.0&deg; (left pull)</span>
+        </div>
+      </div>
+
+      <!-- MG90S Backlash -->
+      <div class="space-y-1 border-b border-border-subtle pb-2.5">
+        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
+          <label for={backlashId} class="font-medium text-ink-primary">
+            MG90S Linkage Backlash (b)
+          </label>
+          <span data-val="backlash" class="rc-closed-text font-medium tabular-nums">3.0&deg;</span>
+        </div>
+        <input
+          id={backlashId}
+          type="range"
+          min="0.0"
+          max="3.0"
+          step="0.5"
+          value="3.0"
+          data-control="backlash"
+          class="rc-slider min-h-11 w-full"
+        >
+        <div class="flex justify-between font-mono text-xs text-ink-secondary">
+          <span>0.0&deg; (tight metal rod)</span>
+          <span>3.0&deg; (printed play)</span>
+        </div>
+      </div>
+
+      <!-- Initial Charge -->
+      <div class="space-y-1">
+        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
+          <label for={chargeId} class="font-medium text-ink-primary">
+            Initial 3S LiPo Charge
+          </label>
+          <span data-val="charge" class="rc-closed-text font-medium tabular-nums">70%</span>
+        </div>
+        <input
+          id={chargeId}
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          value="70"
+          data-control="charge"
+          class="rc-slider min-h-11 w-full"
+        >
+        <div class="flex justify-between font-mono text-xs text-ink-secondary">
+          <span>0% (11.1 V Voc)</span>
+          <span>100% (12.6 V Voc)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dual-Car Tabular-Nums Telemetry HUD -->
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <!-- Rev 2 Closed-Loop Telemetry -->
+    <div class="rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
+      >
+        <div class="flex items-center gap-2">
+          <span class="rc-swatch rc-swatch-closed" aria-hidden="true"></span>
+          <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary">
+            Rev 2 Closed-Loop
+          </h2>
+        </div>
+        <span
+          data-hud="cl-result"
+          data-status="running"
+          class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
+        >
+          RUNNING
+        </span>
+      </div>
+
+      <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
+        {HUD_ROWS.map((row) => (
+          <div class="min-w-0">
+            <dt class="text-ink-secondary">{row.label}</dt>
+            <dd
+              data-hud={`cl-${row.key}`}
+              class="truncate font-medium tabular-nums text-ink-primary"
+            >
+              {row.initial}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+
+    <!-- Open-Loop Competition Telemetry -->
+    <div class="rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4">
+      <div
+        class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
+      >
+        <div class="flex items-center gap-2">
+          <span class="rc-swatch rc-swatch-open" aria-hidden="true"></span>
+          <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary">
+            Open-Loop Timed (NGN 110)
+          </h2>
+        </div>
+        <span
+          data-hud="ol-result"
+          data-status="running"
+          class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
+        >
+          RUNNING
+        </span>
+      </div>
+
+      <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
+        {HUD_ROWS.map((row) => (
+          <div class="min-w-0">
+            <dt class="text-ink-secondary">{row.label}</dt>
+            <dd
+              data-hud={`ol-${row.key}`}
+              class="truncate font-medium tabular-nums text-ink-primary"
+            >
+              {row.initial}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>
+
+<script>
+import { mountRobotCarBenches } from "@scripts/robot-car-sim/controller";
+
+mountRobotCarBenches();
+</script>
+
+<style>
+.rc-bench {
+  --rc-closed: light-dark(oklch(0.42 0.13 185), var(--bench-phosphor));
+  --rc-open: light-dark(oklch(0.54 0.19 38), var(--bench-trigger));
+  --rc-crash: light-dark(oklch(0.5 0.21 25), oklch(0.68 0.2 25));
+
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--border-subtle) 35%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--border-subtle) 35%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 1.5rem 1.5rem;
+}
+
+.rc-theme-probes {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Canvas palette tokens resolved via getComputedStyle(el).color */
+.rc-tok-bg {
+  color: var(--bench-screen);
+}
+.rc-tok-grid {
+  color: color-mix(in oklab, var(--bench-grid) 65%, transparent);
+}
+.rc-tok-trackFloor {
+  color: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 85%, var(--border-subtle)),
+    color-mix(in oklab, var(--bg-surface) 88%, var(--bench-grid))
+  );
+}
+.rc-tok-wallTop {
+  color: light-dark(
+    color-mix(in oklab, var(--bg-surface) 60%, var(--border-strong)),
+    color-mix(in oklab, var(--bg-elevated) 75%, var(--border-strong))
+  );
+}
+.rc-tok-wallSide {
+  color: light-dark(
+    color-mix(in oklab, var(--border-subtle) 70%, var(--border-strong)),
+    color-mix(in oklab, var(--bg-surface) 80%, var(--bg-canvas))
+  );
+}
+.rc-tok-wallStroke {
+  color: var(--border-strong);
+}
+.rc-tok-centerline {
+  color: color-mix(in oklab, var(--text-secondary) 70%, transparent);
+}
+.rc-tok-finishLine {
+  color: var(--rc-closed);
+}
+.rc-tok-closedTop {
+  color: var(--rc-closed);
+}
+.rc-tok-closedSide {
+  color: color-mix(in oklab, var(--rc-closed) 72%, var(--bg-canvas));
+}
+.rc-tok-closedFront {
+  color: color-mix(in oklab, var(--rc-closed) 86%, var(--text-primary));
+}
+.rc-tok-closedTrail {
+  color: var(--rc-closed);
+}
+.rc-tok-openTop {
+  color: var(--rc-open);
+}
+.rc-tok-openSide {
+  color: color-mix(in oklab, var(--rc-open) 74%, var(--bg-canvas));
+}
+.rc-tok-openStroke {
+  color: var(--rc-open);
+}
+.rc-tok-openTrail {
+  color: color-mix(in oklab, var(--rc-open) 85%, transparent);
+}
+.rc-tok-wheelFill {
+  color: light-dark(oklch(0.24 0.008 80), oklch(0.22 0.006 80));
+}
+.rc-tok-wheelStroke {
+  color: var(--border-strong);
+}
+.rc-tok-shadow {
+  color: light-dark(
+    color-mix(in oklab, var(--text-primary) 16%, transparent),
+    color-mix(in oklab, oklch(0.04 0 0) 55%, transparent)
+  );
+}
+.rc-tok-crash {
+  color: var(--rc-crash);
+}
+.rc-tok-inkPrimary {
+  color: var(--text-primary);
+}
+.rc-tok-inkSecondary {
+  color: var(--text-secondary);
+}
+
+.rc-viewport {
+  aspect-ratio: 16 / 10;
+  min-height: 240px;
+  max-height: 520px;
+}
+
+.rc-fiducial {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: color-mix(in oklab, var(--rc-closed) 55%, var(--border-subtle));
+  pointer-events: none;
+  user-select: none;
+}
+
+.rc-fiducial-tl {
+  top: 0.25rem;
+  left: 0.35rem;
+}
+.rc-fiducial-tr {
+  top: 0.25rem;
+  right: 0.35rem;
+}
+.rc-fiducial-bl {
+  bottom: 0.25rem;
+  left: 0.35rem;
+}
+.rc-fiducial-br {
+  bottom: 0.25rem;
+  right: 0.35rem;
+}
+
+.rc-closed-text {
+  color: var(--rc-closed);
+}
+
+.rc-closed-badge {
+  border-color: color-mix(in oklab, var(--rc-closed) 55%, var(--border-subtle));
+  background-color: color-mix(in oklab, var(--rc-closed) 14%, transparent);
+  color: var(--text-primary);
+}
+
+.rc-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.55rem;
+  border-radius: var(--radius-sm);
+}
+
+.rc-swatch-closed {
+  background-color: var(--rc-closed);
+  border: 1px solid var(--border-strong);
+}
+
+.rc-swatch-open {
+  background-color: color-mix(in oklab, var(--rc-open) 45%, transparent);
+  border: 1px dashed var(--rc-open);
+}
+
+.rc-swatch-x {
+  color: var(--rc-crash);
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.rc-btn {
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.rc-btn:hover {
+  border-color: var(--rc-closed);
+  background-color: color-mix(in oklab, var(--rc-closed) 10%, var(--bg-surface));
+}
+
+.rc-btn[data-active="true"] {
+  border-color: var(--rc-closed);
+  background-color: color-mix(in oklab, var(--rc-closed) 16%, var(--bg-surface));
+}
+
+.rc-slider {
+  accent-color: var(--rc-closed);
+  cursor: pointer;
+}
+
+.rc-result-pill {
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.rc-result-pill[data-status="finished"] {
+  border-color: color-mix(in oklab, var(--rc-closed) 65%, var(--border-subtle));
+  background-color: color-mix(in oklab, var(--rc-closed) 15%, transparent);
+  color: var(--text-primary);
+}
+
+.rc-result-pill[data-status="crashed"] {
+  border-color: color-mix(in oklab, var(--rc-crash) 70%, var(--border-subtle));
+  background-color: color-mix(in oklab, var(--rc-crash) 16%, transparent);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-btn {
+    transition: none;
+  }
+}
+</style>

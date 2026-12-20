@@ -23,6 +23,22 @@ const LABS: readonly LabEntry[] = [
     runtime: "RUST-WASM",
     stack: ["Rust no_std", "WebAssembly", "STM32L476RG", "ADC1 / GPIO", "HD44780 LCD"],
   },
+  {
+    href: "/labs/robot-car-sim",
+    title: "Robot Car Hairpin Simulator (Projected 3D)",
+    summary:
+      "Simplified 240 Hz planar physics and custom Canvas 2D projected-3D model of the 13.14 m NGN 110 U-hairpin track, comparing the competition open-loop timed turn against a proposed Rev 2 100 Hz speed PI + yaw-hold controller across mass, tire grip, MG90S backlash, and 3S battery sag.",
+    domain: "controls",
+    course: "NGN 110",
+    runtime: "TS / CANVAS 3D",
+    stack: [
+      "TypeScript",
+      "Canvas 2D 3D",
+      "Bicycle Model",
+      "100 Hz PI + Yaw Hold",
+      "Deterministic PRNG",
+    ],
+  },
 ];
 ---
 
