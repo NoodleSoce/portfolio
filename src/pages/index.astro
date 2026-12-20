@@ -1,15 +1,33 @@
 ---
-import LiveBench from "@components/bench/LiveBench.astro";
-import NiriStrip from "@components/niri/NiriStrip.astro";
+import { getCollection } from "astro:content";
+import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
+
+const SHELF_ORDER = ["stm32-env-monitor", "debian-home-server", "robot-car"] as const;
+
+const publishedProjects = await getCollection(
+  "projects",
+  (entry) => import.meta.env.DEV || !entry.data.draft,
+);
+
+const projectsById = new Map(publishedProjects.map((entry) => [entry.id, entry]));
+const selectedProjects = SHELF_ORDER.map((id) => projectsById.get(id)).filter(
+  (entry): entry is NonNullable<typeof entry> => entry !== undefined,
+);
+
+const STATUS_LABEL = {
+  completed: "COMPLETED",
+  "in-progress": "IN PROGRESS",
+  archived: "ARCHIVED",
+} as const;
 ---
 
 <BaseLayout>
   <section class="drafting-rule-grid border-b border-border-subtle">
-    <div class="bench-container py-[var(--space-lg)] lg:py-[var(--space-xl)]">
-      <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-10">
-        <div class="min-w-0 max-w-2xl space-y-5">
+    <div class="bench-container py-6 lg:py-8">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+        <div class="min-w-0 max-w-2xl space-y-3">
           <p class="flex items-center gap-2 font-mono text-xs leading-snug text-ink-muted">
             <span
               aria-hidden="true"
@@ -18,48 +36,157 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             <span>AUS · {SITE.location} · Expected May 2028</span>
           </p>
 
-          <h1 class="text-[length:var(--text-3xl)] font-semibold leading-[1.08]">
+          <h1 class="text-3xl font-semibold leading-[1.08] sm:text-4xl lg:text-5xl">
             {SITE.name}
           </h1>
 
-          <p class="text-[length:var(--text-lg)] leading-relaxed text-ink-secondary">
-            Third-year Computer Engineering student writing embedded C firmware on STM32
-            microcontrollers and running self-hosted Debian Linux systems. Seeking an 8-week Summer
-            2027 engineering internship (COE 497).
+          <p class="text-base leading-relaxed text-ink-secondary sm:text-lg">
+            Third-year Computer Engineering student writing bare-metal C firmware on STM32
+            microcontrollers and running self-hosted Debian Linux systems. Looking for an 8-week
+            Summer 2027 engineering internship (COE 497).
           </p>
+        </div>
 
-          <div class="flex flex-wrap items-center gap-3 pt-1">
+        <div class="flex shrink-0 flex-wrap items-center gap-3">
+          <a
+            href="/projects"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
+          >
+            <span>Browse Projects</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a
+            href={SITE.cvHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-elevated"
+          >
+            <span>Public CV (PDF)</span>
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-6 lg:mt-8">
+        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="font-mono text-xs text-ink-muted">
+            STM32L476RG behavioral model in Rust-WASM · Delay(500) vs 16 ms simulated-timer polling
+          </p>
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
             <a
-              href="/projects"
-              class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
+              href="/labs/stm32-env-monitor"
+              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent"
             >
-              <span>Browse Projects</span>
+              <span>Open full lab</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
             <a
-              href={SITE.cvHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-elevated"
+              href="/projects/stm32-env-monitor"
+              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent"
             >
-              <span>Public CV (PDF)</span>
-              <span aria-hidden="true">&#8599;</span>
+              <span>Read datasheet</span>
+              <span aria-hidden="true">&rarr;</span>
             </a>
           </div>
         </div>
 
-        <div class="min-w-0">
-          <LiveBench />
-        </div>
+        <Stm32EnvBench idPrefix="home-stm32" variant="hero" />
       </div>
     </div>
   </section>
 
-  <NiriStrip />
+  <section class="border-b border-border-subtle" aria-labelledby="selected-work-heading">
+    <div class="bench-container py-10 lg:py-14">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div class="space-y-1">
+          <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">Case Studies</p>
+          <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">
+            Selected Work
+          </h2>
+        </div>
 
-  <section>
-    <div class="bench-container py-[var(--space-lg)]">
-      <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">On This Site</h2>
+        <a
+          href="/projects"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+        >
+          <span>All projects</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {selectedProjects.map((entry) => {
+          const isoDate = entry.data.date.toISOString().slice(0, 10);
+          return (
+            <article class="group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong">
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <span class="rounded-sm border border-accent bg-accent-subtle px-2 py-0.5 uppercase tracking-wider text-ink-primary">
+                    {entry.data.domain}
+                  </span>
+                  <span class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 text-ink-secondary">
+                    {STATUS_LABEL[entry.data.status]}
+                  </span>
+                  {entry.data.course && (
+                    <span class="rounded-sm border border-border-subtle bg-canvas px-2 py-0.5 text-ink-secondary">
+                      {entry.data.course}
+                    </span>
+                  )}
+                  {entry.data.draft && (
+                    <span class="rounded-sm border border-dashed border-accent px-2 py-0.5 text-accent">
+                      DRAFT
+                    </span>
+                  )}
+                </div>
+
+                <h3 class="text-lg font-semibold leading-snug">
+                  <a
+                    href={`/projects/${entry.id}`}
+                    class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent"
+                  >
+                    {entry.data.title}
+                  </a>
+                </h3>
+
+                <p class="text-sm leading-relaxed text-ink-secondary">{entry.data.summary}</p>
+              </div>
+
+              <div class="space-y-3 border-t border-border-subtle pt-3">
+                <ul class="flex flex-wrap gap-1.5" aria-label={`${entry.data.title} stack`}>
+                  {entry.data.stack.map((item) => (
+                    <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+
+                <div class="flex items-center justify-between gap-2 font-mono text-xs">
+                  <time datetime={isoDate} class="tabular-nums text-ink-muted">
+                    {isoDate}
+                  </time>
+                  <span
+                    aria-hidden="true"
+                    class="text-ink-secondary transition-colors group-hover:text-accent"
+                  >
+                    Read datasheet &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="on-this-site-heading">
+    <div class="bench-container py-10 lg:py-14">
+      <h2
+        id="on-this-site-heading"
+        class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted"
+      >
+        On This Site
+      </h2>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {HOME_SECTIONS.map((item) => (
@@ -68,9 +195,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             class="group flex min-h-11 flex-col justify-between gap-3 rounded-md border border-border-subtle bg-elevated p-5 no-underline transition-colors hover:border-border-strong hover:bg-surface"
           >
             <div class="flex items-baseline justify-between gap-3">
-              <h3 class="text-[length:var(--text-lg)] font-semibold text-ink-primary">
-                {item.label}
-              </h3>
+              <h3 class="text-lg font-semibold text-ink-primary">{item.label}</h3>
               <span class="font-mono text-xs text-ink-muted transition-colors group-hover:text-accent">
                 {item.href} <span aria-hidden="true">&rarr;</span>
               </span>

@@ -88,7 +88,7 @@ for (const route of ROUTES) {
           .disableRules([
             // TODO(Slice 3C): re-enable once OKLCH contrast tokens are updated
             "color-contrast",
-            // TODO(Slice 3C): re-enable once ThemeToggle/NiriStrip accessible names match visible labels
+            // TODO(Slice 3C): re-enable once ThemeToggle accessible name matches visible label
             "label-content-name-mismatch",
             // TODO(Slice 3C): re-enable once .katex-display scrollable equations receive tabindex="0"
             "scrollable-region-focusable",
@@ -161,4 +161,64 @@ test("hides /notes from primary navigation, renders contact email, and keeps GPA
   await page.goto("/about", { waitUntil: "networkidle" });
   const aboutText = (await page.locator("body").textContent()) ?? "";
   expect(aboutText).not.toContain("3.28");
+});
+
+test("homepage renders focused STM32 hero bench and 3-project shelf without retired widgets", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  await expect(page.locator("[data-niri-strip]")).toHaveCount(0);
+  await expect(page.locator("[data-live-bench]")).toHaveCount(0);
+
+  const bench = page.locator("[data-stm32-bench]");
+  await expect(bench).toHaveCount(1);
+  await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
+  await expect(bench.locator("[data-sel-pick]")).toHaveCount(0);
+  await expect(bench.locator("[data-preset]")).toHaveCount(4);
+
+  const inspector = bench.locator("[data-inspector-details]");
+  await expect(inspector).toHaveJSProperty("open", false);
+  await inspector.locator("summary").click();
+  await expect(inspector).toHaveJSProperty("open", true);
+
+  await bench.locator('[data-preset="rh-30-edge"]').click();
+  await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
+
+  for (const href of [
+    "/projects/stm32-env-monitor",
+    "/projects/debian-home-server",
+    "/projects/robot-car",
+  ] as const) {
+    await expect(
+      page.locator(`section[aria-labelledby="selected-work-heading"] a[href="${href}"]`),
+    ).toHaveCount(1);
+  }
+});
+
+test("labs STM32 bench keeps full presets, quick-pick selector, and expanded inspector", async ({
+  page,
+}) => {
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/labs/stm32-env-monitor", { waitUntil: "networkidle" });
+
+    const bench = page.locator("[data-stm32-bench]");
+    await expect(bench).toHaveCount(1);
+    await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
+    await expect(bench.locator("[data-preset]")).toHaveCount(6);
+    await expect(bench.locator("[data-sel-pick]")).toHaveCount(4);
+    await expect(bench.locator("[data-inspector-details]")).toHaveJSProperty("open", true);
+
+    await bench.locator('[data-preset="rh-30-edge"]').click();
+    await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(
+      overflow,
+      `Horizontal overflow on /labs/stm32-env-monitor at ${viewport.width}x${viewport.height}`,
+    ).toBe(false);
+  }
 });

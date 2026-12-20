@@ -1,9 +1,11 @@
 ---
 interface Props {
   idPrefix?: string;
+  variant?: "full" | "hero";
 }
 
-const { idPrefix = "stm32" } = Astro.props;
+const { idPrefix = "stm32", variant = "full" } = Astro.props;
+const isHero = variant === "hero";
 const tempSliderId = `${idPrefix}-temp-slider`;
 const humidSliderId = `${idPrefix}-humid-slider`;
 const lightSliderId = `${idPrefix}-light-slider`;
@@ -33,6 +35,12 @@ const PRESET_DEFS = [
   { id: "hot-humid-f", label: "Hot & Humid (°F)" },
 ] as const;
 
+const HERO_PRESET_IDS = new Set(["startup-sweep", "rh-30-edge", "dark-hot-light", "hot-humid-f"]);
+
+const visiblePresets = isHero
+  ? PRESET_DEFS.filter((preset) => HERO_PRESET_IDS.has(preset.id))
+  : PRESET_DEFS;
+
 const ODR_BITS = [4, 5, 6, 7, 9] as const;
 const IDR_BITS = [11, 12, 13] as const;
 const FLAG_KEYS = [
@@ -50,8 +58,12 @@ const FLAG_KEYS = [
 ---
 
 <section
-  class="stm32-bench not-prose relative rounded-[var(--radius-md)] border border-[var(--sim-border)] bg-[var(--sim-surface)] p-3 text-[var(--sim-ink)] sm:p-5"
+  class:list={[
+    "stm32-bench not-prose relative rounded-md border border-[var(--sim-border)] bg-[var(--sim-surface)] text-[var(--sim-ink)]",
+    isHero ? "p-3 sm:p-4" : "p-3 sm:p-5",
+  ]}
   data-stm32-bench
+  data-variant={variant}
   aria-label="STM32 Indoor Environmental Monitoring Unit Hardware Simulator"
 >
   <!-- Corner Fiducials -->
@@ -102,7 +114,7 @@ const FLAG_KEYS = [
   </div>
 
   <!-- Top Instrument Face: LM016L 16x2 LCD + Output Bank -->
-  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+  <div class:list={["grid gap-4 lg:grid-cols-12", isHero ? "mt-3" : "mt-4"]}>
     <!-- LM016L 16x2 HD44780 Character Matrix -->
     <div
       class="flex min-w-0 flex-col justify-between gap-3 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] p-3 sm:p-4 lg:col-span-7"
@@ -213,7 +225,10 @@ const FLAG_KEYS = [
 
   <!-- Timing Bar + Proteus Verification Presets -->
   <div
-    class="mt-4 space-y-3 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] p-3 sm:p-4"
+    class:list={[
+      "rounded-sm border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] p-3 sm:p-4",
+      isHero ? "mt-3 space-y-2.5" : "mt-4 space-y-3",
+    ]}
   >
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div class="min-w-0 flex-1 space-y-1.5">
@@ -254,16 +269,16 @@ const FLAG_KEYS = [
     </div>
 
     <div class="border-t border-[var(--sim-border-subtle)] pt-3">
-      <p class="mb-2 font-mono text-[length:var(--text-xs)] text-[var(--sim-ink-secondary)]">
-        PROTEUS VERIFICATION PRESETS
+      <p class="mb-2 font-mono text-xs text-[var(--sim-ink-secondary)]">
+        {isHero ? "VERIFICATION PRESETS" : "PROTEUS VERIFICATION PRESETS"}
       </p>
       <div class="flex flex-wrap gap-2">
-        {PRESET_DEFS.map((preset) => (
+        {visiblePresets.map((preset) => (
           <button
             type="button"
             data-preset={preset.id}
             data-active="false"
-            class="bench-btn inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-3 font-mono text-[length:var(--text-xs)]"
+            class="bench-btn inline-flex min-h-11 items-center rounded-sm border border-[var(--sim-border-subtle)] px-3 font-mono text-xs"
           >
             {preset.label}
           </button>
@@ -273,7 +288,7 @@ const FLAG_KEYS = [
   </div>
 
   <!-- Hardware Controls: Active-Low Push Buttons + Analog Sensors -->
-  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+  <div class:list={["grid gap-4 lg:grid-cols-12", isHero ? "mt-3" : "mt-4"]}>
     <!-- Active-Low Push Buttons & Selector Quick-Pick -->
     <div
       class="flex min-w-0 flex-col justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] p-3 sm:p-4 lg:col-span-5"
@@ -331,25 +346,31 @@ const FLAG_KEYS = [
         </button>
       </div>
 
-      <fieldset class="m-0 space-y-2 border-0 border-t border-[var(--sim-border-subtle)] p-0 pt-3">
-        <legend class="font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]">
-          SELECTOR QUICK-PICK (SYNCED WITH PC12 / PC13)
-        </legend>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {SELECTOR_PICKS.map((item) => (
-            <button
-              type="button"
-              data-sel-pick={item.val}
-              data-active={item.val === 0 ? "true" : "false"}
-              aria-pressed={item.val === 0 ? "true" : "false"}
-              class="bench-btn inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-2 font-mono text-[length:var(--text-xs)]"
-            >
-              <span class="sel-code text-[var(--sim-ink-secondary)]">{item.code}</span>
-              <span class="font-medium">{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {isHero ? (
+        <p class="border-t border-[var(--sim-border-subtle)] pt-3 font-mono text-xs leading-relaxed text-[var(--sim-ink-secondary)]">
+          Mode key (PC12:PC13): 00 °C · 01 %RH · 10 Light · 11 °F
+        </p>
+      ) : (
+        <fieldset class="m-0 space-y-2 border-0 border-t border-[var(--sim-border-subtle)] p-0 pt-3">
+          <legend class="font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]">
+            SELECTOR QUICK-PICK (SYNCED WITH PC12 / PC13)
+          </legend>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {SELECTOR_PICKS.map((item) => (
+              <button
+                type="button"
+                data-sel-pick={item.val}
+                data-active={item.val === 0 ? "true" : "false"}
+                aria-pressed={item.val === 0 ? "true" : "false"}
+                class="bench-btn inline-flex min-h-11 items-center justify-center gap-1 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-2 font-mono text-[length:var(--text-xs)]"
+              >
+                <span class="sel-code text-[var(--sim-ink-secondary)]">{item.code}</span>
+                <span class="font-medium">{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
     </div>
 
     <!-- Analog Sensor Sliders -->
@@ -470,115 +491,127 @@ const FLAG_KEYS = [
   </div>
 
   <!-- Live Register & Bus Inspector -->
-  <div
-    class="mt-4 space-y-3 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] p-3 font-mono sm:p-4"
+  <details
+    data-inspector-details
+    open={!isHero}
+    class:list={[
+      "inspector-details rounded-sm border border-[var(--sim-border-subtle)] bg-[var(--sim-panel-bg)] font-mono",
+      isHero ? "mt-3" : "mt-4",
+    ]}
   >
-    <div class="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-xs)]">
-      <span class="font-medium tracking-wider text-[var(--sim-ink)]">
-        LIVE REGISTER &amp; BUS INSPECTOR
+    <summary
+      class="inspector-summary flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:px-4"
+    >
+      <span class="flex items-center gap-2 font-medium tracking-wider text-[var(--sim-ink)]">
+        <span class="inspector-chevron" aria-hidden="true">&#9656;</span>
+        <span>REGISTER INSPECTOR &amp; FIRMWARE FLAGS</span>
       </span>
-      <span class="text-[var(--sim-ink-muted)]"> MODELED REGISTER &amp; STATE SNAPSHOT </span>
-    </div>
+      <span class="text-[var(--sim-ink-muted)]">MODELED REGISTER &amp; STATE SNAPSHOT</span>
+    </summary>
 
-    <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-      <!-- Clock & Mode Config -->
-      <div
-        class="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">RCC->AHB2ENR</span>
-          <span data-reg="rcc" class="text-[var(--sim-status)]">0x00000005</span>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">GPIOA->MODER</span>
-          <span data-reg="gpioa-moder" class="text-[var(--sim-ink)]">0x00000000</span>
-        </div>
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">GPIOC MOD/PUPD</span>
-          <span data-reg="gpioc-moder" class="text-[var(--sim-ink)]">0x0000003F / 0x00000000</span>
-        </div>
-      </div>
-
-      <!-- GPIOA->ODR -->
-      <div
-        class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">GPIOA->ODR</span>
-          <span data-reg="gpioa-odr" class="text-[var(--sim-status)]">0x00000000</span>
-        </div>
-        <div class="flex flex-wrap gap-1">
-          {ODR_BITS.map((bit) => (
-            <span
-              data-odr-bit={bit}
-              data-high="false"
-              class="reg-bit-pill rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+    <div class="space-y-3 border-t border-[var(--sim-border-subtle)] p-3 sm:p-4">
+      <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <!-- Clock & Mode Config -->
+        <div
+          class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">RCC->AHB2ENR</span>
+            <span data-reg="rcc" class="text-[var(--sim-status)]">0x00000005</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">GPIOA->MODER</span>
+            <span data-reg="gpioa-moder" class="text-[var(--sim-ink)]">0x00000000</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">GPIOC MOD/PUPD</span>
+            <span data-reg="gpioc-moder" class="text-[var(--sim-ink)]"
+              >0x0000003F / 0x00000000</span
             >
-              {`PA${bit}:0`}
-            </span>
-          ))}
+          </div>
+        </div>
+
+        <!-- GPIOA->ODR -->
+        <div
+          class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">GPIOA->ODR</span>
+            <span data-reg="gpioa-odr" class="text-[var(--sim-status)]">0x00000000</span>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            {ODR_BITS.map((bit) => (
+              <span
+                data-odr-bit={bit}
+                data-high="false"
+                class="reg-bit-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+              >
+                {`PA${bit}:0`}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <!-- GPIOC->IDR -->
+        <div
+          class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">GPIOC->IDR</span>
+            <span data-reg="gpioc-idr" class="text-[var(--sim-status)]">0x00003800</span>
+          </div>
+          <div class="flex flex-wrap gap-1">
+            {IDR_BITS.map((bit) => (
+              <span
+                data-idr-bit={bit}
+                data-pressed="false"
+                class="reg-idr-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+              >
+                {`PC${bit}:1`}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
-      <!-- GPIOC->IDR -->
-      <div
-        class="space-y-2 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">GPIOC->IDR</span>
-          <span data-reg="gpioc-idr" class="text-[var(--sim-status)]">0x00003800</span>
+      <!-- ADC1 Channels + Firmware Flags -->
+      <div class="grid gap-3 lg:grid-cols-12">
+        <div
+          class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-7"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">ADC1 CH1 (PC0 Temp)</span>
+            <span data-adc="ch1" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V · 0.00°C</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">ADC1 CH2 (PC1 Light)</span>
+            <span data-adc="ch2" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[var(--sim-ink-secondary)]">ADC1 CH3 (PC2 Humid)</span>
+            <span data-adc="ch3" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V · 0.00%</span>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-1">
-          {IDR_BITS.map((bit) => (
-            <span
-              data-idr-bit={bit}
-              data-pressed="false"
-              class="reg-idr-pill rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
-            >
-              {`PC${bit}:1`}
-            </span>
-          ))}
+
+        <div
+          class="flex flex-col justify-between gap-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-5"
+        >
+          <span class="text-[var(--sim-ink-secondary)]">FIRMWARE STATE FLAGS</span>
+          <div class="flex flex-wrap gap-1.5">
+            {FLAG_KEYS.map((key) => (
+              <span
+                data-flag={key}
+                data-active="false"
+                class="flag-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+              >
+                {`${key}=0`}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
     </div>
-
-    <!-- ADC1 Channels + Firmware Flags -->
-    <div class="grid gap-3 lg:grid-cols-12">
-      <div
-        class="space-y-1.5 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-7"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">ADC1 CH1 (PC0 Temp)</span>
-          <span data-adc="ch1" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V · 0.00°C</span>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">ADC1 CH2 (PC1 Light)</span>
-          <span data-adc="ch2" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V</span>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-[var(--sim-ink-secondary)]">ADC1 CH3 (PC2 Humid)</span>
-          <span data-adc="ch3" class="text-[var(--sim-ink)]">0x000 (0000) · 0.000V · 0.00%</span>
-        </div>
-      </div>
-
-      <div
-        class="flex flex-col justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-5"
-      >
-        <span class="text-[var(--sim-ink-secondary)]"> FIRMWARE STATE FLAGS </span>
-        <div class="flex flex-wrap gap-1.5">
-          {FLAG_KEYS.map((key) => (
-            <span
-              data-flag={key}
-              data-active="false"
-              class="flag-pill rounded-[var(--radius-sm)] border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
-            >
-              {`${key}=0`}
-            </span>
-          ))}
-        </div>
-      </div>
-    </div>
-  </div>
+  </details>
 </section>
 
 <script>
@@ -945,6 +978,34 @@ mountStm32Benches();
   );
 }
 
+/* Collapsible Register Inspector */
+.inspector-summary::-webkit-details-marker {
+  display: none;
+}
+
+.inspector-summary {
+  transition: background-color 120ms ease;
+}
+
+.inspector-summary:hover {
+  background-color: color-mix(in oklab, var(--sim-status) 7%, var(--sim-panel-bg));
+}
+
+.inspector-summary:focus-visible {
+  outline: 2px solid var(--sim-status);
+  outline-offset: -2px;
+}
+
+.inspector-chevron {
+  display: inline-block;
+  color: var(--sim-status);
+  transition: transform 120ms ease;
+}
+
+.inspector-details[open] .inspector-chevron {
+  transform: rotate(90deg);
+}
+
 /* Register Pills */
 .reg-bit-pill,
 .reg-idr-pill,
@@ -988,6 +1049,8 @@ mountStm32Benches();
   .lcd-bezel,
   .bench-btn,
   .hw-push-btn,
+  .inspector-summary,
+  .inspector-chevron,
   .bench-slider::-webkit-slider-thumb,
   .bench-slider::-moz-range-thumb {
     transition: none;

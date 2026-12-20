@@ -6,13 +6,10 @@
 - `src/data/site.ts`: Identity, AUS `COE 497` status, nav links, and contact channels.
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
-- `src/components/bench/`: `LiveBench.astro` (dual-mode Canvas 2D hardware signal probe hero).
-- `src/components/niri/`: `NiriStrip.astro` (Niri Wayland-inspired horizontal window-column strip).
-- `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32L476RG bench UI and WASM bridge).
+- `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32L476RG bench UI and WASM bridge; compact hero variant on `/` and full variant on `/labs` and `/projects`).
 - `src/assets/wasm/`: Committed `stm32_env_sim.wasm` binary loaded by the bench.
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
-- `src/scripts/live-bench.ts`: Canvas 2D signal probe controller, theme observer, and telemetry sync.
-- `src/scripts/niri-strip.ts`: Niri strip scroll-snap, keyboard navigation, Overview grid, and `bench:set-mode` dispatcher.
+- `src/scripts/stm32-sim.ts`: STM32L476RG WASM simulator controller, polling loop, and buzzer audio toggle.
 - `src/pages/`: `index.astro`, `projects/`, `labs/`, `notes.astro`, `about.astro`, and `404.astro`.
 - `src/pages/labs/`: `index.astro` and `stm32-env-monitor.astro` interactive lab pages.
 - `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32L476RG hand-ported behavioral model crate.
@@ -33,6 +30,7 @@
 - Knip (`pnpm knip`) must exit 0 with zero false positives.
 - Cloudflare Workers Static Assets (`wrangler.jsonc`) with `assets.directory: "./dist"` and `not_found_handling: "404-page"`.
 - MCU ground truth is `STM32L476RG` everywhere. The simulator is a hand-ported `no_std` Rust-WASM behavioral model; do not claim register-level or bit-level accuracy.
+- Contact & privacy policy: `omarmaherh@tutamail.com` is intentionally kept on the website (`Footer`, `/about`), still omitted from the Typst CV PDF (`cv/omar-hamdan-cv.typ`) for now, and phone number stays omitted everywhere.
 - Shell environment: CachyOS Linux with `fish` shell. Never emit raw bash heredocs.
 
 ## `just` Commands
