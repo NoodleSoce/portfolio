@@ -4,82 +4,253 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
 const DETAILS = [
   { label: "Name", value: SITE.name },
-  { label: "Institution", value: SITE.institution },
-  { label: "Program", value: SITE.program },
   { label: "Location", value: SITE.location },
-  { label: "Target", value: SITE.targetRole },
+  { label: "University", value: SITE.institution },
+  { label: "Degree", value: "B.S. in Computer Engineering, Expected May 2028" },
+  { label: "Internship", value: "8-week Summer 2027 (COE 497)" },
+] as const;
+
+const COMPLETED_COURSEWORK = [
+  { code: "COE 221", title: "Digital Systems" },
+  { code: "COE 241", title: "Microcontrollers" },
+  { code: "COE 371", title: "Computer Networks I" },
+  { code: "ELE 211 / ELE 241 / ELE 340", title: "Circuits & Electronics" },
+  { code: "CMP 305", title: "Data Structures & Algorithms" },
+  { code: "MTH 221", title: "Linear Algebra" },
+  { code: "NGN 211", title: "Probability & Statistics" },
+] as const;
+
+const UPCOMING_COURSEWORK = [
+  { code: "COE 341", title: "Computer Architecture" },
+  { code: "CMP 310", title: "Operating Systems" },
+  { code: "ELE 320", title: "Signals & Systems" },
+] as const;
+
+const SKILL_GROUPS = [
+  {
+    category: "Languages",
+    items: ["C", "C++", "Python", "TypeScript", "ARM Assembly", "Bash", "MATLAB"],
+  },
+  {
+    category: "Web",
+    items: ["React", "Astro"],
+  },
+  {
+    category: "Data & Databases",
+    items: ["PostgreSQL", "SQLite", "NumPy", "Pandas"],
+  },
+  {
+    category: "Hardware & Tools",
+    items: ["STM32", "KiCad", "Linux", "Git", "Docker", "Podman"],
+  },
+] as const;
+
+const HONORS = [
+  {
+    title: "Academic Distinction Scholarship",
+    detail: "American University of Sharjah",
+  },
+  {
+    title: "Two-Time National 1st Place",
+    detail: "UAE iCodeJr Code Battle (Grades 11 & 12)",
+  },
+  {
+    title: "2nd Overall (out of 700+ students)",
+    detail: "22nd AUS NGN110 EcoVelocity Arduino Car Challenge (Fall 2024)",
+  },
 ] as const;
 ---
 
-<BaseLayout title={`About — ${SITE.name}`} description="Background, coursework, and contact.">
-  <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
+<BaseLayout
+  title={`About — ${SITE.name}`}
+  description="Third-year Computer Engineering student at AUS seeking an 8-week Summer 2027 internship (COE 497). Coursework, technical stack, honors, and public CV."
+>
+  <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-[var(--space-lg)]">
-      <div class="max-w-2xl space-y-3">
-        <p class="font-mono text-[length:var(--text-xs)] text-[var(--accent-primary)]">/about</p>
+      <div class="max-w-3xl space-y-4">
+        <p class="font-mono text-xs text-accent">/about</p>
         <h1 class="text-[length:var(--text-2xl)] font-semibold leading-[1.12]">About</h1>
-        <p class="text-[length:var(--text-base)] text-[var(--text-secondary)]">
-          Background, coursework, and contact.
+        <p class="text-base leading-relaxed text-ink-secondary">
+          Third-year Computer Engineering student at the American University of Sharjah (AUS),
+          expected graduation May 2028. I work across bare-metal embedded C firmware, self-hosted
+          Linux infrastructure, and web and database software.
         </p>
+        <p class="text-base leading-relaxed text-ink-secondary">
+          I am seeking an{" "}
+          <strong class="font-semibold text-ink-primary">
+            8-week Summer 2027 engineering internship (COE 497)
+          </strong>{" "}
+          where I can contribute to firmware, systems, or tooling work.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            href={SITE.cvHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
+          >
+            <span>View CV (PDF)</span>
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+          <a
+            href="/projects"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+          >
+            <span>Projects</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a
+            href="/labs"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+          >
+            <span>Labs</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <a
+            href={SITE.githubHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+          >
+            <span>GitHub</span>
+            <span aria-hidden="true">&#8599;</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-border-subtle">
+    <div class="bench-container py-[var(--space-lg)]">
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-md border border-border-subtle bg-elevated p-6">
+          <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-ink-muted">Details</h2>
+          <dl class="divide-y divide-border-subtle">
+            {DETAILS.map((item) => (
+              <div class="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
+                <dt class="font-mono text-xs text-ink-muted">{item.label}</dt>
+                <dd class="text-sm text-ink-primary">{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <div class="rounded-md border border-border-subtle bg-elevated p-6">
+          <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-ink-muted">
+            Public Links
+          </h2>
+          <ul class="space-y-3">
+            {CONTACT_CHANNELS.map((channel) => {
+              const openNewTab =
+                channel.href?.startsWith("https://") || channel.href?.endsWith(".pdf") || false;
+              return (
+                <li>
+                  {channel.href ? (
+                    <a
+                      href={channel.href}
+                      target={openNewTab ? "_blank" : undefined}
+                      rel={openNewTab ? "noopener noreferrer" : undefined}
+                      class="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-sm border border-border-subtle bg-surface px-4 py-2 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-canvas"
+                    >
+                      <span class="text-ink-muted">{channel.label}</span>
+                      <span class="break-all">{channel.value}</span>
+                    </a>
+                  ) : (
+                    <span class="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-sm border border-border-subtle bg-surface px-4 py-2 font-mono text-xs text-ink-secondary">
+                      <span class="text-ink-muted">{channel.label}</span>
+                      <span class="break-all">{channel.value}</span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-border-subtle">
+    <div class="bench-container py-[var(--space-lg)]">
+      <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">Coursework</h2>
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="rounded-md border border-border-subtle bg-elevated p-6">
+          <h3 class="mb-4 text-[length:var(--text-lg)] font-semibold text-ink-primary">
+            Completed
+          </h3>
+          <ul class="divide-y divide-border-subtle">
+            {COMPLETED_COURSEWORK.map((course) => (
+              <li class="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                <span class="font-mono text-xs text-ink-muted">{course.code}</span>
+                <span class="text-sm text-ink-primary sm:text-right">{course.title}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="rounded-md border border-border-subtle bg-elevated p-6">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-[length:var(--text-lg)] font-semibold text-ink-primary">
+              Upcoming (Next Semester)
+            </h3>
+            <span
+              class="rounded-sm border border-accent bg-accent-subtle px-2 py-0.5 font-mono text-xs uppercase tracking-wider text-ink-primary"
+            >
+              Upcoming
+            </span>
+          </div>
+          <ul class="divide-y divide-border-subtle">
+            {UPCOMING_COURSEWORK.map((course) => (
+              <li class="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                <span class="font-mono text-xs text-ink-muted">{course.code}</span>
+                <span class="text-sm text-ink-primary sm:text-right">{course.title}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="border-b border-border-subtle">
+    <div class="bench-container py-[var(--space-lg)]">
+      <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">
+        Technical Skills
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {SKILL_GROUPS.map((group) => (
+          <div class="rounded-md border border-border-subtle bg-elevated p-6">
+            <h3 class="mb-3 text-[length:var(--text-lg)] font-semibold text-ink-primary">
+              {group.category}
+            </h3>
+            <ul class="flex flex-wrap gap-2">
+              {group.items.map((item) => (
+                <li class="rounded-sm border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs text-ink-primary">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   </section>
 
   <section>
     <div class="bench-container py-[var(--space-lg)]">
-      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div
-          class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6"
-        >
-          <h2
-            class="mb-4 font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]"
-          >
-            Details
-          </h2>
-          <dl class="divide-y divide-[var(--border-subtle)]">
-            {DETAILS.map((item) => (
-              <div class="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
-                <dt class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]">
-                  {item.label}
-                </dt>
-                <dd class="text-[length:var(--text-sm)] text-[var(--text-primary)]">
-                  {item.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div
-          class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6"
-        >
-          <h2
-            class="mb-4 font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]"
-          >
-            Contact
-          </h2>
-          <ul class="space-y-3">
-            {CONTACT_CHANNELS.map((channel) => (
-              <li>
-                {channel.href ? (
-                  <a
-                    href={channel.href}
-                    target={channel.href.startsWith("https://") ? "_blank" : undefined}
-                    rel={channel.href.startsWith("https://") ? "noopener noreferrer" : undefined}
-                    class="flex min-h-11 items-center justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 font-mono text-[length:var(--text-xs)] text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
-                  >
-                    <span class="text-[var(--text-muted)]">{channel.label}</span>
-                    <span>{channel.value}</span>
-                  </a>
-                ) : (
-                  <span class="flex min-h-11 items-center justify-between gap-4 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]">
-                    <span class="text-[var(--text-muted)]">{channel.label}</span>
-                    <span>{channel.value}</span>
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+      <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">
+        Honors &amp; Competitions
+      </h2>
+      <div class="rounded-md border border-border-subtle bg-elevated p-6">
+        <ul class="divide-y divide-border-subtle">
+          {HONORS.map((honor) => (
+            <li class="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <span class="text-sm font-semibold text-ink-primary">{honor.title}</span>
+              <span class="text-sm text-ink-secondary sm:text-right">{honor.detail}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   </section>

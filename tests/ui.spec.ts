@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const ROUTES = [
   "/",
+  "/about",
   "/projects/stm32-env-monitor",
   "/projects/robot-car",
   "/projects/debian-home-server",
@@ -111,3 +112,38 @@ for (const route of ROUTES) {
     }
   }
 }
+
+test("serves public CV PDF cleanly", async ({ request }) => {
+  const response = await request.get("/omar-hamdan-cv.pdf");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"] ?? "").toMatch(/application\/pdf/i);
+  const body = await response.body();
+  expect(body.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+});
+
+test("hides /notes from primary navigation and keeps /about privacy-safe", async ({ page }) => {
+  for (const route of ["/", "/about"] as const) {
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto(route, { waitUntil: "networkidle" });
+
+      await expect(page.locator('header nav a[href="/notes"]')).toHaveCount(0);
+      await expect(page.locator('header nav a[href="/about"]')).toHaveCount(1);
+      await expect(page.locator('header nav a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
+      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(
+        overflow,
+        `Horizontal overflow on ${route} at ${viewport.width}x${viewport.height}`,
+      ).toBe(false);
+    }
+  }
+
+  await page.goto("/about", { waitUntil: "networkidle" });
+  const aboutText = (await page.locator("body").textContent()) ?? "";
+  expect(aboutText).not.toContain("3.28");
+  expect(aboutText.toLowerCase()).not.toContain("tutamail");
+});

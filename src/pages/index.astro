@@ -6,16 +6,14 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
 <BaseLayout>
-  <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
+  <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-[var(--space-lg)] lg:py-[var(--space-xl)]">
       <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,44fr)_minmax(0,56fr)] lg:gap-10">
         <div class="min-w-0 max-w-2xl space-y-5">
-          <p
-            class="flex items-center gap-2 font-mono text-[length:var(--text-xs)] text-[var(--text-muted)]"
-          >
+          <p class="flex items-center gap-2 font-mono text-xs leading-snug text-ink-muted">
             <span
               aria-hidden="true"
-              class="inline-block size-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
+              class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
             ></span>
             <span>Computer Engineering at AUS · {SITE.location} · {SITE.statusLine}</span>
           </p>
@@ -24,10 +22,30 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             {SITE.name}
           </h1>
 
-          <p class="text-[length:var(--text-lg)] leading-relaxed text-[var(--text-secondary)]">
-            Computer Engineering student at AUS. I spend most of my time trying out new hardware and
-            software, building things to see how they work, and writing down what I learn.
+          <p class="text-[length:var(--text-lg)] leading-relaxed text-ink-secondary">
+            Third-year Computer Engineering student at the American University of Sharjah, expected
+            May 2028. I build embedded C firmware on STM32 microcontrollers and run self-hosted
+            Debian Linux systems. Seeking an 8-week Summer 2027 engineering internship (COE 497).
           </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="/projects"
+              class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
+            >
+              <span>Browse Projects</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a
+              href={SITE.cvHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-elevated"
+            >
+              <span>Public CV (PDF)</span>
+              <span aria-hidden="true">&#8599;</span>
+            </a>
+          </div>
         </div>
 
         <div class="min-w-0">
@@ -41,29 +59,23 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
   <section>
     <div class="bench-container py-[var(--space-lg)]">
-      <h2
-        class="mb-5 font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]"
-      >
-        Sections
-      </h2>
+      <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">On This Site</h2>
 
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {HOME_SECTIONS.map((item) => (
           <a
             href={item.href}
-            class="group flex min-h-11 flex-col justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 no-underline transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
+            class="group flex min-h-11 flex-col justify-between gap-3 rounded-md border border-border-subtle bg-elevated p-5 no-underline transition-colors hover:border-border-strong hover:bg-surface"
           >
             <div class="flex items-baseline justify-between gap-3">
-              <h3 class="text-[length:var(--text-lg)] font-semibold text-[var(--text-primary)]">
+              <h3 class="text-[length:var(--text-lg)] font-semibold text-ink-primary">
                 {item.label}
               </h3>
-              <span class="font-mono text-[length:var(--text-xs)] text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent-primary)]">
+              <span class="font-mono text-xs text-ink-muted transition-colors group-hover:text-accent">
                 {item.href} <span aria-hidden="true">&rarr;</span>
               </span>
             </div>
-            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-              {item.description}
-            </p>
+            <p class="text-sm leading-relaxed text-ink-secondary">{item.description}</p>
           </a>
         ))}
       </div>
