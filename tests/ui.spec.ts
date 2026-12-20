@@ -1,7 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/projects/stm32-env-monitor", "/labs/stm32-env-monitor"] as const;
+const ROUTES = [
+  "/",
+  "/projects/stm32-env-monitor",
+  "/projects/robot-car",
+  "/labs/stm32-env-monitor",
+] as const;
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },

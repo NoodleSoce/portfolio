@@ -1,0 +1,572 @@
+<figure
+  class="not-prose robot-car-arch rounded-md border border-border-subtle bg-elevated p-3 sm:p-4"
+>
+  <div class="overflow-x-auto pb-1">
+    <svg
+      viewBox="0 0 960 588"
+      class="rca-svg block h-auto w-full"
+      role="img"
+      aria-label="Comparison of the competition open-loop robot car control architecture and the planned Rev 2 closed-loop redesign with mass reduction and isolated 5 V power"
+    >
+      <title>Robot car open-loop vs. Rev 2 closed-loop control architecture</title>
+      <desc>
+        Two-panel comparison diagram. Panel 1 shows the competition build using a J Power 4200 mAh
+        3S LiPo battery for an 850 g total mass powering a brushless ESC (which suffered a BEC fault
+        and was replaced), an A2212/13T 1000KV outrunner, and a 2:1 PLA+ herringbone solid rear
+        axle. An ELEGOO UNO R3 jumpered through the empty Nano perfboard sockets runs an open-loop
+        50 Hz PWM sequence to the ESC on pin 9 and steers a TowerPro MG90S front servo, with no
+        feedback path to counter surface slip, steering play, or voltage sag. Panel 2 shows the
+        planned Rev 2 redesign with a compact 450 to 850 mAh 3S LiPo saving 250 to 300 g, a
+        dedicated 5 V buck converter isolating logic and servo power from the motor rail, stiffened
+        front hubs, and closed-loop feedback from a wheel encoder, IMU/gyroscope, or IR sensor
+        array.
+      </desc>
+
+      <defs>
+        <marker
+          id="rca-arrow-neutral"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="rca-arrow-head-neutral" />
+        </marker>
+        <marker
+          id="rca-arrow-accent"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="rca-arrow-head-accent" />
+        </marker>
+        <marker
+          id="rca-arrow-trigger"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="rca-arrow-head-trigger" />
+        </marker>
+      </defs>
+
+      <!-- PANEL 1: Competition Build (Open-Loop Timing) -->
+      <rect x="16" y="14" width="928" height="252" rx="4" class="rca-panel-open" />
+      <text x="28" y="36" class="rca-panel-title rca-title-trigger">
+        PANEL 1 · COMPETITION BUILD — OPEN-LOOP TIMING
+      </text>
+
+      <rect x="756" y="20" width="176" height="22" rx="11" class="rca-badge-trigger" />
+      <text x="844" y="35" text-anchor="middle" class="rca-badge-text">NO FEEDBACK PATH</text>
+
+      <!-- Row 1A: Power & Drivetrain -->
+      <rect x="28" y="52" width="212" height="62" rx="2" class="rca-node rca-node-trigger" />
+      <text x="38" y="73" class="rca-node-title">J Power 4200 mAh 3S</text>
+      <text x="38" y="90" class="rca-node-meta">11.1 V LiPo · XT60</text>
+      <text x="38" y="106" class="rca-node-meta">~850 g total mass</text>
+
+      <line
+        x1="240"
+        y1="83"
+        x2="274"
+        y2="83"
+        class="rca-wire-neutral"
+        marker-end="url(#rca-arrow-neutral)"
+      />
+
+      <rect x="276" y="52" width="194" height="62" rx="2" class="rca-node" />
+      <text x="286" y="73" class="rca-node-title">Brushless ESC</text>
+      <text x="286" y="90" class="rca-node-meta">Motor power + BEC</text>
+      <text x="286" y="106" class="rca-node-meta-trigger">BEC fault → replaced</text>
+
+      <line
+        x1="470"
+        y1="83"
+        x2="504"
+        y2="83"
+        class="rca-wire-neutral"
+        marker-end="url(#rca-arrow-neutral)"
+      />
+
+      <rect x="506" y="52" width="188" height="62" rx="2" class="rca-node" />
+      <text x="516" y="73" class="rca-node-title">A2212/13T 1000KV</text>
+      <text x="516" y="90" class="rca-node-meta">Brushless outrunner</text>
+      <text x="516" y="106" class="rca-node-meta">~11% race throttle</text>
+
+      <line
+        x1="694"
+        y1="83"
+        x2="728"
+        y2="83"
+        class="rca-wire-neutral"
+        marker-end="url(#rca-arrow-neutral)"
+      />
+
+      <rect x="730" y="52" width="202" height="62" rx="2" class="rca-node" />
+      <text x="740" y="73" class="rca-node-title">2:1 Herringbone RWD</text>
+      <text x="740" y="90" class="rca-node-meta">PLA+ solid rear axle</text>
+      <text x="740" y="106" class="rca-node-meta">Bevel diff rejected</text>
+
+      <!-- Row 1B: Controller & Open-Loop Sequence -->
+      <rect x="28" y="144" width="240" height="62" rx="2" class="rca-node" />
+      <text x="38" y="165" class="rca-node-title">ELEGOO UNO R3</text>
+      <text x="38" y="182" class="rca-node-meta">Jumpered via Nano</text>
+      <text x="38" y="198" class="rca-node-meta">perfboard sockets</text>
+
+      <line
+        x1="268"
+        y1="175"
+        x2="314"
+        y2="175"
+        class="rca-wire-trigger"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+
+      <rect x="316" y="144" width="388" height="62" rx="2" class="rca-node rca-node-seq" />
+      <text x="510" y="164" text-anchor="middle" class="rca-node-title">
+        Open-Loop Sequence (&lt;Servo.h&gt;, pin 9)
+      </text>
+      <text x="510" y="182" text-anchor="middle" class="rca-node-meta">
+        Arm → Straight → 180° Turn → Straight → Cut
+      </text>
+      <text x="510" y="198" text-anchor="middle" class="rca-muted-meta">
+        50 Hz PWM · ~4.5–5.5 s run · BT scrapped
+      </text>
+
+      <!-- Trigger PWM wire: Sequence -> ESC -->
+      <line
+        x1="373"
+        y1="144"
+        x2="373"
+        y2="116"
+        class="rca-wire-trigger"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+      <text x="382" y="133" class="rca-wire-label-trigger">50 Hz PWM · pin 9</text>
+
+      <line
+        x1="704"
+        y1="175"
+        x2="728"
+        y2="175"
+        class="rca-wire-trigger"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+
+      <rect x="730" y="144" width="202" height="62" rx="2" class="rca-node" />
+      <text x="740" y="165" class="rca-node-title">TowerPro MG90S</text>
+      <text x="740" y="182" class="rca-node-meta">Front steering servo</text>
+      <text x="740" y="198" class="rca-node-meta">Replaced 2× SG90</text>
+
+      <!-- Row 1C: Unmeasured External Disturbances -->
+      <text x="28" y="241" class="rca-disturb-label">UNMEASURED DISTURBANCES:</text>
+
+      <rect x="222" y="224" width="124" height="26" rx="13" class="rca-disturb-pill" />
+      <text x="284" y="241" text-anchor="middle" class="rca-disturb-text">Surface Slip</text>
+      <line
+        x1="284"
+        y1="224"
+        x2="284"
+        y2="208"
+        class="rca-wire-disturb"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+
+      <rect x="358" y="224" width="132" height="26" rx="13" class="rca-disturb-pill" />
+      <text x="424" y="241" text-anchor="middle" class="rca-disturb-text">Steering Play</text>
+      <line
+        x1="424"
+        y1="224"
+        x2="424"
+        y2="208"
+        class="rca-wire-disturb"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+
+      <rect x="502" y="224" width="124" height="26" rx="13" class="rca-disturb-pill" />
+      <text x="564" y="241" text-anchor="middle" class="rca-disturb-text">Voltage Sag</text>
+      <line
+        x1="564"
+        y1="224"
+        x2="564"
+        y2="208"
+        class="rca-wire-disturb"
+        marker-end="url(#rca-arrow-trigger)"
+      />
+
+      <text x="642" y="241" class="rca-muted-meta">→ Uncorrected drift (retune per floor)</text>
+
+      <!-- Divider between panels -->
+      <text x="480" y="286" text-anchor="middle" class="rca-divider-label">
+        REV 2 REDESIGN · MASS CUT + ISOLATED 5 V RAIL + CLOSED-LOOP FEEDBACK
+      </text>
+
+      <!-- PANEL 2: Rev 2 Architecture (Closed-Loop + Mass Cut) -->
+      <rect x="16" y="298" width="928" height="278" rx="4" class="rca-panel-closed" />
+      <text x="28" y="320" class="rca-panel-title rca-title-accent">
+        PANEL 2 · REV 2 ARCHITECTURE — CLOSED-LOOP + MASS CUT
+      </text>
+
+      <rect x="756" y="304" width="176" height="22" rx="11" class="rca-badge-accent" />
+      <text x="844" y="319" text-anchor="middle" class="rca-badge-text">ACTIVE CORRECTION</text>
+
+      <!-- Left Power Column -->
+      <rect x="28" y="338" width="208" height="58" rx="2" class="rca-node rca-node-accent" />
+      <text x="38" y="357" class="rca-node-title">Compact 3S LiPo</text>
+      <text x="38" y="373" class="rca-node-meta">450–850 mAh High-C</text>
+      <text x="38" y="388" class="rca-node-meta-accent">-250–300 g mass cut</text>
+
+      <line
+        x1="132"
+        y1="396"
+        x2="132"
+        y2="412"
+        class="rca-wire-neutral"
+        marker-end="url(#rca-arrow-neutral)"
+      />
+
+      <rect x="28" y="414" width="208" height="56" rx="2" class="rca-node rca-node-accent" />
+      <text x="38" y="433" class="rca-node-title">Dedicated 5 V Buck</text>
+      <text x="38" y="449" class="rca-node-meta">Isolated logic + servo</text>
+      <text x="38" y="464" class="rca-node-meta">Offloads ESC BEC</text>
+
+      <!-- 3S Motor Rail (no crossings) -->
+      <line
+        x1="236"
+        y1="352"
+        x2="634"
+        y2="352"
+        class="rca-wire-neutral"
+        marker-end="url(#rca-arrow-neutral)"
+      />
+      <text x="436" y="346" text-anchor="middle" class="rca-wire-label-subtle">
+        3S Motor Rail (isolated)
+      </text>
+
+      <!-- Center Controller -->
+      <rect x="296" y="374" width="280" height="82" rx="2" class="rca-node rca-node-mcu" />
+      <text x="436" y="396" text-anchor="middle" class="rca-node-title">MCU Control Loop</text>
+      <text x="436" y="414" text-anchor="middle" class="rca-node-meta">PID throttle + heading</text>
+      <text x="436" y="431" text-anchor="middle" class="rca-node-meta">
+        Corrects slip, sag &amp; yaw
+      </text>
+      <text x="436" y="448" text-anchor="middle" class="rca-muted-meta">Powered via 5 V buck</text>
+
+      <!-- 5 V logic rail from Buck to MCU -->
+      <line
+        x1="236"
+        y1="440"
+        x2="294"
+        y2="440"
+        class="rca-wire-accent"
+        marker-end="url(#rca-arrow-accent)"
+      />
+      <text x="266" y="433" text-anchor="middle" class="rca-wire-label-accent">5 V</text>
+
+      <!-- Right Actuators & Plant -->
+      <rect x="636" y="338" width="280" height="52" rx="2" class="rca-node" />
+      <text x="646" y="359" class="rca-node-title">ESC → A2212/13T → 2:1 RWD</text>
+      <text x="646" y="377" class="rca-node-meta">Brushless drive · motor rail only</text>
+
+      <rect x="636" y="404" width="280" height="52" rx="2" class="rca-node" />
+      <text x="646" y="425" class="rca-node-title">MG90S + Stiffened Front Hubs</text>
+      <text x="646" y="443" class="rca-node-meta">Tighter bearing seats · metal tie-rod</text>
+
+      <!-- PWM throttle & steering wires from MCU -->
+      <path
+        d="M 576 386 H 606 V 374 H 634"
+        class="rca-wire-accent"
+        marker-end="url(#rca-arrow-accent)"
+      />
+      <text x="591" y="380" text-anchor="middle" class="rca-wire-label-accent">PWM</text>
+
+      <line
+        x1="576"
+        y1="430"
+        x2="634"
+        y2="430"
+        class="rca-wire-accent"
+        marker-end="url(#rca-arrow-accent)"
+      />
+      <text x="605" y="423" text-anchor="middle" class="rca-wire-label-accent">Steer</text>
+
+      <!-- Bottom Sensor Feedback Group -->
+      <rect x="296" y="486" width="620" height="76" rx="4" class="rca-feedback-group" />
+      <text x="306" y="503" class="rca-group-title">
+        CLOSED-LOOP SENSOR FEEDBACK (ONE OR COMBINED)
+      </text>
+
+      <rect x="306" y="511" width="192" height="42" rx="2" class="rca-node rca-node-accent" />
+      <text x="316" y="528" class="rca-node-title-sm">Wheel Encoder</text>
+      <text x="316" y="544" class="rca-node-meta">Distance + velocity PID</text>
+
+      <rect x="510" y="511" width="192" height="42" rx="2" class="rca-node rca-node-accent" />
+      <text x="520" y="528" class="rca-node-title-sm">IMU / Gyroscope</text>
+      <text x="520" y="544" class="rca-node-meta">Heading + 180° yaw</text>
+
+      <rect x="714" y="511" width="192" height="42" rx="2" class="rca-node rca-node-accent" />
+      <text x="724" y="528" class="rca-node-title-sm">IR Sensor Array</text>
+      <text x="724" y="544" class="rca-node-meta">Taped lane tracking</text>
+
+      <!-- Sense return line along right margin -->
+      <path
+        d="M 916 364 H 930 V 524 H 918"
+        class="rca-wire-accent"
+        marker-end="url(#rca-arrow-accent)"
+      />
+      <line x1="916" y1="430" x2="930" y2="430" class="rca-wire-accent" />
+      <circle cx="930" cy="430" r="2.5" class="rca-junction" />
+
+      <!-- Feedback arrow straight up from sensor group to MCU -->
+      <line
+        x1="436"
+        y1="486"
+        x2="436"
+        y2="458"
+        class="rca-wire-accent"
+        marker-end="url(#rca-arrow-accent)"
+      />
+      <text x="446" y="476" class="rca-wire-label-accent">Closed-loop sensor feedback</text>
+    </svg>
+  </div>
+
+  <figcaption
+    class="mt-3 border-t border-border-subtle pt-2.5 font-mono text-[length:var(--text-xs)] text-ink-secondary"
+  >
+    Competition build (top) drives throttle and steering from a fixed 50 Hz PWM schedule with no
+    feedback against slip, steering play, or voltage sag. Rev 2 (bottom) cuts pack mass, isolates
+    the 5 V logic/servo rail from the motor bus, and closes the loop through an encoder, IMU, or IR
+    array.
+  </figcaption>
+</figure>
+
+<style>
+.robot-car-arch .rca-svg {
+  min-width: 800px;
+}
+
+.robot-car-arch .rca-panel-open {
+  fill: var(--bg-surface);
+  stroke: color-mix(in oklab, var(--bench-trigger) 55%, var(--border-subtle));
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-panel-closed {
+  fill: var(--bg-surface);
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.robot-car-arch .rca-panel-title {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.robot-car-arch .rca-title-trigger {
+  fill: var(--bench-trigger);
+}
+
+.robot-car-arch .rca-title-accent {
+  fill: var(--bench-phosphor);
+}
+
+.robot-car-arch .rca-divider-label {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.robot-car-arch .rca-badge-trigger {
+  fill: color-mix(in oklab, var(--bench-trigger) 14%, var(--bg-canvas));
+  stroke: var(--bench-trigger);
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-badge-accent {
+  fill: color-mix(in oklab, var(--bench-phosphor) 14%, var(--bg-canvas));
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-badge-text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.robot-car-arch .rca-node {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.robot-car-arch .rca-node-trigger {
+  stroke: var(--bench-trigger);
+}
+
+.robot-car-arch .rca-node-seq {
+  fill: color-mix(in oklab, var(--bench-trigger) 7%, var(--bg-elevated));
+  stroke: var(--bench-trigger);
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-node-accent {
+  stroke: var(--bench-phosphor);
+}
+
+.robot-car-arch .rca-node-mcu {
+  fill: color-mix(in oklab, var(--bench-phosphor) 9%, var(--bg-canvas));
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.robot-car-arch .rca-feedback-group {
+  fill: var(--bg-canvas);
+  stroke: var(--bench-phosphor);
+  stroke-dasharray: 5 3;
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-group-title {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.robot-car-arch .rca-node-title {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.robot-car-arch .rca-node-title-sm {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.robot-car-arch .rca-node-meta {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.robot-car-arch .rca-node-meta-trigger {
+  fill: var(--bench-trigger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.robot-car-arch .rca-node-meta-accent {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.robot-car-arch .rca-muted-meta {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.robot-car-arch .rca-disturb-label {
+  fill: var(--bench-trigger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.robot-car-arch .rca-disturb-pill {
+  fill: color-mix(in oklab, var(--bench-trigger) 10%, var(--bg-canvas));
+  stroke: var(--bench-trigger);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-disturb-text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.robot-car-arch .rca-wire-neutral {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.robot-car-arch .rca-wire-accent {
+  fill: none;
+  stroke: var(--bench-phosphor);
+  stroke-width: 1.5;
+}
+
+.robot-car-arch .rca-wire-trigger {
+  fill: none;
+  stroke: var(--bench-trigger);
+  stroke-width: 1.5;
+}
+
+.robot-car-arch .rca-wire-disturb {
+  fill: none;
+  stroke: var(--bench-trigger);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.25;
+}
+
+.robot-car-arch .rca-wire-label-subtle {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.robot-car-arch .rca-wire-label-accent {
+  fill: var(--bench-phosphor);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.robot-car-arch .rca-wire-label-trigger {
+  fill: var(--bench-trigger);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.robot-car-arch .rca-junction {
+  fill: var(--bench-phosphor);
+}
+
+.robot-car-arch .rca-arrow-head-neutral {
+  fill: var(--border-strong);
+}
+
+.robot-car-arch .rca-arrow-head-accent {
+  fill: var(--bench-phosphor);
+}
+
+.robot-car-arch .rca-arrow-head-trigger {
+  fill: var(--bench-trigger);
+}
+</style>
