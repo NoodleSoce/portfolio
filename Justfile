@@ -77,3 +77,7 @@ diff *args:
 # Write XML context bundle to portfolio-context.txt and print size/token stats
 bundle *args:
     node scripts/bundle.mjs {{args}}
+
+# Write compact untracked web-chat context snapshot to portfolio-sync.txt
+sync:
+    node scripts/sync.mjs

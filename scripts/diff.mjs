@@ -47,8 +47,10 @@ const isGeneratedOutput = (relPath, excludedRelPath) => {
   return (
     name === "portfolio-diff.txt" ||
     name === "portfolio-context.txt" ||
+    name === "portfolio-sync.txt" ||
     /^portfolio-diff.*\.txt$/i.test(name) ||
-    /^portfolio-context.*\.txt$/i.test(name)
+    /^portfolio-context.*\.txt$/i.test(name) ||
+    /^portfolio-sync.*\.txt$/i.test(name)
   );
 };
 

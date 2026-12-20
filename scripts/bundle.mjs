@@ -12,6 +12,7 @@ const SKIP_FILES = new Set([
   "bun.lockb",
   "portfolio-context.txt",
   "portfolio-diff.txt",
+  "portfolio-sync.txt",
 ]);
 
 const SECRET_FILES = new Set([
@@ -75,7 +76,8 @@ const isSkippedFile = (name) =>
   isSecretOrEnvFile(name) ||
   name.endsWith(".lock") ||
   /^portfolio-context.*\.txt$/i.test(name) ||
-  /^portfolio-diff.*\.txt$/i.test(name);
+  /^portfolio-diff.*\.txt$/i.test(name) ||
+  /^portfolio-sync.*\.txt$/i.test(name);
 
 const escapeAttr = (value) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const fmtInt = (value) => value.toLocaleString("en-US");

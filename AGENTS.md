@@ -7,14 +7,17 @@
 - `src/layouts/BaseLayout.astro`: HTML5 shell, metadata, skip link, inline theme script + CSP hash registration.
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/stm32-sim/`: `Stm32EnvBench.astro` (interactive STM32L476RG bench UI and WASM bridge; compact hero variant on `/` and full variant on `/labs` and `/projects`).
+- `src/components/robot-car-sim/RobotCarBench.astro`: Projected-3D robot car open-loop vs. closed-loop hairpin simulator bench UI.
 - `src/assets/wasm/`: Committed `stm32_env_sim.wasm` binary loaded by the bench.
 - `src/scripts/theme.ts`: `localStorage` + `prefers-color-scheme` theme state and `THEME_INIT_SCRIPT`.
 - `src/scripts/stm32-sim.ts`: STM32L476RG WASM simulator controller, polling loop, and buzzer audio toggle.
+- `src/scripts/robot-car-sim/`: `physics.ts`, `renderer.ts`, and `controller.ts` for the robot car hairpin simulator.
 - `src/pages/`: `index.astro`, `projects/`, `labs/`, `notes.astro`, `about.astro`, and `404.astro`.
-- `src/pages/labs/`: `index.astro` and `stm32-env-monitor.astro` interactive lab pages.
+- `src/pages/labs/`: `index.astro`, `stm32-env-monitor.astro`, and `robot-car-sim.astro` interactive lab pages.
 - `crates/stm32-env-sim/`: Zero-dep `no_std` Rust-WASM STM32L476RG hand-ported behavioral model crate.
 - `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
 - `scripts/diff.mjs`: Node 24+ file-backed git diff reporter (`just diff`).
+- `scripts/sync.mjs`: Node 24+ compact web-chat context snapshot (`just sync`).
 - `tests/ui.spec.ts`: Playwright + axe UI suite covering routes, viewports, themes, console/page errors, and CSP violations.
 - `.agents/rules/`: Repo rules for Antigravity; `.agents/skills/`: shared skills for Antigravity and OpenCode.
 
@@ -46,6 +49,7 @@
 - `just upgrade` — Check `pnpm outdated`.
 - `just diff [range]` — Write git diff artifact to `portfolio-diff.txt` via `scripts/diff.mjs` and print size/token stats (supports `--out`, `--stdout`, `--include-lockfile`).
 - `just bundle [path...]` — Write XML context bundle to `portfolio-context.txt` via `scripts/bundle.mjs` and print size/token stats (supports `--out`, `--stdout`).
+- `just sync` — Write compact untracked `portfolio-sync.txt` web-chat context snapshot via `scripts/sync.mjs`.
 - Human-only (never run by agents): `just push`, `just deploy`, `just ship`.
 
 ## Local Git Rules
@@ -76,3 +80,9 @@ Antigravity and OpenCode both load repo-local skills from `.agents/skills/<name>
 ### Built-in Browser Pre-Flight
 
 - Before opening `http://localhost:4321` in the browser tool, check `curl -sf http://localhost:4321/_astro/status`; if not running, start `pnpm astro dev --background` and wait until `/_astro/status` returns `200`, then stop the background server (`pnpm astro dev stop`) after verification.
+
+## Active Roadmap Pointer
+
+- Phase 1 & Phase 2 complete (content, Typst CV, focused STM32 homepage, and projected-3D robot car hairpin simulator shipped).
+- Next is Phase 3: 3A Rust-WASM Hardening, 3B A11y/Motion/Mobile, and 3C OKLCH/IBM Plex/SEO/Print/Edge.
+- `AGENTS.md` is the repo-side mirror synced from web-chat `save state`.

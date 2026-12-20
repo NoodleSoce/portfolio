@@ -11,6 +11,7 @@ assets-raw/
 .pnpm-store/
 portfolio-context*.txt
 portfolio-diff*.txt
+portfolio-sync*.txt
 crates/**/target/
 test-results/
 playwright-report/
