@@ -18,7 +18,7 @@
 - `scripts/bundle.mjs`: Node 24+ XML context bundler (`just bundle`).
 - `scripts/diff.mjs`: Node 24+ file-backed git diff reporter (`just diff`).
 - `scripts/sync.mjs`: Node 24+ compact web-chat context snapshot (`just sync`).
-- `tests/ui.spec.ts`: Playwright + axe UI suite covering routes, viewports, themes, console/page errors, and CSP violations.
+- `tests/ui.spec.ts`: Playwright + axe UI suite covering all 11 routes (zero disabled axe rules), viewports, themes, console/page errors, and CSP violations.
 - `.agents/rules/`: Repo rules for Antigravity; `.agents/skills/`: shared skills for Antigravity and OpenCode.
 
 ## Stack Invariants
@@ -26,7 +26,7 @@
 - Astro 7.x static MPA (`output: "static"`), Vite 8/Rolldown, Tailwind CSS v4 via `@tailwindcss/vite` (never `@astrojs/tailwind` or `tailwind.config.*`).
 - Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
 - Tailwind CSS v4 `@theme inline` utilities (in `src/styles/global.css`) where possible; avoid piling up arbitrary `[var(--...)]` values. Drafting Bench OKLCH tokens with `light-dark()`; zero hardcoded hex/rgb/hsl, zero `!important`. Use `color-mix(in oklab, ...)` for warm/cool tints.
-- Typography roadmap: migrating from Geist to IBM Plex Sans + IBM Plex Mono via Astro 7 native `fonts` API (`fontProviders.npm({ remote: false })`).
+- Typography: IBM Plex Sans + IBM Plex Mono via Astro 7 native `fonts` API (`fontProviders.npm({ remote: false })`, Geist retired).
 - Native `security.csp`: any `<script is:inline>` hash must be registered via `Astro.csp?.insertScriptHash`; `security.csp.scriptDirective` includes `'wasm-unsafe-eval'` for WebAssembly instantiation.
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`), `@*` path aliases.
 - Biome v2 only for lint/format (`html.experimentalFullSupportEnabled: true`); never install ESLint or Prettier.
@@ -54,7 +54,7 @@
 
 ## Local Git Rules
 
-- Agents may create local Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, etc.) on the current working branch only after `just verify` passes cleanly.
+- Agents may create local Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, etc.) on a feature branch (never directly on `main`) only after `just verify` passes cleanly.
 - Human-only remote Git & deploy: strictly forbidden for agents are `git push`, `git push --force`, `git reset --hard`, interactive rebase (`git rebase -i`), `just push`, `just deploy`, and `just ship`.
 
 ## Shared Skills
@@ -83,6 +83,6 @@ Antigravity and OpenCode both load repo-local skills from `.agents/skills/<name>
 
 ## Active Roadmap Pointer
 
-- Phase 1 & Phase 2 complete (content, Typst CV, focused STM32 homepage, and projected-3D robot car hairpin simulator shipped).
-- Next is Phase 3: 3A Rust-WASM Hardening, 3B A11y/Motion/Mobile, and 3C OKLCH/IBM Plex/SEO/Print/Edge.
+- Phase 1, Phase 2, and Phase 3 (`3A`, `3B`, `3C`) complete (content, Typst CV, focused STM32 homepage, projected-3D robot car hairpin simulator, Rust-WASM hardening, a11y/motion/mobile, and OKLCH/IBM Plex/SEO/print/edge shipped).
+- Next: Claude Opus 5.5 High Creative UI critique -> Slice 3D (vivid orange accent, `scriptDirective` warning cleanup, Opus polish) -> Phase 4 cleanup & CI.
 - `AGENTS.md` is the repo-side mirror synced from web-chat `save state`.
