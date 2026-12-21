@@ -155,7 +155,7 @@ export default defineConfig({
         "font-src 'self'",
       ],
       scriptDirective: {
-        resources: ["'self'", "'wasm-unsafe-eval'", { resource: "'self'", kind: "element" }],
+        resources: ["'self'", "'wasm-unsafe-eval'"],
       },
       styleDirective: {
         resources: [{ resource: "'unsafe-inline'", kind: "attribute" }],

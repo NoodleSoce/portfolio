@@ -11,13 +11,17 @@
   --text-secondary: light-dark(oklch(0.38 0.01 78), oklch(0.84 0.006 82));
   --text-muted: light-dark(oklch(0.49 0.01 80), oklch(0.77 0.006 82));
 
-  /* Precision Accent (in-gamut sRGB across Paper & Carbon) */
-  --accent-hue: 38;
-  --accent-chroma-light: 0.14;
-  --accent-chroma-dark: 0.12;
+  /* Precision Accent (vivid non-text fill vs. AA-compliant text on Paper; vivid on Carbon) */
+  --accent-hue: 40;
+  --accent-chroma-light: 0.19;
+  --accent-chroma-dark: 0.18;
   --accent-primary: light-dark(
-    oklch(0.48 var(--accent-chroma-light) var(--accent-hue)),
-    oklch(0.78 var(--accent-chroma-dark) var(--accent-hue))
+    oklch(0.61 var(--accent-chroma-light) var(--accent-hue)),
+    oklch(0.72 var(--accent-chroma-dark) var(--accent-hue))
+  );
+  --accent-text: light-dark(
+    oklch(0.5 0.155 var(--accent-hue)),
+    oklch(0.72 var(--accent-chroma-dark) var(--accent-hue))
   );
   --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 
@@ -25,7 +29,7 @@
   --bench-screen: light-dark(oklch(0.95 0.008 85), oklch(0.125 0.005 80));
   --bench-grid: light-dark(oklch(0.83 0.01 82), oklch(0.23 0.008 180));
   --bench-phosphor: light-dark(oklch(0.45 0.075 185), oklch(0.79 0.13 182));
-  --bench-trigger: light-dark(oklch(0.48 0.14 38), oklch(0.78 0.125 40));
+  --bench-trigger: light-dark(oklch(0.5 0.155 40), oklch(0.72 0.18 40));
   --bench-ink: light-dark(oklch(0.18 0.008 75), oklch(0.92 0.005 85));
 
   /* Typography (Astro 7 native Fonts API) */

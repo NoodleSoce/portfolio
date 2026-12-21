@@ -1,7 +1,11 @@
 .datasheet-scope {
   --accent-primary: light-dark(
-    oklch(0.48 var(--accent-chroma-light, 0.08) var(--accent-hue)),
-    oklch(0.78 var(--accent-chroma-dark, 0.1) var(--accent-hue))
+    oklch(var(--accent-l-light, 0.48) var(--accent-chroma-light, 0.08) var(--accent-hue)),
+    oklch(var(--accent-l-dark, 0.78) var(--accent-chroma-dark, 0.1) var(--accent-hue))
+  );
+  --accent-text: light-dark(
+    oklch(var(--accent-text-l-light, 0.48) var(--accent-text-chroma-light, 0.08) var(--accent-hue)),
+    oklch(var(--accent-l-dark, 0.78) var(--accent-chroma-dark, 0.1) var(--accent-hue))
   );
   --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 }
@@ -132,7 +136,7 @@
   }
 
   a:hover {
-    color: var(--accent-primary);
+    color: var(--accent-text);
   }
 
   ul,
@@ -155,7 +159,7 @@
   }
 
   li::marker {
-    color: var(--accent-primary);
+    color: var(--accent-text);
     font-family: var(--font-mono);
   }
 
@@ -295,7 +299,7 @@
     padding-inline: 0.18em;
     font-family: var(--font-mono);
     font-size: max(0.8em, 0.75rem);
-    color: var(--accent-primary);
+    color: var(--accent-text);
     text-decoration: none;
   }
 
@@ -341,7 +345,7 @@
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-    color: var(--accent-primary);
+    color: var(--accent-text);
     text-decoration: none;
     vertical-align: middle;
   }

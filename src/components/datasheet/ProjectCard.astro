@@ -57,10 +57,10 @@ const STATUS_LABEL: Record<Props["status"], string> = {
         </span>
       )}
 
-      {featured && <span class="text-[var(--accent-primary)]">FEATURED</span>}
+      {featured && <span class="text-[var(--accent-text)]">FEATURED</span>}
 
       {draft && (
-        <span class="rounded-[var(--radius-sm)] border border-dashed border-[var(--accent-primary)] px-2 py-0.5 text-[var(--accent-primary)]">
+        <span class="rounded-[var(--radius-sm)] border border-dashed border-[var(--accent-primary)] px-2 py-0.5 text-[var(--accent-text)]">
           DRAFT
         </span>
       )}
@@ -73,7 +73,7 @@ const STATUS_LABEL: Record<Props["status"], string> = {
     <h2 class="text-[length:var(--text-lg)] font-semibold leading-snug">
       <a
         href={href}
-        class="inline-flex min-h-11 items-center text-[var(--text-primary)] no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-[var(--accent-primary)]"
+        class="inline-flex min-h-11 items-center text-[var(--text-primary)] no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-[var(--accent-text)]"
       >
         {title}
       </a>

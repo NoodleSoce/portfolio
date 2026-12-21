@@ -21,7 +21,7 @@ const ogImageUrl = new URL("/og-image.png", siteUrl);
 const ogImageAlt = `${SITE.name} — ${SITE.institution} · ${SITE.statusLine}`;
 
 const themeScriptHash = createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64");
-Astro.csp?.insertScriptHash({ hash: `sha256-${themeScriptHash}`, kind: "element" });
+Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
 ---
 
 <!doctype html>

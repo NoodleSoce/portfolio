@@ -28,6 +28,7 @@
   --color-ink-secondary: var(--text-secondary);
   --color-ink-muted: var(--text-muted);
   --color-accent: var(--accent-primary);
+  --color-accent-text: var(--accent-text);
   --color-accent-subtle: var(--accent-subtle);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
@@ -132,6 +133,13 @@
 
 .skip-link:focus-visible {
   top: 1rem;
+}
+
+/* Temporary bridge: keep text-accent AA-compliant in untouched src/pages/about.astro:71 until Phase 4A migrates it to text-accent-text. */
+@layer utilities {
+  .text-accent {
+    color: var(--accent-text);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

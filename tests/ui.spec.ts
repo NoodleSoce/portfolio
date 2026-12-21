@@ -226,6 +226,19 @@ test("primary chrome controls meet 44px touch targets and STM32 bench honors red
     // Replaying startup sweep settles immediately to active under reduced motion.
     await bench.locator('[data-preset="startup-sweep"]').click();
     await expect(bench.locator("[data-phase-badge]")).toHaveAttribute("data-phase", "active");
+
+    // Switching polling modes settles cleanly to the selected mode's full period with no stale HUD state.
+    await bench.locator('[data-irq-mode="1"]').click();
+    await expect(bench.locator('[data-irq-mode="1"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(bench.locator("[data-mode-badge]")).toHaveText("16ms POLL · SIM TIMER");
+    await expect(bench.locator("[data-delay-text]")).toHaveText(
+      "16 ms poll (sim timer) · 016 / 16 ms",
+    );
+
+    await bench.locator('[data-irq-mode="0"]').click();
+    await expect(bench.locator('[data-irq-mode="0"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(bench.locator("[data-mode-badge]")).toHaveText("DELAY(500) · 500ms");
+    await expect(bench.locator("[data-delay-text]")).toHaveText("Delay(500) · 500 / 500 ms");
   }
 });
 

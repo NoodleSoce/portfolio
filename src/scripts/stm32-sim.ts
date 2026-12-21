@@ -628,7 +628,8 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     if (snap.phase === PHASE_OFF || snap.phase === PHASE_INIT) {
       wasm.sim_step_ms(INIT_SETTLE_MS);
     } else if (stepSample) {
-      wasm.sim_step_ms(irqMode ? 16 : 500);
+      const stepMs = snap.delayRemainingMs > 0 ? snap.delayRemainingMs : irqMode ? 16 : 500;
+      wasm.sim_step_ms(stepMs);
     }
   }
 
@@ -879,12 +880,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       wasm.sim_step_ms(0);
     } else {
       pushInputsToWasm();
-      const snapBefore = readSnapshot();
-      if (snapBefore.phase === PHASE_OFF || snapBefore.phase === PHASE_INIT) {
-        wasm.sim_step_ms(INIT_SETTLE_MS);
-      } else {
-        wasm.sim_step_ms(500);
-      }
+      settleToSteadyState(true);
     }
 
     renderSnapshot(readSnapshot());
@@ -1102,10 +1098,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     root.dataset.reducedMotion = String(reducedMotion);
     if (reducedMotion) {
       stopLoop();
-      if (powerPressed) {
-        settleToSteadyState(false);
-        renderSnapshot(readSnapshot());
-      }
+      updateButtonControls();
+      settleToSteadyState(true);
+      renderSnapshot(readSnapshot());
     } else {
       ensureLoop();
     }

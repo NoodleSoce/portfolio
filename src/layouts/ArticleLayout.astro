@@ -17,20 +17,49 @@ const { entry, headings } = Astro.props;
 const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
   entry.data;
 
-const ACCENT_CHROMA_LIGHT: Readonly<Record<number, number>> = {
-  38: 0.14,
-  178: 0.08,
-  235: 0.09,
-};
-const ACCENT_CHROMA_DARK: Readonly<Record<number, number>> = {
-  38: 0.12,
-  178: 0.13,
-  235: 0.1,
+const ACCENT_TOKENS: Readonly<
+  Record<
+    number,
+    {
+      lLight: number;
+      cLight: number;
+      textLLight: number;
+      textCLight: number;
+      lDark: number;
+      cDark: number;
+    }
+  >
+> = {
+  38: {
+    lLight: 0.61,
+    cLight: 0.19,
+    textLLight: 0.5,
+    textCLight: 0.155,
+    lDark: 0.72,
+    cDark: 0.175,
+  },
+  178: {
+    lLight: 0.48,
+    cLight: 0.08,
+    textLLight: 0.48,
+    textCLight: 0.08,
+    lDark: 0.78,
+    cDark: 0.13,
+  },
+  235: {
+    lLight: 0.48,
+    cLight: 0.09,
+    textLLight: 0.48,
+    textCLight: 0.09,
+    lDark: 0.78,
+    cDark: 0.1,
+  },
 };
 
+const accentConfig = accentHue !== undefined ? ACCENT_TOKENS[accentHue] : undefined;
 const scopeStyle =
   accentHue !== undefined
-    ? `--accent-hue: ${accentHue}; --accent-chroma-light: ${ACCENT_CHROMA_LIGHT[accentHue] ?? 0.08}; --accent-chroma-dark: ${ACCENT_CHROMA_DARK[accentHue] ?? 0.1};`
+    ? `--accent-hue: ${accentHue}; --accent-l-light: ${accentConfig?.lLight ?? 0.48}; --accent-chroma-light: ${accentConfig?.cLight ?? 0.08}; --accent-text-l-light: ${accentConfig?.textLLight ?? 0.48}; --accent-text-chroma-light: ${accentConfig?.textCLight ?? 0.08}; --accent-l-dark: ${accentConfig?.lDark ?? 0.78}; --accent-chroma-dark: ${accentConfig?.cDark ?? 0.1};`
     : undefined;
 ---
 

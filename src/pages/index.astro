@@ -75,14 +75,14 @@ const STATUS_LABEL = {
           <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
             <a
               href="/labs/stm32-env-monitor"
-              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent"
+              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent-text"
             >
               <span>Open full lab</span>
               <span aria-hidden="true">&rarr;</span>
             </a>
             <a
               href="/projects/stm32-env-monitor"
-              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent"
+              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent-text"
             >
               <span>Read datasheet</span>
               <span aria-hidden="true">&rarr;</span>
@@ -133,7 +133,7 @@ const STATUS_LABEL = {
                     </span>
                   )}
                   {entry.data.draft && (
-                    <span class="rounded-sm border border-dashed border-accent px-2 py-0.5 text-accent">
+                    <span class="rounded-sm border border-dashed border-accent px-2 py-0.5 text-accent-text">
                       DRAFT
                     </span>
                   )}
@@ -142,7 +142,7 @@ const STATUS_LABEL = {
                 <h3 class="text-lg font-semibold leading-snug">
                   <a
                     href={`/projects/${entry.id}`}
-                    class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent"
+                    class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent-text"
                   >
                     {entry.data.title}
                   </a>
@@ -166,7 +166,7 @@ const STATUS_LABEL = {
                   </time>
                   <span
                     aria-hidden="true"
-                    class="text-ink-secondary transition-colors group-hover:text-accent"
+                    class="text-ink-secondary transition-colors group-hover:text-accent-text"
                   >
                     Read datasheet &rarr;
                   </span>
@@ -196,7 +196,7 @@ const STATUS_LABEL = {
           >
             <div class="flex items-baseline justify-between gap-3">
               <h3 class="text-lg font-semibold text-ink-primary">{item.label}</h3>
-              <span class="font-mono text-xs text-ink-muted transition-colors group-hover:text-accent">
+              <span class="font-mono text-xs text-ink-muted transition-colors group-hover:text-accent-text">
                 {item.href} <span aria-hidden="true">&rarr;</span>
               </span>
             </div>
