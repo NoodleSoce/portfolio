@@ -1,4 +1,5 @@
 ---
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import { CONTACT_CHANNELS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
@@ -66,10 +67,10 @@ const HONORS = [
   description="Third-year Computer Engineering student at AUS seeking an 8-week Summer 2027 internship (COE 497). Coursework, technical stack, honors, and public CV."
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <div class="max-w-3xl space-y-4">
-        <p class="font-mono text-xs text-accent">/about</p>
-        <h1 class="text-[length:var(--text-2xl)] font-semibold leading-[1.12]">About</h1>
+        <p class="font-mono text-xs text-accent-text">/about</p>
+        <h1 class="text-2xl font-semibold leading-[1.12]">About</h1>
         <p class="text-base leading-relaxed text-ink-secondary">
           Third-year Computer Engineering student at the American University of Sharjah (AUS),
           expected graduation May 2028. I work across bare-metal embedded C firmware, self-hosted
@@ -84,45 +85,29 @@ const HONORS = [
         </p>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <a
-            href={SITE.cvHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
-          >
+          <ButtonLink href={SITE.cvHref} variant="primary" external>
             <span>View CV (PDF)</span>
             <span aria-hidden="true">&#8599;</span>
-          </a>
-          <a
-            href="/projects"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
-          >
+          </ButtonLink>
+          <ButtonLink href="/projects">
             <span>Projects</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
-          <a
-            href="/labs"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
-          >
+          </ButtonLink>
+          <ButtonLink href="/labs">
             <span>Labs</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
-          <a
-            href={SITE.githubHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
-          >
+          </ButtonLink>
+          <ButtonLink href={SITE.githubHref} external>
             <span>GitHub</span>
             <span aria-hidden="true">&#8599;</span>
-          </a>
+          </ButtonLink>
         </div>
       </div>
     </div>
   </section>
 
   <section class="border-b border-border-subtle">
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <div class="grid gap-6 lg:grid-cols-2">
         <div class="rounded-md border border-border-subtle bg-elevated p-6">
           <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-ink-muted">Details</h2>
@@ -172,13 +157,11 @@ const HONORS = [
   </section>
 
   <section class="border-b border-border-subtle">
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">Coursework</h2>
       <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div class="rounded-md border border-border-subtle bg-elevated p-6">
-          <h3 class="mb-4 text-[length:var(--text-lg)] font-semibold text-ink-primary">
-            Completed
-          </h3>
+          <h3 class="mb-4 text-lg font-semibold text-ink-primary">Completed</h3>
           <ul class="divide-y divide-border-subtle">
             {COMPLETED_COURSEWORK.map((course) => (
               <li class="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
@@ -191,9 +174,7 @@ const HONORS = [
 
         <div class="rounded-md border border-border-subtle bg-elevated p-6">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-[length:var(--text-lg)] font-semibold text-ink-primary">
-              Next Semester
-            </h3>
+            <h3 class="text-lg font-semibold text-ink-primary">Next Semester</h3>
             <span
               class="rounded-sm border border-accent bg-accent-subtle px-2 py-0.5 font-mono text-xs uppercase tracking-wider text-ink-primary"
             >
@@ -214,16 +195,14 @@ const HONORS = [
   </section>
 
   <section class="border-b border-border-subtle">
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">
         Technical Skills
       </h2>
       <div class="grid gap-4 sm:grid-cols-2">
         {SKILL_GROUPS.map((group) => (
           <div class="rounded-md border border-border-subtle bg-elevated p-6">
-            <h3 class="mb-3 text-[length:var(--text-lg)] font-semibold text-ink-primary">
-              {group.category}
-            </h3>
+            <h3 class="mb-3 text-lg font-semibold text-ink-primary">{group.category}</h3>
             <ul class="flex flex-wrap gap-2">
               {group.items.map((item) => (
                 <li class="rounded-sm border border-border-subtle bg-surface px-2.5 py-1 font-mono text-xs text-ink-primary">
@@ -238,7 +217,7 @@ const HONORS = [
   </section>
 
   <section>
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <h2 class="mb-5 font-mono text-xs uppercase tracking-widest text-ink-muted">
         Honors &amp; Competitions
       </h2>

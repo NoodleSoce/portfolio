@@ -1,5 +1,6 @@
 ---
 import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
@@ -12,21 +13,15 @@ import BaseLayout from "@layouts/BaseLayout.astro";
     <div class="bench-container py-6 lg:py-8">
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <a
-            href="/labs"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm px-1 font-mono text-xs text-ink-secondary no-underline transition-colors hover:text-accent-text"
-          >
+          <ButtonLink href="/labs" variant="ghost">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
-          </a>
+          </ButtonLink>
 
-          <a
-            href="/projects/robot-car"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-accent-subtle"
-          >
+          <ButtonLink href="/projects/robot-car" variant="outline">
             <span>Read NGN 110 build writeup</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
+          </ButtonLink>
         </div>
 
         <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
@@ -103,21 +98,15 @@ import BaseLayout from "@layouts/BaseLayout.astro";
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <a
-            href="/labs"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-accent-subtle"
-          >
+          <ButtonLink href="/labs" variant="outline">
             <span aria-hidden="true">&larr;</span>
             <span>All interactive labs</span>
-          </a>
+          </ButtonLink>
 
-          <a
-            href="/projects/robot-car"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:bg-surface"
-          >
+          <ButtonLink href="/projects/robot-car" variant="accent">
             <span>Read NGN 110 build writeup</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
+          </ButtonLink>
         </div>
       </div>
     </div>

@@ -11,17 +11,17 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
 
 {tocHeadings.length > 0 && (
   <>
-    <details class="toc-details rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] lg:hidden">
-      <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-mono text-[length:var(--text-xs)] uppercase tracking-wider text-[var(--text-primary)] select-none">
+    <details class="toc-details rounded-md border border-border-subtle bg-elevated lg:hidden">
+      <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 font-mono text-xs uppercase tracking-wider text-ink-primary select-none">
         <span>Contents ({tocHeadings.length})</span>
         <span
           aria-hidden="true"
-          class="toc-chevron inline-flex size-5 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border-subtle)] text-[var(--accent-text)] transition-transform"
+          class="toc-chevron inline-flex size-5 items-center justify-center rounded-sm border border-border-subtle text-accent-text transition-transform"
         >
           +
         </span>
       </summary>
-      <nav aria-label="Table of contents" class="border-t border-[var(--border-subtle)] px-2 py-2">
+      <nav aria-label="Table of contents" class="border-t border-border-subtle px-2 py-2">
         <ul class="space-y-0.5">
           {tocHeadings.map((heading) => (
             <li>
@@ -29,8 +29,8 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
                 href={`#${heading.slug}`}
                 data-toc-link
                 class:list={[
-                  "flex min-h-11 items-center rounded-[var(--radius-sm)] border border-transparent px-3 py-1.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)] no-underline transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]",
-                  heading.depth === 3 ? "pl-6 text-[var(--text-muted)]" : "",
+                  "flex min-h-11 items-center rounded-sm border border-transparent px-3 py-1.5 font-mono text-xs text-ink-secondary no-underline transition-colors hover:bg-surface hover:text-ink-primary",
+                  heading.depth === 3 ? "pl-6 text-ink-muted" : "",
                 ]}
               >
                 {heading.text}
@@ -42,18 +42,16 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
     </details>
 
     <aside class="toc-rail hidden lg:block lg:max-h-[calc(100dvh-var(--nav-height)-3rem)] lg:overflow-y-auto lg:px-1">
-      <p class="mb-2.5 font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">
-        Contents
-      </p>
+      <p class="mb-2.5 font-mono text-xs uppercase tracking-widest text-ink-muted">Contents</p>
       <nav aria-label="Table of contents">
-        <ul class="border-l border-[var(--border-subtle)]">
+        <ul class="border-l border-border-subtle">
           {tocHeadings.map((heading) => (
             <li>
               <a
                 href={`#${heading.slug}`}
                 data-toc-link
                 class:list={[
-                  "block -ml-px border-l-2 border-transparent py-1.5 pr-1 font-mono text-[12px] leading-snug text-[var(--text-muted)] no-underline transition-colors hover:text-[var(--text-primary)]",
+                  "block -ml-px border-l-2 border-transparent py-1.5 pr-1 font-mono text-[12px] leading-snug text-ink-muted no-underline transition-colors hover:text-ink-primary",
                   heading.depth === 3 ? "pl-5" : "pl-3",
                 ]}
               >

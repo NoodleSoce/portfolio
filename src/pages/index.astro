@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
+import Badge from "@components/ui/Badge.astro";
 import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
@@ -121,22 +122,10 @@ const STATUS_LABEL = {
             <article class="group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong">
               <div class="space-y-3">
                 <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                  <span class="rounded-sm border border-accent bg-accent-subtle px-2 py-0.5 uppercase tracking-wider text-ink-primary">
-                    {entry.data.domain}
-                  </span>
-                  <span class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 text-ink-secondary">
-                    {STATUS_LABEL[entry.data.status]}
-                  </span>
-                  {entry.data.course && (
-                    <span class="rounded-sm border border-border-subtle bg-canvas px-2 py-0.5 text-ink-secondary">
-                      {entry.data.course}
-                    </span>
-                  )}
-                  {entry.data.draft && (
-                    <span class="rounded-sm border border-dashed border-accent px-2 py-0.5 text-accent-text">
-                      DRAFT
-                    </span>
-                  )}
+                  <Badge tone="accent">{entry.data.domain}</Badge>
+                  <Badge tone="surface">{STATUS_LABEL[entry.data.status]}</Badge>
+                  {entry.data.course && <Badge tone="canvas">{entry.data.course}</Badge>}
+                  {entry.data.draft && <Badge tone="draft">DRAFT</Badge>}
                 </div>
 
                 <h3 class="text-lg font-semibold leading-snug">

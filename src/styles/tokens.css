@@ -5,6 +5,7 @@
   --bg-canvas: light-dark(oklch(0.965 0.007 85), oklch(0.13 0.004 80));
   --bg-surface: light-dark(oklch(0.935 0.009 85), oklch(0.17 0.005 80));
   --bg-elevated: light-dark(oklch(0.985 0.004 85), oklch(0.21 0.006 80));
+  --nav-backdrop: color-mix(in oklab, var(--bg-canvas) 92%, transparent);
   --border-subtle: light-dark(oklch(0.84 0.01 82), oklch(0.27 0.006 80));
   --border-strong: light-dark(oklch(0.55 0.012 80), oklch(0.55 0.008 80));
   --text-primary: light-dark(oklch(0.18 0.008 75), oklch(0.95 0.004 85));

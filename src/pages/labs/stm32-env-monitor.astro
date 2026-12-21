@@ -1,5 +1,6 @@
 ---
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
@@ -8,148 +9,116 @@ import BaseLayout from "@layouts/BaseLayout.astro";
   title={`STM32 Environmental Monitor — Labs — ${SITE.name}`}
   description="Hand-ported no_std Rust-WASM behavioral model of the COE 241L STM32L476RG Indoor Environmental Monitoring Unit (simulated in Proteus on STM32F401VE) with LM016L LCD, sequential 12-bit ADC1 quantization, active-low GPIOC inputs, and Delay(500) vs 16 ms polling."
 >
-  <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
-    <div class="bench-container py-[var(--space-md)]">
+  <section class="drafting-rule-grid border-b border-border-subtle">
+    <div class="bench-container py-md">
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <a
-            href="/labs"
-            class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] px-1 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)] no-underline transition-colors hover:text-[var(--accent-text)]"
-          >
+          <ButtonLink href="/labs" variant="ghost">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
-          </a>
+          </ButtonLink>
 
-          <a
-            href="/projects/stm32-env-monitor"
-            class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]"
-          >
+          <ButtonLink href="/projects/stm32-env-monitor" variant="outline">
             <span>Read full engineering datasheet</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
+          </ButtonLink>
         </div>
 
-        <p
-          class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-text)]"
-        >
+        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
           {"LAB // COE 241L · STM32L476RG"}
         </p>
 
-        <h1 class="max-w-3xl text-[length:var(--text-2xl)] font-semibold leading-[1.12]">
+        <h1 class="max-w-3xl text-2xl font-semibold leading-[1.12]">
           STM32 Indoor Environmental Monitoring Unit
         </h1>
 
-        <p class="max-w-3xl text-[length:var(--text-base)] text-[var(--text-secondary)]">
-          A hand-ported Rust <code class="text-[length:var(--text-sm)]">no_std</code> behavioral
-          model running in WebAssembly. It reproduces the STM32L476RG firmware&apos;s 12-bit ADC1
-          quantization, active-low external pull-up buttons, LED fault table, and blocking{" "}
-          <code class="text-[length:var(--text-sm)]">Delay(500)</code> lag compared against a 16 ms
-          simulated-timer polling mode (hardware timer interrupts are a planned firmware
-          improvement).
+        <p class="max-w-3xl text-base text-ink-secondary">
+          A hand-ported Rust <code class="text-sm">no_std</code> behavioral model running in
+          WebAssembly. It reproduces the STM32L476RG firmware&apos;s 12-bit ADC1 quantization,
+          active-low external pull-up buttons, LED fault table, and blocking{" "}
+          <code class="text-sm">Delay(500)</code> lag compared against a 16 ms simulated-timer
+          polling mode (hardware timer interrupts are a planned firmware improvement).
         </p>
       </div>
     </div>
   </section>
 
   <section>
-    <div class="bench-container py-[var(--space-md)]">
+    <div class="bench-container py-md">
       <Stm32EnvBench idPrefix="lab-stm32" />
     </div>
   </section>
 
-  <section class="border-t border-[var(--border-subtle)]">
-    <div class="bench-container py-[var(--space-lg)]">
+  <section class="border-t border-border-subtle">
+    <div class="bench-container py-lg">
       <div class="space-y-4">
-        <p
-          class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-text)]"
-        >
+        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
           {"ARCHITECTURE // HARDWARE SUMMARY"}
         </p>
-        <h2 class="text-[length:var(--text-xl)] font-semibold">
-          Hardware Target &amp; Signal Chain
-        </h2>
+        <h2 class="text-xl font-semibold">Hardware Target &amp; Signal Chain</h2>
 
         <div class="grid gap-4 md:grid-cols-3">
-          <div
-            class="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
-          >
-            <h3
-              class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-text)]"
-            >
+          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
               MCU &amp; Pin Setup
             </h3>
-            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
+            <p class="text-sm leading-relaxed text-ink-secondary">
               Written for STM32L476RG registers (<code class="text-xs">RCC-&gt;AHB2ENR |= 5UL</code
               >) and simulated in Proteus on an STM32F401VE via{" "}
-              <code class="text-[length:var(--text-xs)]">proteus_l476_compat.h</code>.{" "}
-              <code class="text-[length:var(--text-xs)]">PC0–PC2</code> run in analog mode,{" "}
-              <code class="text-[length:var(--text-xs)]">PC11–PC13</code> are floating inputs (4.7
-              k&Omega; pull-ups + 470 &Omega; series, with{" "}
-              <code class="text-[length:var(--text-xs)]">PC11</code> held closed while running), and{" "}
-              <code class="text-[length:var(--text-xs)]">PA4–PA7</code> &amp;{" "}
-              <code class="text-[length:var(--text-xs)]">PA9</code> are digital outputs.
+              <code class="text-xs">proteus_l476_compat.h</code>.{" "}
+              <code class="text-xs">PC0–PC2</code> run in analog mode,{" "}
+              <code class="text-xs">PC11–PC13</code> are floating inputs (4.7 k&Omega; pull-ups +
+              470 &Omega; series, with{" "}
+              <code class="text-xs">PC11</code> held closed while running), and{" "}
+              <code class="text-xs">PA4–PA7</code> &amp;{" "}
+              <code class="text-xs">PA9</code> are digital outputs.
             </p>
           </div>
 
-          <div
-            class="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
-          >
-            <h3
-              class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-text)]"
-            >
+          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
               Sequential 12-Bit ADC1
             </h3>
-            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-              Reads TC1047A temperature (<code class="text-[length:var(--text-xs)]">PC0</code>, 100
-              &Omega; <code class="text-[length:var(--text-xs)]">R24</code>), inverted APDS-9002
-              light (<code class="text-[length:var(--text-xs)]">PC1</code>, 1 k&Omega;{" "}
-              <code class="text-[length:var(--text-xs)]">R1</code> pull-up), and HIH-5030 humidity (<code
-                class="text-[length:var(--text-xs)]"
+            <p class="text-sm leading-relaxed text-ink-secondary">
+              Reads TC1047A temperature (<code class="text-xs">PC0</code>, 100 &Omega;
+              <code class="text-xs">R24</code>), inverted APDS-9002 light (<code class="text-xs"
+                >PC1</code
+              >, 1 k&Omega;{" "}
+              <code class="text-xs">R1</code> pull-up), and HIH-5030 humidity (<code class="text-xs"
                 >PC2</code
               >) sequentially at 3.3 V reference. Matching{" "}
-              <code class="text-[length:var(--text-xs)]">(adc / 4096.0) * 3.3</code>{" "}
+              <code class="text-xs">(adc / 4096.0) * 3.3</code>{" "}
               reproduces the 30.0% RH quantization edge (code 1402 &rarr; 29.998% &rarr; Low).
             </p>
           </div>
 
-          <div
-            class="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5"
-          >
-            <h3
-              class="font-mono text-[length:var(--text-xs)] font-medium uppercase tracking-wider text-[var(--accent-text)]"
-            >
+          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
               LCD, LEDs &amp; Buzzer
             </h3>
-            <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
+            <p class="text-sm leading-relaxed text-ink-secondary">
               Drives the LM016L 16&times;2 LCD in 4-bit mode (<code class="text-xs">PA8</code>{" "}
               RS,{" "}
               <code class="text-xs">PA10</code> E, <code class="text-xs">PB3–PB5</code>,{" "}
               <code class="text-xs">PB10</code>), four active-high LEDs (<code class="text-xs"
                 >PA4–PA7</code
               >, with single-fault XOR on{" "}
-              <code class="text-[length:var(--text-xs)]">PA6</code>), and a 5 V piezo buzzer via a
-              2N2222 NPN stage on <code class="text-[length:var(--text-xs)]">PA9</code> (silent in
-              Light mode).
+              <code class="text-xs">PA6</code>), and a 5 V piezo buzzer via a 2N2222 NPN stage on
+              <code class="text-xs">PA9</code> (silent in Light mode).
             </p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
-          <a
-            href="/labs"
-            class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]"
-          >
+          <ButtonLink href="/labs" variant="outline">
             <span aria-hidden="true">&larr;</span>
             <span>All interactive labs</span>
-          </a>
+          </ButtonLink>
 
-          <a
-            href="/projects/stm32-env-monitor"
-            class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-4 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] no-underline transition-colors hover:bg-[var(--bg-surface)]"
-          >
+          <ButtonLink href="/projects/stm32-env-monitor" variant="accent">
             <span>Read full engineering datasheet</span>
             <span aria-hidden="true">&rarr;</span>
-          </a>
+          </ButtonLink>
         </div>
       </div>
     </div>

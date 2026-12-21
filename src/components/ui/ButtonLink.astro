@@ -1,0 +1,36 @@
+---
+type Variant = "primary" | "accent" | "secondary" | "outline" | "ghost";
+
+interface Props {
+  href: string;
+  variant?: Variant;
+  external?: boolean;
+}
+
+const { href, variant = "secondary", external = false } = Astro.props;
+
+const BASE =
+  "inline-flex min-h-11 items-center gap-2 rounded-sm font-mono text-xs no-underline transition-colors";
+
+const VARIANT_CLASS: Record<Variant, string> = {
+  primary:
+    "border border-accent bg-accent-subtle px-4 font-medium text-ink-primary hover:border-border-strong",
+  accent:
+    "border border-accent bg-accent-subtle px-4 font-medium text-ink-primary hover:bg-surface",
+  secondary:
+    "border border-border-subtle bg-surface px-4 text-ink-primary hover:border-border-strong hover:bg-elevated",
+  outline:
+    "border border-border-strong bg-surface px-4 font-medium text-ink-primary hover:border-accent hover:bg-accent-subtle",
+  ghost: "px-1 text-ink-secondary hover:text-accent-text",
+};
+---
+
+<!-- biome-ignore lint/a11y/useAnchorContent: link label is provided by the default slot -->
+<a
+  href={href}
+  target={external ? "_blank" : undefined}
+  rel={external ? "noopener noreferrer" : undefined}
+  class:list={[BASE, VARIANT_CLASS[variant]]}
+>
+  <slot />
+</a>

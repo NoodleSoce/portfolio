@@ -1,29 +1,21 @@
 ---
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 ---
 
 <BaseLayout title="404 — Route Not Found | Omar Hamdan" noindex>
   <section class="drafting-rule-grid flex min-h-[calc(100dvh-14rem)] items-center">
-    <div class="bench-container py-[var(--space-xl)]">
-      <div
-        class="max-w-xl space-y-5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-6 sm:p-8"
-      >
-        <p
-          class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-text)]"
-        >
-          ERR // 404
-        </p>
-        <h1 class="text-[length:var(--text-2xl)] font-semibold">Route not found on this bench.</h1>
-        <p class="text-[length:var(--text-base)] text-[var(--text-secondary)]">
+    <div class="bench-container py-xl">
+      <div class="max-w-xl space-y-5 rounded-md border border-border-subtle bg-elevated p-6 sm:p-8">
+        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">ERR // 404</p>
+        <h1 class="text-2xl font-semibold">Route not found on this bench.</h1>
+        <p class="text-base text-ink-secondary">
           The requested path does not exist or belongs to an upcoming milestone module.
         </p>
-        <a
-          href="/"
-          class="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 font-mono text-[length:var(--text-xs)] font-medium text-[var(--text-primary)] no-underline transition-colors hover:border-[var(--accent-primary)] hover:bg-[var(--accent-subtle)]"
-        >
+        <ButtonLink href="/" variant="outline">
           <span aria-hidden="true">&larr;</span>
           <span>Return to /</span>
-        </a>
+        </ButtonLink>
       </div>
     </div>
   </section>

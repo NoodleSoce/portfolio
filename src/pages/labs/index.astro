@@ -1,4 +1,6 @@
 ---
+import Badge from "@components/ui/Badge.astro";
+import PageHeader from "@components/ui/PageHeader.astro";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
@@ -46,67 +48,50 @@ const LABS: readonly LabEntry[] = [
   title={`Labs — ${SITE.name}`}
   description="Interactive hardware simulations, firmware benches, and low-level engineering experiments."
 >
-  <section class="drafting-rule-grid border-b border-[var(--border-subtle)]">
-    <div class="bench-container py-[var(--space-lg)]">
-      <div class="max-w-3xl space-y-3">
-        <p
-          class="font-mono text-[length:var(--text-xs)] uppercase tracking-widest text-[var(--accent-text)]"
-        >
-          {"INDEX // INTERACTIVE LABS"}
-        </p>
-        <h1 class="text-[length:var(--text-2xl)] font-semibold leading-[1.12]">Labs</h1>
-        <p class="text-[length:var(--text-base)] text-[var(--text-secondary)]">
-          Browser-runnable behavioral models and instrumentation benches built to test embedded
-          logic and quantization edge cases live.
-        </p>
-      </div>
+  <section class="drafting-rule-grid border-b border-border-subtle">
+    <div class="bench-container py-lg">
+      <PageHeader
+        eyebrow="INDEX // INTERACTIVE LABS"
+        title="Labs"
+        description="Browser-runnable behavioral models and instrumentation benches built to test embedded logic and quantization edge cases live."
+        uppercase
+      />
     </div>
   </section>
 
   <section>
-    <div class="bench-container py-[var(--space-lg)]">
+    <div class="bench-container py-lg">
       <div class="grid gap-4 md:grid-cols-2">
         {LABS.map((lab) => (
-          <article class="group relative flex flex-col justify-between gap-4 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 transition-colors hover:border-[var(--border-strong)]">
+          <article class="group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong">
             <div class="space-y-3">
-              <div class="flex flex-wrap items-center gap-2 font-mono text-[length:var(--text-xs)]">
-                <span class="rounded-[var(--radius-sm)] border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2 py-0.5 uppercase tracking-wider text-[var(--text-primary)]">
-                  {lab.domain}
-                </span>
-                <span class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--text-secondary)]">
-                  {lab.runtime}
-                </span>
-                <span class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[var(--text-secondary)]">
-                  {lab.course}
-                </span>
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                <Badge tone="accent">{lab.domain}</Badge>
+                <Badge tone="surface">{lab.runtime}</Badge>
+                <Badge tone="canvas">{lab.course}</Badge>
               </div>
 
-              <h2 class="text-[length:var(--text-lg)] font-semibold leading-snug">
+              <h2 class="text-lg font-semibold leading-snug">
                 <a
                   href={lab.href}
-                  class="inline-flex min-h-11 items-center text-[var(--text-primary)] no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-[var(--accent-text)]"
+                  class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent-text"
                 >
                   {lab.title}
                 </a>
               </h2>
 
-              <p class="text-[length:var(--text-sm)] leading-relaxed text-[var(--text-secondary)]">
-                {lab.summary}
-              </p>
+              <p class="text-sm leading-relaxed text-ink-secondary">{lab.summary}</p>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
               <ul class="flex flex-wrap gap-1.5" aria-label={`${lab.title} stack`}>
                 {lab.stack.map((item) => (
-                  <li class="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[length:var(--text-xs)] text-[var(--text-secondary)]">
+                  <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
                     {item}
                   </li>
                 ))}
               </ul>
-              <span
-                aria-hidden="true"
-                class="font-mono text-[length:var(--text-xs)] text-[var(--accent-text)]"
-              >
+              <span aria-hidden="true" class="font-mono text-xs text-accent-text">
                 Open bench &rarr;
               </span>
             </div>

@@ -1,0 +1,19 @@
+---
+interface Props {
+  eyebrow: string;
+  title: string;
+  description: string;
+  uppercase?: boolean;
+  width?: "2xl" | "3xl";
+}
+
+const { eyebrow, title, description, uppercase = false, width = "3xl" } = Astro.props;
+---
+
+<div class:list={["space-y-3", width === "3xl" ? "max-w-3xl" : "max-w-2xl"]}>
+  <p class:list={["font-mono text-xs text-accent-text", uppercase && "uppercase tracking-widest"]}>
+    {eyebrow}
+  </p>
+  <h1 class="text-2xl font-semibold leading-[1.12]">{title}</h1>
+  <p class="text-base text-ink-secondary">{description}</p>
+</div>

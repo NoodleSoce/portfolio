@@ -1,0 +1,40 @@
+---
+type Tone = "accent" | "surface" | "canvas" | "draft" | "draft-canvas";
+type DotTone = "accent" | "strong" | "muted";
+
+interface Props {
+  tone?: Tone;
+  inline?: boolean;
+  dot?: DotTone;
+}
+
+const { tone = "surface", inline = false, dot } = Astro.props;
+
+const TONE_CLASS: Record<Tone, string> = {
+  accent: "border-accent bg-accent-subtle text-ink-primary uppercase tracking-wider",
+  surface: "border-border-subtle bg-surface text-ink-secondary",
+  canvas: "border-border-subtle bg-canvas text-ink-secondary",
+  draft: "border-dashed border-accent text-accent-text",
+  "draft-canvas": "border-dashed border-accent bg-canvas text-accent-text",
+};
+
+const DOT_CLASS: Record<DotTone, string> = {
+  accent: "bg-accent",
+  strong: "bg-border-strong",
+  muted: "bg-ink-muted",
+};
+---
+
+<span
+  class:list={[
+    "rounded-sm border px-2 py-0.5",
+    inline && "inline-flex items-center",
+    dot && "gap-1.5",
+    TONE_CLASS[tone],
+  ]}
+>
+  {dot && (
+    <span aria-hidden="true" class:list={["inline-block size-1.5 rounded-full", DOT_CLASS[dot]]} />
+  )}
+  <slot />
+</span>
