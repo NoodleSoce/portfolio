@@ -7,7 +7,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
 <BaseLayout
   title={`Robot Car Hairpin Simulator — Labs — ${SITE.name}`}
-  description="Lightweight projected-3D browser physics simulator comparing the NGN 110 competition open-loop timed robot car against a proposed Rev 2 closed-loop controller across grip, mass, steering play, and battery sag."
+  description="Interactive browser simulator comparing the NGN 110 timed open-loop robot car with a proposed Rev 2 closed-loop controller across grip, weight, steering play, and battery charge."
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-6 lg:py-8">
@@ -33,11 +33,10 @@ import BaseLayout from "@layouts/BaseLayout.astro";
         </h1>
 
         <p class="max-w-3xl text-base text-ink-secondary">
-          A simplified planar bicycle and tire-friction model of the 13.14 m NGN 110 U-hairpin
-          course running at 240 Hz in the browser. Both cars share the same random noise seed and
-          disturbances: the ghost car runs the open-loop timed turn calibrated once at nominal grip
-          and full battery, while the solid car models the proposed Rev 2 closed-loop controller
-          (not yet built on physical hardware).
+          Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions: the
+          ghost car uses the competition&apos;s timed open-loop turn, and the solid car models a
+          proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire grip,
+          weight, steering play, or battery charge to see where fixed timing breaks down.
         </p>
       </div>
     </div>
@@ -65,10 +64,10 @@ import BaseLayout from "@layouts/BaseLayout.astro";
               Vehicle &amp; Battery Model
             </h3>
             <p class="text-sm leading-relaxed text-ink-secondary">
-              Models the 35 &times; 25 cm chassis (0.24 m wheelbase) at either the competition 850 g
-              mass with a 4200 mAh 3S pack (45 m&Omega;) or a 575 g compact-pack target (75
-              m&Omega;). Rear drive force includes voltage sag under load, rolling drag, tire
-              friction circles, MG90S slew-rate limits, and printed linkage backlash.
+              Runs a simplified 240 Hz planar bicycle model of the 35 &times; 25 cm chassis (0.24 m
+              wheelbase) at either the 850 g race setup (4200 mAh 3S pack, 45 m&Omega;) or a 575 g
+              lighter-pack target (75 m&Omega;). It accounts for battery voltage sag, rolling drag,
+              tire grip limits, MG90S servo speed limits, and steering linkage play.
             </p>
           </div>
 
@@ -77,10 +76,12 @@ import BaseLayout from "@layouts/BaseLayout.astro";
               Open-Loop vs Rev 2 Loop
             </h3>
             <p class="text-sm leading-relaxed text-ink-secondary">
-              Open-loop calibrates a fixed turn window <code class="text-xs">(t1, t2)</code> once
-              per mass under nominal conditions (&mu; = 0.80, 100% charge, zero bias or play) and
-              freezes it when conditions shift. Rev 2 runs a 100 Hz speed PI loop plus gyro yaw-hold
-              and optional IR lane-edge centering with injected encoder and gyro bias/noise.
+              The open-loop car picks one fixed turn window
+              <code class="text-xs">(t1, t2)</code>{" "}
+              per weight under ideal conditions (&mu; = 0.80, full battery, zero drift or play) and
+              keeps it even when the track changes. The proposed Rev 2 car uses a 100 Hz speed PI
+              loop, gyro yaw-hold, and optional IR edge centering with simulated sensor noise and
+              bias.
             </p>
           </div>
 
@@ -89,10 +90,9 @@ import BaseLayout from "@layouts/BaseLayout.astro";
               Honest Boundaries
             </h3>
             <p class="text-sm leading-relaxed text-ink-secondary">
-              This is a browser engineering model, not a validated hardware run of Rev 2. It omits
-              vertical suspension bounce, solid-axle inner/outer wheel scrub, floor tape seams, and
-              real ESC cogging at startup. Use it to compare failure sensitivities rather than to
-              predict exact race-day lap times.
+              This is a simplified browser model of the race. It leaves out suspension bounce,
+              solid-axle wheel scrub, tape seams, and ESC startup cogging, so treat it as a way to
+              explore failure modes instead of predicting exact lap times.
             </p>
           </div>
         </div>

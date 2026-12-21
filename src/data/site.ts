@@ -16,7 +16,7 @@ export const SITE = {
   handle: "OH // COE",
   title: "Omar Hamdan — Computer Engineering",
   description:
-    "Third-year Computer Engineering student at AUS writing bare-metal STM32 firmware and building a self-hosted Debian Linux home server. Seeking an 8-week Summer 2027 engineering internship.",
+    "Third-year Computer Engineering student at AUS building STM32 firmware and a self-hosted Debian home server. Looking for an 8-week Summer 2027 internship.",
   institution: "American University of Sharjah (AUS)",
   location: "Dubai, UAE",
   program: "B.S. Computer Engineering · Expected May 2028",
@@ -32,20 +32,20 @@ export const NAV_LINKS: readonly NavLink[] = [
     label: "Projects",
     href: "/projects",
     description:
-      "Datasheets for bare-metal STM32 firmware, a self-hosted Debian server, and an autonomous robot car.",
+      "Writeups for an STM32 environmental monitor, a Debian home server, and a 3D-printed robot car.",
     showOnHome: true,
   },
   {
     label: "Labs",
     href: "/labs",
     description:
-      "Interactive browser tools, starting with a Rust-WASM behavioral model of the STM32 environmental monitor.",
+      "Interactive browser simulators for the STM32 monitor and the robot car hairpin track.",
     showOnHome: true,
   },
   {
     label: "About",
     href: "/about",
-    description: "AUS coursework, technical stack, competition results, and a one-page public CV.",
+    description: "Coursework at AUS, tools I use, competition results, and my one-page CV.",
     showOnHome: true,
   },
 ];

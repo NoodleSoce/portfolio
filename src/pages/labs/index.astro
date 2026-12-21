@@ -19,7 +19,7 @@ const LABS: readonly LabEntry[] = [
     href: "/labs/stm32-env-monitor",
     title: "STM32 Environmental Monitor (Rust-WASM)",
     summary:
-      "Hand-ported no_std Rust-WASM behavioral model of the COE 241L STM32L476RG indoor monitor (simulated in Proteus on STM32F401VE via proteus_l476_compat.h): sequential 12-bit ADC1 reads, LM016L 16×2 LCD, active-low GPIOC buttons, 4-LED XOR logic, 2N2222 buzzer, and Delay(500) vs 16 ms polling.",
+      "Hand-ported Rust-WASM behavioral model of the COE 241L STM32L476RG monitor. Adjust temperature, light, and humidity sliders, press the buttons, watch the 16×2 LCD and alert LEDs, and compare Delay(500) lag against 16 ms polling.",
     domain: "embedded",
     course: "COE 241L",
     runtime: "RUST-WASM",
@@ -29,7 +29,7 @@ const LABS: readonly LabEntry[] = [
     href: "/labs/robot-car-sim",
     title: "Robot Car Hairpin Simulator (Projected 3D)",
     summary:
-      "Simplified 240 Hz planar physics and custom Canvas 2D projected-3D model of the 13.14 m NGN 110 U-hairpin track, comparing the competition open-loop timed turn against a proposed Rev 2 100 Hz speed PI + yaw-hold controller across mass, tire grip, MG90S backlash, and 3S battery sag.",
+      "Browser physics simulation of the 13.14 m NGN 110 hairpin track. Race the competition's timed open-loop car against a proposed Rev 2 closed-loop controller as you change weight, tire grip, steering play, and battery charge.",
     domain: "controls",
     course: "NGN 110",
     runtime: "TS / CANVAS 3D",
@@ -46,14 +46,14 @@ const LABS: readonly LabEntry[] = [
 
 <BaseLayout
   title={`Labs — ${SITE.name}`}
-  description="Interactive hardware simulations, firmware benches, and low-level engineering experiments."
+  description="Browser-based simulators for the STM32 environmental monitor and the NGN 110 robot car."
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-lg">
       <PageHeader
         eyebrow="INDEX // INTERACTIVE LABS"
         title="Labs"
-        description="Browser-runnable behavioral models and instrumentation benches built to test embedded logic and quantization edge cases live."
+        description="Interactive simulators that run right in your browser. Tweak sensor readings, timing modes, or track conditions to see how each design reacts."
         uppercase
       />
     </div>

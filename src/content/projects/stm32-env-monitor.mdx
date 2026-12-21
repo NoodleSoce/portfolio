@@ -1,6 +1,6 @@
 ---
 title: "STM32 Indoor Environmental Monitoring Unit"
-summary: "Bare-metal C environmental monitor written for STM32L476RG registers (simulated in Proteus on an STM32F401VE via proteus_l476_compat.h), reading temperature, inverted ambient light, and relative humidity sequentially on 12-bit ADC1 with active-low GPIOC buttons, 4-LED XOR fault logic, an LM016L 16×2 LCD, and a 2N2222-driven 5 V buzzer—paired with a Rust-WASM behavioral simulator."
+summary: "Bare-metal C indoor monitor for STM32L476RG that reads temperature, light, and humidity to drive an LCD, LEDs, and buzzer. Paired with a Rust-WASM behavioral simulator you can try live."
 date: 2026-11-26
 domain: "embedded"
 course: "COE 241L"
@@ -16,28 +16,28 @@ import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 
 ## At a Glance
 
-- **What:** Commercial-building indoor monitor written in bare-metal C for STM32L476RG registers (`RCC->AHB2ENR |= 5UL`), paired with a hand-ported `no_std` Rust-WASM behavioral simulator.
-- **Role & Course:** 2-person COE 241L lab project at the American University of Sharjah (AUS); shared firmware bring-up, sensor scaling, fault logic, and Proteus verification.
-- **Stack:** C (`proteus_l476_compat.h`, `lcd.h`, `adc.h`), STM32L476RG register map (simulated in Proteus on an STM32F401VE), 12-bit `ADC1`, LM016L 16×2 LCD, and Rust-WASM.
-- **Key Result:** Verified across 9 Proteus test states (`25.00 °C` Normal, `27.80%` Low, `30.0%` quantization boundary at `29.76%` Low, `3.29 V` Dark + High Temp buzzer exemption, and `114.71 °F` Hot & Humid); verbatim C source lives at `firmware/stm32-env-monitor/main.c`.
+- **What:** Indoor monitor in bare-metal C for STM32L476RG that tracks temperature, humidity, and light, paired with a hand-ported Rust-WASM behavioral simulator.
+- **Role & Course:** 2-person COE 241L lab project at AUS; shared firmware, sensor scaling, fault logic, and Proteus testing.
+- **Stack:** Bare-metal C on STM32L476RG (Proteus simulation on STM32F401VE), 12-bit ADC, 16×2 LCD, and Rust-WASM.
+- **Key Result:** Passed 9 Proteus test states covering normal bands, the `30.0%` humidity rounding edge, and the Dark-mode buzzer mute.
 
 ## Problem & Constraint
 
-The lab spec called for a continuous commercial-building indoor monitor that checks temperature, relative humidity, and ambient light on every pass, regardless of which reading is currently shown on the LCD. Comfort limits are inclusive: `18.0–28.0 °C` (`64.4–82.4 °F`) for temperature and `30.0–60.0% RH` for humidity. Anything strictly below or above either band flags a fault (`Low` or `High`), triggers an LED combination, and sounds a 5 V piezo buzzer unless the operator switches the display to the light channel.
+The lab asked for an indoor monitor that checks temperature, humidity, and light on every loop—even when only one reading is on the LCD. Normal ranges are inclusive: `18.0–28.0 °C` (`64.4–82.4 °F`) for temperature and `30.0–60.0% RH` for humidity. Going outside either range flags `Low` or `High`, updates the alert LEDs, and sounds a 5 V piezo buzzer (unless the screen is set to light).
 
 Three hardware constraints shaped the code:
 
-- **Inverted ambient-light curve:** The APDS-9002 phototransistor is wired with a 1 kΩ pull-up (`R1`) to 3.3 V, so node voltage drops when the room gets brighter (`1.24 V` in bright light up to `3.30 V` in darkness). Darkness is flagged strictly above `3.0 V` (`v_light > 3.0`), and the buzzer stays silent in Light mode even if temperature or humidity is out of range.
-- **Active-low external buttons:** `PC11`, `PC12`, and `PC13` sit behind external 4.7 kΩ pull-ups and 470 Ω series resistors (`R5–R7`), so a pressed switch reads `0` and internal pulls are cleared (`PUPDR = 0`). `PC11` is a momentary push button held closed while the system runs—not a latching toggle—so releasing it at any point must drop all outputs.
-- **Proteus target compatibility:** Our C code targets STM32L476RG registers (`RCC->AHB2ENR |= 5UL`), while Proteus runs the schematic on an STM32F401VE through `proteus_l476_compat.h`, `lcd.h`, and `adc.h`.
+- **Inverted light sensor:** The APDS-9002 phototransistor uses a 1 kΩ pull-up (`R1`) to 3.3 V, so brighter light means a lower voltage (`1.24 V` bright up to `3.30 V` dark). Darkness flags strictly above `3.0 V` (`v_light > 3.0`), and the buzzer stays silent in Light mode even during a temperature or humidity fault.
+- **Active-low buttons:** `PC11`, `PC12`, and `PC13` use external 4.7 kΩ pull-ups and 470 Ω series resistors (`R5–R7`), so a press reads `0` and internal pulls stay off (`PUPDR = 0`). `PC11` is a momentary hold-to-run button (it has no latch), so releasing it drops all outputs.
+- **Proteus compatibility:** The C code targets STM32L476RG registers (`RCC->AHB2ENR |= 5UL`). Inside Proteus, the schematic runs on an STM32F401VE through `proteus_l476_compat.h`, `lcd.h`, and `adc.h`.
 
-The interactive bench on this page and at [`/labs/stm32-env-monitor`](/labs/stm32-env-monitor) is a hand-ported `no_std` Rust-WASM behavioral model of `firmware/stm32-env-monitor/main.c`. It reproduces the quantization, thresholds, LED rules, and `Delay(500)` loop timing, rather than executing compiled STM32 machine code or modeling every silicon peripheral register.
+The interactive simulator below (and at [`/labs/stm32-env-monitor`](/labs/stm32-env-monitor)) is a hand-ported `no_std` Rust-WASM behavioral model of `firmware/stm32-env-monitor/main.c`. It matches the ADC rounding, thresholds, LED rules, and `Delay(500)` loop delay. It does not run compiled STM32 machine code or model every hardware register.
 
 ## Design & Tradeoffs
 
 <Stm32SignalChain />
 
-You can drive the inputs directly below—including the **30.0% Quantization Edge** preset and the **16 ms polling (simulated timer)** mode that shows how responsiveness changes compared to blocking `Delay(500)`. The standalone bench view lives at [`/labs/stm32-env-monitor`](/labs/stm32-env-monitor).
+Try the controls below. Check the **30.0% Quantization Edge** preset to trigger the rounding quirk, or switch to **16 ms polling (simulated timer)** to feel how much faster the buttons respond than with `Delay(500)`. You can also open the [standalone lab page](/labs/stm32-env-monitor).
 
 <Stm32EnvBench idPrefix="proj-stm32" />
 
@@ -264,8 +264,8 @@ Every mode, threshold boundary, LED truth-table entry, and buzzer exemption was 
 
 ## What I Would Change Next Time
 
-- **Replace blocking `Delay(500)` with a hardware timer interrupt:** Right now, pressing `PC12` or `PC13` between polls waits up to half a second before the LCD updates. Moving the 500 ms sensor cadence into a hardware timer interrupt while polling buttons at ~16 ms fixes the lag; the simulator's **16 ms polling (simulated timer)** toggle models that responsiveness gain without changing the threshold math.
-- **Multi-sample ADC averaging:** Averaging 8 or 16 `ADC1` conversions per channel would smooth out high-frequency analog noise on real silicon instead of reacting to single-sample jitter.
-- **In-place LCD cursor updates:** Calling `lcd_clear()` on every pass causes noticeable flicker on physical HD44780 glass. Updating fixed DDRAM coordinates with trailing spaces would keep the screen steady.
+- **Replace `Delay(500)` with a hardware timer interrupt:** Pressing `PC12` or `PC13` between reads can wait up to half a second before the screen reacts. A hardware timer for the 500 ms sensor cycle plus ~16 ms button checks removes that lag, which the simulator's **16 ms polling (simulated timer)** toggle previews.
+- **Average multiple ADC samples:** Averaging 8 or 16 readings per channel would calm down electrical noise on a real board.
+- **Update the LCD in place:** Calling `lcd_clear()` on every pass makes a real HD44780 screen flicker. Overwriting fixed positions with trailing spaces keeps it steady.
 
 [^1]: Normal temperature ($18.0\,^\circ\text{C} \le T \le 28.0\,^\circ\text{C}$) and normal humidity ($30.0\% \le \text{RH} \le 60.0\%$) use inclusive bounds, flagging faults only on `< 30.0` or `> 60.0`. Because 12-bit quantization rounds `30.0%` down to code `1402` (`29.9977%`), `rh < 30.0` evaluates `true` while a 2-decimal formatter rounds `29.9977` up to `30.00 %`.

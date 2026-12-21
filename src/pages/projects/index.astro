@@ -13,14 +13,14 @@ const entries = (
 
 <BaseLayout
   title={`Projects — ${SITE.name}`}
-  description="Engineering datasheets and technical case studies across embedded firmware, digital hardware, and systems software."
+  description="Project writeups covering STM32 firmware, a self-hosted Debian server, and an autonomous robot car."
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-lg">
       <PageHeader
-        eyebrow="INDEX // DATASHEETS"
-        title="Engineering Projects"
-        description="Technical case studies documented as structured engineering datasheets with hardware parameters, equations, and reproducible verification notes."
+        eyebrow="INDEX // PROJECTS"
+        title="Projects"
+        description="Writeups for my firmware, hardware, and Linux projects. Each one covers how it works, the problems that came up, and the test results."
         uppercase
       />
     </div>
@@ -48,13 +48,11 @@ const entries = (
       ) : (
         <div class="max-w-2xl space-y-5 rounded-md border border-border-subtle bg-elevated p-6 sm:p-8">
           <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-            {"STATUS // NO PUBLISHED DATASHEETS YET"}
+            {"STATUS // NO PROJECTS YET"}
           </p>
-          <h2 class="text-xl font-semibold">Datasheet engine active; case studies queued.</h2>
+          <h2 class="text-xl font-semibold">No published projects yet.</h2>
           <p class="text-sm leading-relaxed text-ink-secondary">
-            The MDX datasheet pipeline, math rendering, and typed content schema are deployed.
-            Verified project write-ups will appear here once hardware and software measurements are
-            finalized.
+            Project writeups will appear here once they are ready.
           </p>
           <ButtonLink href="/" variant="outline">
             <span aria-hidden="true">&larr;</span>

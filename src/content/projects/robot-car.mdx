@@ -1,6 +1,6 @@
 ---
 title: "3D-Printed Autonomous Robot Car"
-summary: "2nd-place autonomous brushless RWD robot car built for AUS NGN 110 (700+ students). Adapted Carduino II PLA+ chassis with a 2:1 herringbone gear reduction, A2212/13T 1000KV outrunner, MG90S steering servo, ELEGOO UNO R3 open-loop timing, and a proposed Rev 2 closed-loop design."
+summary: "2nd-place 3D-printed autonomous robot car built for AUS NGN 110 (700+ students). Competed with open-loop timed steering, and followed up with a proposed Rev 2 closed-loop design."
 date: 2024-12-01
 domain: "hardware"
 course: "NGN 110"
@@ -15,18 +15,18 @@ import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArc
 
 ## At a Glance
 
-- **What:** 3D-printed rear-wheel-drive autonomous car running a timed `50 Hz` PWM sequence on an Arduino controller for the 22nd NGN110 Competition (EcoVelocity Arduino Car Challenge).
-- **Role & Course:** 5-person team for AUS `NGN 110` (Fall 2024); team lead; handled FreeCAD edits, PLA+ printing, perfboard soldering, multimeter debugging, and autonomous tuning.
-- **Stack:** FreeCAD, Cura, PLA+ on a Creality Ender-3 V2, `A2212/13T 1000KV` brushless outrunner, `2:1` herringbone gear reduction, `TowerPro MG90S` servo, `ELEGOO UNO R3` (`<Servo.h>`), and a `J Power 4200 mAh 3S` LiPo.
-- **Key Result:** Placed 2nd overall out of 700+ competing students, finishing the single official run in an estimated `~4.5–5.5 s` (stopwatch/video estimate; exact official time was not published) at `~11%` race throttle. Based on that estimate, we were roughly half or less of the 1st-place run time, while an `~850 g` total mass cost us 1st under the time-vs-weight scoring formula.
+- **What:** 3D-printed rear-wheel-drive robot car running a timed steering sequence for the 22nd NGN 110 EcoVelocity Challenge.
+- **Role & Course:** Team lead for a 5-person group at AUS (Fall 2024); handled CAD edits, 3D printing, soldering, debugging, and tuning.
+- **Build:** PLA+ chassis in FreeCAD, brushless rear-wheel drive, metal-gear steering servo, Arduino controller, and a 3S LiPo battery.
+- **Key Result:** Placed 2nd out of 700+ students with an estimated `~4.5–5.5 s` run (unofficial timing). Heavy battery weight (`~850 g`) cost us 1st place.
 
 ## Problem & Constraint
 
-The Fall 2024 EcoVelocity track was a U-shaped hairpin layout on smooth taped plywood. Two `5 m × 1 m` parallel straights were separated by a `1 m` inner gap and joined by a `180°` semicircle (`0.5 m` inner radius, `1.0 m` lane width), giving a centerline length of roughly `13.14 m`.
+The Fall 2024 EcoVelocity track was a U-shaped hairpin on smooth taped plywood: two `5 m × 1 m` straights separated by a `1 m` gap and joined by a `180°` turn (`0.5 m` inner radius, `1.0 m` lane width), about `13.14 m` along the centerline.
 
 Competition rules required a fully autonomous start-to-finish run. Bluetooth was allowed only for start and stop commands, so we kept a Bluetooth module on the bench to trigger test runs and removed it before race day after it behaved flakily.
 
-Scoring combined run time and total vehicle mass as a ratio, which set up the main tradeoff of the build. Our car completed the course cleanly on its single official run in an estimated `~4.5–5.5 s` at `~11%` conservative race throttle (a stopwatch/video estimate, since exact official run times were not published; faster tests dropped below `4.5 s`). That estimate put us at roughly half or less of the 1st-place run time, but the oversized `4200 mAh 3S` battery pushed total mass to `~850 g`. Under the time-vs-weight formula, that mass penalty let a much lighter design take 1st place.
+Scoring weighed run time against total car weight. On our single official run, the car finished cleanly in an estimated `~4.5–5.5 s` at `~11%` throttle (stopwatch and video estimate, since official times were not published; faster test runs broke `4.5 s`). That put us at roughly half the 1st-place run time or less, but our oversized `4200 mAh 3S` battery brought the car to `~850 g`—heavy enough that a much lighter car beat us on the score formula.
 
 ## Design & Tradeoffs
 

@@ -1,6 +1,6 @@
 ---
 title: "Self-Hosted Debian Home Server"
-summary: "In-progress headless Debian 13.8 home server setup on a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS-encrypted SSD), pairing native systemd core services with rootless Podman Quadlets for private remote access without opening router ports."
+summary: "In-progress Debian 13.8 home server on a spare HP EliteBook. Runs core services on systemd and apps in rootless Podman Quadlets for private remote access without opening router ports."
 date: 2026-12-19
 domain: "systems"
 status: "in-progress"
@@ -14,10 +14,10 @@ import HomelabTopology from "@components/diagrams/HomelabTopology.astro";
 
 ## At a Glance
 
-- **Hardware:** HP EliteBook (Intel i5-8265U, 16 GB DDR4, 512 GB LUKS-encrypted SSD)
-- **OS & Runtime (target):** Headless Debian 13.8 with full-disk LUKS encryption, native `systemd` services + rootless Podman Quadlets
-- **Access & Auth:** Private WireGuard mesh (zero open router ports), Caddy HTTPS, Authelia `forward_auth` SSO + 2FA
-- **Status:** Setup in progress (Debian 13.8 install and Quadlet rollout not yet complete); runtime measurements remain `TBD` until the box is live
+- **What:** Headless Debian 13.8 home server on a spare HP EliteBook for private Git, DNS ad blocking, and small web apps.
+- **Hardware:** Intel i5-8265U, 16 GB DDR4 RAM, and a single 512 GB LUKS-encrypted SSD.
+- **Setup:** Native systemd for core networking and backups, rootless Podman Quadlets for apps, WireGuard VPN, and Authelia login.
+- **Status:** In progress; live power, memory, and restore numbers are still `TBD` until the install is finished.
 
 <HomelabTopology/>
 
