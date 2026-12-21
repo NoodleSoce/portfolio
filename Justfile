@@ -43,6 +43,16 @@ pdf:
     mkdir -p public
     typst compile cv/omar-hamdan-cv.typ public/omar-hamdan-cv.pdf
 
+# Compile CV Typst source to a temp file to check it builds (read-only)
+check-pdf:
+    @if [[ ! -f cv/omar-hamdan-cv.typ ]]; then \
+        echo "Error: cv/omar-hamdan-cv.typ not found. Create it before running 'just check-pdf'." >&2; \
+        exit 1; \
+    fi
+    @tmp_dir="$(mktemp -d)"; \
+    trap 'rm -rf "$tmp_dir"' EXIT; \
+    typst compile cv/omar-hamdan-cv.typ "$tmp_dir/omar-hamdan-cv.pdf"
+
 # Build production site and run Playwright + axe UI suite against astro preview
 test-ui *args:
     pnpm astro build

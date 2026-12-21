@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 import Badge from "@components/ui/Badge.astro";
+import { STATUS_LABEL } from "@data/projects";
 import { HOME_SECTIONS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
@@ -16,12 +17,6 @@ const projectsById = new Map(publishedProjects.map((entry) => [entry.id, entry])
 const selectedProjects = SHELF_ORDER.map((id) => projectsById.get(id)).filter(
   (entry): entry is NonNullable<typeof entry> => entry !== undefined,
 );
-
-const STATUS_LABEL = {
-  completed: "COMPLETED",
-  "in-progress": "IN PROGRESS",
-  archived: "ARCHIVED",
-} as const;
 ---
 
 <BaseLayout>

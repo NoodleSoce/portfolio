@@ -1,13 +1,14 @@
 ---
 import Badge from "@components/ui/Badge.astro";
+import { type ProjectDomain, type ProjectStatus, STATUS_LABEL } from "@data/projects";
 
 interface Props {
   href: string;
   title: string;
   summary: string;
   date: Date;
-  domain: "embedded" | "systems" | "networks" | "hardware" | "software";
-  status: "completed" | "in-progress" | "archived";
+  domain: ProjectDomain;
+  status: ProjectStatus;
   stack: readonly string[];
   course?: string | undefined;
   featured?: boolean | undefined;
@@ -28,12 +29,6 @@ const {
 } = Astro.props;
 
 const isoDate = date.toISOString().slice(0, 10);
-
-const STATUS_LABEL: Record<Props["status"], string> = {
-  completed: "COMPLETED",
-  "in-progress": "IN PROGRESS",
-  archived: "ARCHIVED",
-};
 ---
 
 <article

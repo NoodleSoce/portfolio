@@ -1,13 +1,19 @@
 ---
 import Badge from "@components/ui/Badge.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
+import {
+  type ProjectDomain,
+  type ProjectStatus,
+  STATUS_DOT_TONE,
+  STATUS_LABEL,
+} from "@data/projects";
 
 interface Props {
   title: string;
   summary: string;
   date: Date;
-  domain: "embedded" | "systems" | "networks" | "hardware" | "software";
-  status: "completed" | "in-progress" | "archived";
+  domain: ProjectDomain;
+  status: ProjectStatus;
   stack: readonly string[];
   course?: string | undefined;
   repoUrl?: string | undefined;
@@ -17,12 +23,6 @@ interface Props {
 const { title, summary, date, domain, status, stack, course, repoUrl, draft = false } = Astro.props;
 
 const isoDate = date.toISOString().slice(0, 10);
-
-const STATUS_LABEL: Record<Props["status"], string> = {
-  completed: "COMPLETED",
-  "in-progress": "IN PROGRESS",
-  archived: "ARCHIVED",
-};
 ---
 
 <header class="drafting-rule-grid border-b border-border-subtle">
@@ -54,11 +54,7 @@ const STATUS_LABEL: Record<Props["status"], string> = {
 
       <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
         <Badge tone="accent" inline>{domain}</Badge>
-        <Badge
-          tone="surface"
-          inline
-          dot={status === "completed" ? "accent" : status === "in-progress" ? "strong" : "muted"}
-        >
+        <Badge tone="surface" inline dot={STATUS_DOT_TONE[status]}>
           {STATUS_LABEL[status]}
         </Badge>
         {course && (
