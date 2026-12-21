@@ -143,9 +143,9 @@
   row-gutter: 0.62em,
   align: (left + top, left + top),
   strong[Languages:], [C, C++, Python, TypeScript, ARM Assembly, Bash, MATLAB],
-  strong[Web:], [React, Astro],
-  strong[Data & Databases:], [PostgreSQL, SQLite, NumPy, Pandas],
-  strong[Hardware & Tools:], [STM32, KiCad, Linux, Git, Docker, Podman],
+  strong[Hardware & Systems:], [STM32, Linux, Podman, Git, Astro],
+  strong[Data & Libraries:], [SQLite, NumPy, Pandas],
+  strong[Coursework & Familiar:], [React, PostgreSQL, KiCad, Docker],
 )
 
 // Honors & Competitions

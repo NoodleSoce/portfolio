@@ -8,28 +8,22 @@ description: "Write and run Playwright + axe UI, theme, accessibility, and CSP t
 
 ## Harness Rules
 
-- Tests live in `tests/` and use `@playwright/test` with `@axe-core/playwright`.
-- Always test the built static output via `astro preview`, never `astro dev`. `playwright.config.ts` starts `pnpm astro preview --host 127.0.0.1 --port 4322 --ignore-lock` with `reuseExistingServer: false`.
-- Run `just test-ui` (`pnpm astro build` + `pnpm playwright test`). Pass focused args while iterating (e.g., `just test-ui tests/ui.spec.ts` or `just test-ui --grep "/labs"`), then run the full suite before finishing.
+- Browser E2E/a11y tests live in `tests/ui.spec.ts` (`@playwright/test` + `@axe-core/playwright`); pure-TypeScript unit/physics tests live in `tests/unit/*.test.ts` (`node --test`, ignored by Playwright via `playwright.config.ts`).
+- Always test built static output via `astro preview` on port `4322` (`reuseExistingServer: false`), never `astro dev`.
+- Run `just test-ui` (builds + runs Playwright), or `pnpm playwright test` directly after `just verify`. Pass `--grep` while iterating, then run the full suite before finishing.
 
 ## Required Coverage
 
-- Current route matrix in `tests/ui.spec.ts`: `/`, `/projects/stm32-env-monitor`, `/labs/stm32-env-monitor` (add new key routes as they land).
-- Test every route across both viewports: desktop `1440x900` and mobile `390x844`.
-- Test both `light` and `dark` schemes via `page.emulateMedia({ colorScheme: theme })` and assert `html[data-theme]`.
-- Assert HTTP `200` and wait for `networkidle` plus a short settle window (`250 ms`) so canvases, theme observers, and WASM finish initializing.
+- Active route matrix in `tests/ui.spec.ts` (10 routes): `/`, `/about`, `/projects`, `/projects/stm32-env-monitor`, `/projects/robot-car`, `/projects/debian-home-server`, `/labs`, `/labs/stm32-env-monitor`, `/labs/robot-car-sim`, `/404`.
+- Test every route across desktop (`1440x900`) and mobile (`390x844`), and both `light` and `dark` color schemes (`html[data-theme]`).
+- Assert HTTP `200` and wait deterministically for fonts, interactive benches (`data-state="ready"` / `data-sim-state="ready"`), and a paint frame — avoid arbitrary `waitForTimeout` sleeps.
 
-## Runtime Errors & CSP
+## Runtime Errors, CSP & Accessibility
 
-- Collect `console` errors, `pageerror` exceptions, console CSP messages, and DOM `securitypolicyviolation` events (via `page.addInitScript` recording into `window.__cspViolations`).
-- Assert all four arrays are empty on every route/viewport/theme cell.
-
-## Accessibility (axe)
-
-- Run `AxeBuilder` with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and assert zero violations with route/viewport/theme diagnostics in failure messages.
-- Never add new axe rule exclusions to hide regressions; only existing `TODO(Slice 3C)` exclusions remain until resolved.
+- Collect `console` errors, `pageerror` exceptions, console CSP messages, and DOM `securitypolicyviolation` events (`window.__cspViolations`); assert all four arrays are empty.
+- Run `AxeBuilder` with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` with **zero disabled axe rules**. Never disable rules to hide regressions.
 
 ## Verification
 
-- Run `just test-ui` and `just verify` after test or UI/CSP edits.
+- Finish with `just verify` and `pnpm playwright test`.
 - Confirm `test-results/` is not staged or committed.

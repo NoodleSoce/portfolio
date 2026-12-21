@@ -51,7 +51,7 @@ const tocHeadings = headings.filter((heading) => heading.depth === 2 || heading.
                 href={`#${heading.slug}`}
                 data-toc-link
                 class:list={[
-                  "block -ml-px border-l-2 border-transparent py-1.5 pr-1 font-mono text-[12px] leading-snug text-ink-muted no-underline transition-colors hover:text-ink-primary",
+                  "block -ml-px border-l-2 border-transparent py-1.5 pr-1 font-mono text-xs leading-snug text-ink-muted no-underline transition-colors hover:text-ink-primary",
                   heading.depth === 3 ? "pl-5" : "pl-3",
                 ]}
               >

@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import SpecHeader from "@components/datasheet/SpecHeader.astro";
 import TableOfContents from "@components/datasheet/TableOfContents.astro";
+import { DOMAIN_ACCENT_TOKENS } from "@data/projects";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import type { MarkdownHeading } from "astro";
@@ -17,50 +18,9 @@ const { entry, headings } = Astro.props;
 const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, math, draft } =
   entry.data;
 
-const ACCENT_TOKENS: Readonly<
-  Record<
-    number,
-    {
-      lLight: number;
-      cLight: number;
-      textLLight: number;
-      textCLight: number;
-      lDark: number;
-      cDark: number;
-    }
-  >
-> = {
-  38: {
-    lLight: 0.61,
-    cLight: 0.19,
-    textLLight: 0.5,
-    textCLight: 0.155,
-    lDark: 0.72,
-    cDark: 0.175,
-  },
-  178: {
-    lLight: 0.48,
-    cLight: 0.08,
-    textLLight: 0.48,
-    textCLight: 0.08,
-    lDark: 0.78,
-    cDark: 0.13,
-  },
-  235: {
-    lLight: 0.48,
-    cLight: 0.09,
-    textLLight: 0.48,
-    textCLight: 0.09,
-    lDark: 0.78,
-    cDark: 0.1,
-  },
-};
-
-const accentConfig = accentHue !== undefined ? ACCENT_TOKENS[accentHue] : undefined;
-const scopeStyle =
-  accentHue !== undefined
-    ? `--accent-hue: ${accentHue}; --accent-l-light: ${accentConfig?.lLight ?? 0.48}; --accent-chroma-light: ${accentConfig?.cLight ?? 0.08}; --accent-text-l-light: ${accentConfig?.textLLight ?? 0.48}; --accent-text-chroma-light: ${accentConfig?.textCLight ?? 0.08}; --accent-l-dark: ${accentConfig?.lDark ?? 0.78}; --accent-chroma-dark: ${accentConfig?.cDark ?? 0.1};`
-    : undefined;
+const accentConfig = DOMAIN_ACCENT_TOKENS[domain];
+const resolvedHue = accentHue ?? accentConfig.hue;
+const scopeStyle = `--accent-hue: ${resolvedHue}; --accent-l-light: ${accentConfig.lLight}; --accent-chroma-light: ${accentConfig.cLight}; --accent-text-l-light: ${accentConfig.textLLight}; --accent-text-chroma-light: ${accentConfig.textCLight}; --accent-l-dark: ${accentConfig.lDark}; --accent-chroma-dark: ${accentConfig.cDark};`;
 ---
 
 <BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
