@@ -17,11 +17,26 @@ const { entry, headings } = Astro.props;
 const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
   entry.data;
 
-const scopeStyle = accentHue !== undefined ? `--accent-hue: ${accentHue};` : undefined;
+const ACCENT_CHROMA_LIGHT: Readonly<Record<number, number>> = {
+  38: 0.14,
+  178: 0.08,
+  235: 0.09,
+};
+const ACCENT_CHROMA_DARK: Readonly<Record<number, number>> = {
+  38: 0.12,
+  178: 0.13,
+  235: 0.1,
+};
+
+const scopeStyle =
+  accentHue !== undefined
+    ? `--accent-hue: ${accentHue}; --accent-chroma-light: ${ACCENT_CHROMA_LIGHT[accentHue] ?? 0.08}; --accent-chroma-dark: ${ACCENT_CHROMA_DARK[accentHue] ?? 0.1};`
+    : undefined;
 ---
 
 <BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
   <div class="datasheet-scope" style={scopeStyle}>
+    <div class="datasheet-progress" aria-hidden="true"></div>
     <SpecHeader
       title={title}
       summary={summary}
@@ -36,7 +51,7 @@ const scopeStyle = accentHue !== undefined ? `--accent-hue: ${accentHue};` : und
 
     <div class="bench-container py-[var(--space-lg)]">
       <div
-        class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_12.5rem] lg:items-start lg:gap-10 xl:gap-12"
+        class="datasheet-grid grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_12.5rem] lg:items-start lg:gap-10 xl:gap-12"
       >
         <div class="order-first lg:sticky lg:top-[calc(var(--nav-height)+1.5rem)] lg:order-last">
           <TableOfContents headings={headings} />

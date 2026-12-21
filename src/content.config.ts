@@ -15,7 +15,7 @@ const projects = defineCollection({
     course: z.string().optional(),
     status: z.enum(["completed", "in-progress", "archived"]),
     stack: z.array(z.string()).min(1),
-    repoUrl: z.string().url().optional(),
+    repoUrl: z.url().optional(),
     accentHue: z.number().min(0).max(360).optional(),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),

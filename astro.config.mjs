@@ -1,8 +1,9 @@
 // @ts-check
 import { satteri } from "@astrojs/markdown-satteri";
 import mdx from "@astrojs/mdx";
+import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import katex from "katex";
 import { htmlToHast } from "satteri";
 
@@ -85,8 +86,42 @@ const tableScrollWrapperPlugin = {
 };
 
 export default defineConfig({
+  site: "https://portfolio.omarmaherh.workers.dev",
   output: "static",
-  integrations: [mdx()],
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) => !page.includes("/404"),
+    }),
+  ],
+  fonts: [
+    {
+      provider: fontProviders.npm({ remote: false }),
+      name: "IBM Plex Sans",
+      cssVariable: "--font-ibm-plex-sans",
+      weights: [400, 500, 600],
+      styles: ["normal"],
+      subsets: ["latin"],
+      formats: ["woff2"],
+      fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
+      options: {
+        package: "@fontsource/ibm-plex-sans",
+      },
+    },
+    {
+      provider: fontProviders.npm({ remote: false }),
+      name: "IBM Plex Mono",
+      cssVariable: "--font-ibm-plex-mono",
+      weights: [400, 500, 600],
+      styles: ["normal"],
+      subsets: ["latin"],
+      formats: ["woff2"],
+      fallbacks: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+      options: {
+        package: "@fontsource/ibm-plex-mono",
+      },
+    },
+  ],
   markdown: {
     syntaxHighlight: {
       type: "shiki",
@@ -120,7 +155,7 @@ export default defineConfig({
         "font-src 'self'",
       ],
       scriptDirective: {
-        resources: ["'self'", "'wasm-unsafe-eval'"],
+        resources: ["'self'", "'wasm-unsafe-eval'", { resource: "'self'", kind: "element" }],
       },
       styleDirective: {
         resources: [{ resource: "'unsafe-inline'", kind: "attribute" }],

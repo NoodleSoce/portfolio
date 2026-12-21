@@ -430,10 +430,11 @@ mountRobotCarBenches();
 
 <style>
 .rc-bench {
-  --rc-closed: light-dark(oklch(0.42 0.13 185), var(--bench-phosphor));
-  --rc-open: light-dark(oklch(0.54 0.19 38), var(--bench-trigger));
-  --rc-crash: light-dark(oklch(0.5 0.21 25), oklch(0.68 0.2 25));
+  --rc-closed: light-dark(oklch(0.45 0.075 185), var(--bench-phosphor));
+  --rc-open: light-dark(oklch(0.48 0.14 38), var(--bench-trigger));
+  --rc-crash: light-dark(oklch(0.48 0.17 25), oklch(0.78 0.125 25));
 
+  font-variant-numeric: tabular-nums;
   background-image:
     linear-gradient(
       to right,
@@ -575,7 +576,7 @@ mountRobotCarBenches();
 
 .rc-closed-badge {
   border-color: color-mix(in oklab, var(--rc-closed) 55%, var(--border-subtle));
-  background-color: color-mix(in oklab, var(--rc-closed) 14%, transparent);
+  background-color: color-mix(in oklab, var(--rc-closed) 14%, var(--bg-elevated));
   color: var(--text-primary);
 }
 
@@ -632,13 +633,13 @@ mountRobotCarBenches();
 
 .rc-result-pill[data-status="finished"] {
   border-color: color-mix(in oklab, var(--rc-closed) 65%, var(--border-subtle));
-  background-color: color-mix(in oklab, var(--rc-closed) 15%, transparent);
+  background-color: color-mix(in oklab, var(--rc-closed) 15%, var(--bg-elevated));
   color: var(--text-primary);
 }
 
 .rc-result-pill[data-status="crashed"] {
   border-color: color-mix(in oklab, var(--rc-crash) 70%, var(--border-subtle));
-  background-color: color-mix(in oklab, var(--rc-crash) 16%, transparent);
+  background-color: color-mix(in oklab, var(--rc-crash) 16%, var(--bg-elevated));
   color: var(--text-primary);
 }
 

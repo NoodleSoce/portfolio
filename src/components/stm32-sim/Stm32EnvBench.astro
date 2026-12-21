@@ -617,7 +617,7 @@ mountStm32Benches();
   --sim-surface: light-dark(var(--bg-surface), var(--bench-screen));
   --sim-panel-bg: light-dark(
     var(--bg-elevated),
-    color-mix(in oklch, var(--bench-screen) 88%, oklch(0.08 0.004 80))
+    color-mix(in oklab, var(--bench-screen) 88%, oklch(0.08 0.004 80))
   );
   --sim-well-bg: light-dark(var(--bg-surface), oklch(0.11 0.004 80));
   --sim-control-bg: light-dark(var(--bg-surface), oklch(0.155 0.006 80));
@@ -626,27 +626,22 @@ mountStm32Benches();
   --sim-border-subtle: light-dark(var(--border-subtle), var(--bench-grid));
 
   --sim-ink: light-dark(var(--text-primary), var(--bench-ink));
-  --sim-ink-secondary: light-dark(
-    var(--text-secondary),
-    color-mix(in oklch, var(--bench-ink) 65%, transparent)
-  );
-  --sim-ink-muted: light-dark(
-    var(--text-muted),
-    color-mix(in oklch, var(--bench-ink) 52%, transparent)
-  );
+  --sim-ink-secondary: var(--text-secondary);
+  --sim-ink-muted: var(--text-muted);
 
-  --sim-status: light-dark(oklch(0.42 0.125 178), var(--bench-phosphor));
-  --sim-alert: light-dark(oklch(0.54 0.195 36), var(--bench-trigger));
+  --sim-status: light-dark(oklch(0.42 0.072 178), var(--bench-phosphor));
+  --sim-alert: light-dark(oklch(0.45 0.135 36), var(--bench-trigger));
 
+  font-variant-numeric: tabular-nums;
   background-image:
     linear-gradient(
       to right,
-      color-mix(in oklch, var(--sim-border) 32%, transparent) 1px,
+      color-mix(in oklab, var(--sim-border) 32%, transparent) 1px,
       transparent 1px
     ),
     linear-gradient(
       to bottom,
-      color-mix(in oklch, var(--sim-border) 32%, transparent) 1px,
+      color-mix(in oklab, var(--sim-border) 32%, transparent) 1px,
       transparent 1px
     );
   background-size: 1.5rem 1.5rem;
@@ -657,7 +652,7 @@ mountStm32Benches();
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1;
-  color: color-mix(in oklch, var(--sim-status) 55%, var(--sim-border));
+  color: color-mix(in oklab, var(--sim-status) 55%, var(--sim-border));
   pointer-events: none;
   user-select: none;
 }
@@ -682,15 +677,22 @@ mountStm32Benches();
   right: 0.3rem;
 }
 
+.bench-pill,
+[data-sample-count],
+[data-mode-badge],
+[data-bench-status] {
+  background-color: var(--sim-panel-bg);
+}
+
 .bench-pill[data-phase="active"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-panel-bg));
   color: var(--sim-status);
 }
 
 .bench-pill[data-phase="init"] {
   border-color: var(--sim-alert);
-  background-color: color-mix(in oklch, var(--sim-alert) 10%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-alert) 10%, var(--sim-panel-bg));
   color: var(--sim-alert);
 }
 
@@ -699,7 +701,7 @@ mountStm32Benches();
 }
 
 [data-bench-status][data-state="ready"] {
-  border-color: color-mix(in oklch, var(--sim-status) 55%, var(--sim-border-subtle));
+  border-color: color-mix(in oklab, var(--sim-status) 55%, var(--sim-border-subtle));
   color: var(--sim-status);
 }
 
@@ -720,9 +722,9 @@ mountStm32Benches();
 .lcd-bezel[data-powered="true"] {
   border-color: light-dark(
     oklch(0.56 0.07 116),
-    color-mix(in oklch, var(--bench-phosphor) 65%, var(--bench-grid))
+    color-mix(in oklab, var(--bench-phosphor) 65%, var(--bench-grid))
   );
-  background-color: light-dark(oklch(0.84 0.095 116), oklch(0.16 0.032 178));
+  background-color: light-dark(oklch(0.84 0.095 116), oklch(0.16 0.024 178));
 }
 
 .lcd-row {
@@ -738,32 +740,37 @@ mountStm32Benches();
   aspect-ratio: 5 / 7;
   border-radius: 1px;
   border: 1px solid
-    light-dark(oklch(0.82 0.02 105), color-mix(in oklch, var(--bench-grid) 55%, transparent));
+    light-dark(oklch(0.82 0.02 105), color-mix(in oklab, var(--bench-grid) 55%, transparent));
   background-color: light-dark(
     oklch(0.86 0.02 105),
-    color-mix(in oklch, var(--bench-screen) 75%, transparent)
+    color-mix(in oklab, var(--bench-screen) 75%, transparent)
   );
   font-family: var(--font-mono);
   font-size: clamp(0.75rem, 2.9vw, 1.2rem);
   font-weight: 500;
   line-height: 1;
-  color: light-dark(oklch(0.62 0.02 105), color-mix(in oklch, var(--bench-ink) 25%, transparent));
+  color: light-dark(oklch(0.62 0.02 105), color-mix(in oklab, var(--bench-ink) 25%, transparent));
   user-select: none;
 }
 
 .lcd-bezel[data-powered="true"] .lcd-cell {
   border-color: light-dark(
     oklch(0.71 0.08 116),
-    color-mix(in oklch, var(--bench-phosphor) 22%, var(--bench-grid))
+    color-mix(in oklab, var(--bench-phosphor) 22%, var(--bench-grid))
   );
   background-color: light-dark(
     oklch(0.8 0.09 116),
-    color-mix(in oklch, var(--bench-phosphor) 7%, oklch(0.14 0.025 178))
+    color-mix(in oklab, var(--bench-phosphor) 7%, oklch(0.14 0.02 178))
   );
   color: light-dark(oklch(0.2 0.03 120), var(--bench-phosphor));
 }
 
 /* LED Output Bank */
+.led-tile,
+.buzzer-tile {
+  background-color: var(--sim-well-bg);
+}
+
 .led-diode {
   display: inline-block;
   width: 0.7rem;
@@ -778,8 +785,8 @@ mountStm32Benches();
 }
 
 .led-tile[data-lit="true"][data-led-role="status"] {
-  border-color: color-mix(in oklch, var(--sim-status) 65%, var(--sim-border-subtle));
-  background-color: color-mix(in oklch, var(--sim-status) 10%, transparent);
+  border-color: color-mix(in oklab, var(--sim-status) 65%, var(--sim-border-subtle));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-panel-bg));
 }
 
 .led-tile[data-lit="true"][data-led-role="status"] .led-diode {
@@ -792,8 +799,8 @@ mountStm32Benches();
 }
 
 .led-tile[data-lit="true"][data-led-role="alert"] {
-  border-color: color-mix(in oklch, var(--sim-alert) 70%, var(--sim-border-subtle));
-  background-color: color-mix(in oklch, var(--sim-alert) 10%, transparent);
+  border-color: color-mix(in oklab, var(--sim-alert) 70%, var(--sim-border-subtle));
+  background-color: color-mix(in oklab, var(--sim-alert) 10%, var(--sim-panel-bg));
 }
 
 .led-tile[data-lit="true"][data-led-role="alert"] .led-diode {
@@ -821,7 +828,7 @@ mountStm32Benches();
 
 .buzzer-tile[data-active="true"] {
   border-color: var(--sim-alert);
-  background-color: color-mix(in oklch, var(--sim-alert) 10%, transparent);
+  background-color: color-mix(in oklab, var(--sim-alert) 10%, var(--sim-panel-bg));
 }
 
 .buzzer-tile[data-active="true"] .buzzer-indicator {
@@ -861,13 +868,13 @@ mountStm32Benches();
 
 .bench-btn:hover {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 10%, var(--sim-control-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 10%, var(--sim-control-bg));
 }
 
 .bench-btn[data-active="true"],
 .bench-btn[data-enabled="true"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-control-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-control-bg));
   color: var(--sim-status);
 }
 
@@ -885,7 +892,7 @@ mountStm32Benches();
 
 .hw-push-btn:hover {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 8%, var(--sim-control-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 8%, var(--sim-control-bg));
 }
 
 .hw-push-btn .hw-pin-level {
@@ -894,7 +901,7 @@ mountStm32Benches();
 
 .hw-push-btn[data-pressed="true"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-control-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-control-bg));
 }
 
 .hw-push-btn[data-pressed="true"] .hw-pin-level {
@@ -931,7 +938,7 @@ mountStm32Benches();
   border-radius: var(--radius-sm);
   border: 1px solid var(--sim-status);
   background-color: light-dark(
-    color-mix(in oklch, var(--sim-status) 14%, var(--bg-elevated)),
+    color-mix(in oklab, var(--sim-status) 14%, var(--bg-elevated)),
     oklch(0.2 0.02 180)
   );
   transition: background-color 120ms ease;
@@ -939,7 +946,7 @@ mountStm32Benches();
 
 .bench-slider:hover::-webkit-slider-thumb {
   background-color: light-dark(
-    color-mix(in oklch, var(--sim-status) 24%, var(--bg-elevated)),
+    color-mix(in oklab, var(--sim-status) 24%, var(--bg-elevated)),
     oklch(0.26 0.03 180)
   );
 }
@@ -957,7 +964,7 @@ mountStm32Benches();
   border-radius: var(--radius-sm);
   border: 1px solid var(--sim-status);
   background-color: light-dark(
-    color-mix(in oklch, var(--sim-status) 14%, var(--bg-elevated)),
+    color-mix(in oklab, var(--sim-status) 14%, var(--bg-elevated)),
     oklch(0.2 0.02 180)
   );
   transition: background-color 120ms ease;
@@ -965,7 +972,7 @@ mountStm32Benches();
 
 .bench-slider:hover::-moz-range-thumb {
   background-color: light-dark(
-    color-mix(in oklch, var(--sim-status) 24%, var(--bg-elevated)),
+    color-mix(in oklab, var(--sim-status) 24%, var(--bg-elevated)),
     oklch(0.26 0.03 180)
   );
 }
@@ -1002,38 +1009,38 @@ mountStm32Benches();
 .reg-bit-pill,
 .reg-idr-pill,
 .flag-pill {
-  background-color: light-dark(var(--bg-surface), transparent);
+  background-color: var(--sim-well-bg);
   color: var(--sim-ink-secondary);
 }
 
 .reg-bit-pill[data-high="true"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-panel-bg));
   color: var(--sim-status);
 }
 
 .reg-bit-pill[data-odr-bit="9"][data-high="true"] {
   border-color: var(--sim-alert);
-  background-color: color-mix(in oklch, var(--sim-alert) 10%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-alert) 10%, var(--sim-panel-bg));
   color: var(--sim-alert);
 }
 
 .reg-idr-pill[data-pressed="true"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-panel-bg));
   color: var(--sim-status);
 }
 
 .flag-pill[data-active="true"] {
   border-color: var(--sim-alert);
-  background-color: color-mix(in oklch, var(--sim-alert) 10%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-alert) 10%, var(--sim-panel-bg));
   color: var(--sim-alert);
 }
 
 .flag-pill[data-flag="started"][data-active="true"],
 .flag-pill[data-flag="selector"][data-active="true"] {
   border-color: var(--sim-status);
-  background-color: color-mix(in oklch, var(--sim-status) 12%, var(--sim-panel-bg));
+  background-color: color-mix(in oklab, var(--sim-status) 12%, var(--sim-panel-bg));
   color: var(--sim-status);
 }
 

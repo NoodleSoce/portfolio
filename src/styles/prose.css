@@ -1,9 +1,44 @@
 .datasheet-scope {
   --accent-primary: light-dark(
-    oklch(0.58 0.195 var(--accent-hue)),
-    oklch(0.74 0.18 var(--accent-hue))
+    oklch(0.48 var(--accent-chroma-light, 0.08) var(--accent-hue)),
+    oklch(0.78 var(--accent-chroma-dark, 0.1) var(--accent-hue))
   );
-  --accent-subtle: color-mix(in oklch, var(--accent-primary) 12%, transparent);
+  --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
+}
+
+.datasheet-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  height: 2px;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background-color: var(--accent-primary);
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .datasheet-progress {
+    animation: datasheet-progress-scale linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes datasheet-progress-scale {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .datasheet-progress {
+    display: none;
+  }
 }
 
 .datasheet-prose {
@@ -337,4 +372,106 @@
 .toc-rail a[data-toc-link][aria-current="location"] {
   border-left-color: var(--accent-primary);
   color: var(--text-primary);
+}
+
+@page {
+  margin: 1.4cm;
+}
+
+@media print {
+  html,
+  body {
+    color-scheme: light;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  html:root,
+  html:root[data-theme="light"],
+  html:root[data-theme="dark"] {
+    color-scheme: light;
+  }
+
+  body > header,
+  body > footer,
+  .skip-link,
+  .datasheet-progress,
+  .toc-details,
+  .toc-rail,
+  .stm32-bench,
+  .rc-bench,
+  .datasheet-back-nav {
+    display: none;
+  }
+
+  .datasheet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .datasheet-prose {
+    max-width: none;
+    color: var(--text-primary);
+    font-size: 10pt;
+    line-height: 1.5;
+  }
+
+  @scope (.datasheet-prose) to (.not-prose) {
+    p,
+    ul,
+    ol,
+    blockquote,
+    .footnotes,
+    section[data-footnotes] {
+      max-width: none;
+    }
+
+    h2,
+    h3,
+    h4 {
+      break-after: avoid;
+    }
+
+    blockquote,
+    figure,
+    svg,
+    tr,
+    pre,
+    pre.astro-code,
+    .table-scroll,
+    .katex-display {
+      break-inside: avoid;
+    }
+
+    pre,
+    pre.astro-code {
+      overflow: visible;
+      max-width: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 8.5pt;
+    }
+
+    .table-scroll {
+      overflow: visible;
+      max-width: none;
+      border-color: var(--border-strong);
+      background-color: var(--bg-elevated);
+    }
+
+    .table-scroll table {
+      width: 100%;
+      font-size: 8.5pt;
+    }
+
+    .table-scroll thead {
+      display: table-header-group;
+    }
+
+    :scope .katex-display {
+      overflow: visible;
+      max-width: none;
+      border-color: var(--border-subtle);
+      background-color: var(--bg-elevated);
+    }
+  }
 }

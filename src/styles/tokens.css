@@ -6,30 +6,32 @@
   --bg-surface: light-dark(oklch(0.935 0.009 85), oklch(0.17 0.005 80));
   --bg-elevated: light-dark(oklch(0.985 0.004 85), oklch(0.21 0.006 80));
   --border-subtle: light-dark(oklch(0.84 0.01 82), oklch(0.27 0.006 80));
-  --border-strong: light-dark(oklch(0.55 0.012 80), oklch(0.48 0.008 80));
+  --border-strong: light-dark(oklch(0.55 0.012 80), oklch(0.55 0.008 80));
   --text-primary: light-dark(oklch(0.18 0.008 75), oklch(0.95 0.004 85));
-  --text-secondary: light-dark(oklch(0.4 0.01 78), oklch(0.75 0.006 82));
-  --text-muted: light-dark(oklch(0.54 0.01 80), oklch(0.58 0.006 82));
+  --text-secondary: light-dark(oklch(0.38 0.01 78), oklch(0.84 0.006 82));
+  --text-muted: light-dark(oklch(0.49 0.01 80), oklch(0.77 0.006 82));
 
-  /* Precision Accent */
+  /* Precision Accent (in-gamut sRGB across Paper & Carbon) */
   --accent-hue: 38;
+  --accent-chroma-light: 0.14;
+  --accent-chroma-dark: 0.12;
   --accent-primary: light-dark(
-    oklch(0.58 0.195 var(--accent-hue)),
-    oklch(0.74 0.18 var(--accent-hue))
+    oklch(0.48 var(--accent-chroma-light) var(--accent-hue)),
+    oklch(0.78 var(--accent-chroma-dark) var(--accent-hue))
   );
-  --accent-subtle: color-mix(in oklch, var(--accent-primary) 12%, transparent);
+  --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 
   /* Dual-mode Instrument Tokens (Light: Drafting Paper Plotter / Dark: Carbon Oscilloscope) */
   --bench-screen: light-dark(oklch(0.95 0.008 85), oklch(0.125 0.005 80));
   --bench-grid: light-dark(oklch(0.83 0.01 82), oklch(0.23 0.008 180));
-  --bench-phosphor: light-dark(oklch(0.45 0.13 185), oklch(0.76 0.145 182));
-  --bench-trigger: light-dark(oklch(0.54 0.19 38), oklch(0.75 0.185 40));
+  --bench-phosphor: light-dark(oklch(0.45 0.075 185), oklch(0.79 0.13 182));
+  --bench-trigger: light-dark(oklch(0.48 0.14 38), oklch(0.78 0.125 40));
   --bench-ink: light-dark(oklch(0.18 0.008 75), oklch(0.92 0.005 85));
 
-  /* Typography */
-  --font-display: "Geist Variable", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Typography (Astro 7 native Fonts API) */
+  --font-display: var(--font-ibm-plex-sans);
+  --font-body: var(--font-ibm-plex-sans);
+  --font-mono: var(--font-ibm-plex-mono);
 
   /* Precision Radii */
   --radius-sm: 2px;

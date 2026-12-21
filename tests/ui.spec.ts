@@ -91,10 +91,6 @@ for (const route of ROUTES) {
 
         const axeResults = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-          .disableRules([
-            // TODO(Slice 3C): re-enable once OKLCH contrast tokens are updated
-            "color-contrast",
-          ])
           .analyze();
 
         expect(
@@ -239,6 +235,79 @@ test("serves public CV PDF cleanly", async ({ request }) => {
   expect(response.headers()["content-type"] ?? "").toMatch(/application\/pdf/i);
   const body = await response.body();
   expect(body.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+});
+
+test("serves SEO assets, canonical/OG metadata, and local IBM Plex fonts without external requests", async ({
+  page,
+  request,
+}) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain(
+    "Sitemap: https://portfolio.omarmaherh.workers.dev/sitemap-index.xml",
+  );
+
+  const sitemapIndex = await request.get("/sitemap-index.xml");
+  expect(sitemapIndex.status()).toBe(200);
+  expect(await sitemapIndex.text()).toContain("sitemap-0.xml");
+
+  const sitemap0 = await request.get("/sitemap-0.xml");
+  expect(sitemap0.status()).toBe(200);
+  const sitemapXml = await sitemap0.text();
+  expect(sitemapXml).toContain("https://portfolio.omarmaherh.workers.dev/");
+  expect(sitemapXml).not.toContain("/404");
+
+  const ogImage = await request.get("/og-image.png");
+  expect(ogImage.status()).toBe(200);
+  expect(ogImage.headers()["content-type"] ?? "").toMatch(/image\/png/i);
+  const ogBytes = await ogImage.body();
+  expect(ogBytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+
+  const externalRequests: string[] = [];
+  page.on("request", (req) => {
+    const url = req.url();
+    if (!url.startsWith("http://127.0.0.1:4322") && !url.startsWith("data:")) {
+      externalRequests.push(url);
+    }
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  expect(externalRequests).toEqual([]);
+
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://portfolio.omarmaherh.workers.dev/",
+  );
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    "content",
+    "https://portfolio.omarmaherh.workers.dev/",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://portfolio.omarmaherh.workers.dev/og-image.png",
+  );
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+    "content",
+    "summary_large_image",
+  );
+
+  const loadedFamilies = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return Array.from(
+      new Set(
+        Array.from(document.fonts)
+          .filter((font) => font.status === "loaded")
+          .map((font) => font.family.replace(/^["']|["']$/g, "")),
+      ),
+    );
+  });
+  expect(loadedFamilies.some((f) => /^IBM Plex Sans(?:-|$)/.test(f))).toBe(true);
+  expect(loadedFamilies.some((f) => /^IBM Plex Mono(?:-|$)/.test(f))).toBe(true);
+  expect(loadedFamilies.some((f) => /geist/i.test(f))).toBe(false);
+
+  await page.goto("/404", { waitUntil: "networkidle" });
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 });
 
 const PUBLIC_EMAIL_HREF = "mailto:omarmaherh@tutamail.com";
