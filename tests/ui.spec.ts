@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { type ConsoleMessage, expect, test } from "@playwright/test";
 import { runFullSimulation } from "../src/scripts/robot-car-sim/physics";
 
 const ROUTES = [
@@ -564,4 +564,89 @@ test("robot car simulator lab mounts canvas, controls respond, reduced-motion re
   await bench.locator("[data-control-ir]").click();
   await expect(bench.locator("[data-control-ir]")).toHaveAttribute("aria-pressed", "false");
   await expect(bench.locator("[data-sim-status]")).toHaveText("RUNNING");
+});
+
+test("project page /projects/robot-car embeds RobotCarBench cleanly across viewports and themes", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const consoleErrors: string[] = [];
+      const consoleCspMessages: string[] = [];
+      const pageErrors: string[] = [];
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+
+      const onConsole = (msg: ConsoleMessage) => {
+        const text = msg.text();
+        if (msg.type() === "error") consoleErrors.push(text);
+        if (/content security policy|\bcsp\b/i.test(text)) {
+          consoleCspMessages.push(`[${msg.type()}] ${text}`);
+        }
+      };
+      const onPageError = (error: Error) => {
+        pageErrors.push(error.message);
+      };
+      page.on("console", onConsole);
+      page.on("pageerror", onPageError);
+
+      try {
+        await page.goto("/projects/robot-car", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const bench = page.locator("[data-robot-car-bench]");
+        await expect(bench).toHaveCount(1);
+        await expect(bench).toHaveAttribute("data-sim-state", "ready");
+        await expect(bench).toHaveAttribute("data-reduced-motion", "true");
+        await expect(bench).toHaveAttribute("data-ol-status", "crashed");
+        await expect(bench).toHaveAttribute("data-cl-status", "finished");
+        await expect(bench.locator("#proj-robot-car-mu")).toHaveCount(1);
+        await expect(bench.locator("h4")).toHaveCount(2);
+
+        const canvasBox = await bench.locator("[data-sim-canvas]").boundingBox();
+        expect(canvasBox).not.toBeNull();
+        expect(canvasBox?.width ?? 0).toBeGreaterThan(250);
+        expect(canvasBox?.height ?? 0).toBeGreaterThan(180);
+
+        await bench.locator('[data-action="step"]').click();
+        await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.10 s");
+
+        await expect(page.locator('article a[href="/labs/robot-car-sim"]')).toHaveCount(1);
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(
+          overflow,
+          `Horizontal overflow on /projects/robot-car at ${viewport.width}x${viewport.height} (${theme})`,
+        ).toBe(false);
+
+        const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+        expect(consoleErrors, "Unexpected console.error on /projects/robot-car").toEqual([]);
+        expect(pageErrors, "Unexpected pageerror on /projects/robot-car").toEqual([]);
+        expect(
+          consoleCspMessages,
+          "Unexpected CSP console messages on /projects/robot-car",
+        ).toEqual([]);
+        expect(domCspViolations, "Unexpected DOM CSP violations on /projects/robot-car").toEqual(
+          [],
+        );
+      } finally {
+        page.off("console", onConsole);
+        page.off("pageerror", onPageError);
+      }
+    }
+  }
 });

@@ -12,6 +12,7 @@ draft: false
 ---
 
 import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArchitecture.astro";
+import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
 
 ## At a Glance
 
@@ -92,4 +93,8 @@ Because the car had no sensors closing the loop, three separate failure modes st
   3. An **IR line or edge sensor array** to follow the taped lane boundaries or centerline directly rather than dead-reckoning.
 - **Stiffen front steering hardware:** Tighten printed bearing seat tolerances around the front hubs and knuckles and switch to a metal tie-rod linkage to cut drift before software even steps in.
 
-Compare the competition open-loop run against this proposed Rev 2 closed-loop model across surface grip, steering play, mass, and voltage sag in the [interactive Robot Car Hairpin Simulator](/labs/robot-car-sim).
+### Interactive Hairpin Simulator
+
+Try the proposed Rev 2 closed-loop design against the competition's timed open-loop car on the 13.14 m hairpin track below (Rev 2 is a browser model, not yet built in hardware). Tweak surface grip, steering play, chassis weight, and battery charge to see where fixed timing breaks down, or open the [standalone lab page](/labs/robot-car-sim) for the full model assumptions.
+
+<RobotCarBench idPrefix="proj-robot-car" headingTag="h4" />

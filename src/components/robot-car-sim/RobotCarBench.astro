@@ -1,9 +1,11 @@
 ---
 interface Props {
   idPrefix?: string;
+  headingTag?: "h2" | "h3" | "h4";
 }
 
-const { idPrefix = "robot-car" } = Astro.props;
+const { idPrefix = "robot-car", headingTag = "h2" } = Astro.props;
+const Heading = headingTag;
 
 const muId = `${idPrefix}-mu`;
 const biasId = `${idPrefix}-bias`;
@@ -357,9 +359,11 @@ const HUD_ROWS = [
       >
         <div class="flex items-center gap-2">
           <span class="rc-swatch rc-swatch-closed" aria-hidden="true"></span>
-          <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary">
+          <Heading
+            class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
+          >
             Rev 2 Closed-Loop
-          </h2>
+          </Heading>
         </div>
         <span
           data-hud="cl-result"
@@ -392,9 +396,11 @@ const HUD_ROWS = [
       >
         <div class="flex items-center gap-2">
           <span class="rc-swatch rc-swatch-open" aria-hidden="true"></span>
-          <h2 class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary">
+          <Heading
+            class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
+          >
             Open-Loop Timed (NGN 110)
-          </h2>
+          </Heading>
         </div>
         <span
           data-hud="ol-result"

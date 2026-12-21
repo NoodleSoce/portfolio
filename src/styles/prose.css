@@ -51,12 +51,12 @@
   min-width: 0;
   font-family: var(--font-body);
   font-size: var(--text-base);
-  line-height: 1.72;
+  line-height: 1.75;
   color: var(--text-secondary);
 }
 
 .datasheet-prose .not-prose {
-  margin-block: var(--space-md);
+  margin-block: clamp(1.85rem, 1.45rem + 1.4vw, 2.75rem);
   line-height: 1.6;
 }
 
@@ -67,7 +67,7 @@
   blockquote,
   .footnotes,
   section[data-footnotes] {
-    max-width: 74ch;
+    max-width: 70ch;
   }
 
   :scope > :first-child {
@@ -87,13 +87,13 @@
   }
 
   h2 {
-    margin-top: var(--space-lg);
-    margin-bottom: var(--space-xs);
-    padding-top: var(--space-sm);
+    margin-top: var(--space-xl);
+    margin-bottom: var(--space-sm);
+    padding-top: var(--space-md);
     border-top: 1px solid var(--border-subtle);
     font-size: var(--text-xl);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.28;
   }
 
   h2:first-child {
@@ -103,22 +103,24 @@
   }
 
   h3 {
-    margin-top: var(--space-md);
-    margin-bottom: var(--space-2xs);
+    margin-top: var(--space-lg);
+    margin-bottom: var(--space-xs);
     font-size: var(--text-lg);
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.32;
   }
 
   h4 {
-    margin-top: var(--space-sm);
+    margin-top: var(--space-md);
     margin-bottom: var(--space-2xs);
     font-size: var(--text-base);
     font-weight: 600;
+    line-height: 1.35;
   }
 
   p {
-    margin-block: var(--space-xs);
+    margin-top: 0;
+    margin-bottom: clamp(1.05rem, 0.92rem + 0.45vw, 1.35rem);
   }
 
   strong {
@@ -141,8 +143,8 @@
 
   ul,
   ol {
-    margin-block: var(--space-xs);
-    padding-left: 1.4rem;
+    margin-block: clamp(1.1rem, 0.95rem + 0.5vw, 1.5rem);
+    padding-left: 1.5rem;
   }
 
   ul {
@@ -154,8 +156,19 @@
   }
 
   li {
-    margin-block: 0.3rem;
-    padding-left: 0.2rem;
+    margin-block: 0;
+    padding-left: 0.25rem;
+    line-height: 1.72;
+  }
+
+  li + li {
+    margin-top: 0.72rem;
+  }
+
+  li > ul,
+  li > ol {
+    margin-top: 0.65rem;
+    margin-bottom: 0.25rem;
   }
 
   li::marker {
@@ -164,14 +177,14 @@
   }
 
   hr {
-    margin-block: var(--space-md);
+    margin-block: var(--space-lg);
     border: 0;
     border-top: 1px solid var(--border-subtle);
   }
 
   blockquote {
-    margin-block: var(--space-md);
-    padding: 0.9rem 1.15rem;
+    margin-block: clamp(1.65rem, 1.35rem + 1.1vw, 2.35rem);
+    padding: 1.1rem 1.35rem;
     border: 1px solid var(--border-subtle);
     border-left: 3px solid var(--accent-primary);
     border-radius: var(--radius-sm);
@@ -188,26 +201,27 @@
   }
 
   :not(pre) > code {
-    padding: 0.12em 0.38em;
-    border: 1px solid var(--border-subtle);
+    padding: 0.1em 0.34em;
+    border: 1px solid color-mix(in oklab, var(--border-subtle) 65%, transparent);
     border-radius: var(--radius-sm);
-    background-color: var(--bg-surface);
+    background-color: color-mix(in oklab, var(--bg-surface) 75%, transparent);
     font-family: var(--font-mono);
     font-size: max(0.875em, 0.75rem);
     color: var(--text-primary);
+    overflow-wrap: break-word;
   }
 
   pre,
   pre.astro-code {
-    margin-block: var(--space-md);
-    padding: 1rem 1.15rem;
+    margin-block: clamp(1.65rem, 1.35rem + 1.1vw, 2.35rem);
+    padding: 1.15rem 1.35rem;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     background-color: var(--astro-code-background);
     color: var(--astro-code-foreground);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    line-height: 1.65;
+    line-height: 1.68;
     overflow-x: auto;
     max-width: 100%;
   }
@@ -221,7 +235,7 @@
   }
 
   .table-scroll {
-    margin-block: var(--space-md);
+    margin-block: clamp(1.65rem, 1.35rem + 1.1vw, 2.35rem);
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
@@ -244,7 +258,7 @@
   }
 
   .table-scroll thead th {
-    padding: 0.65rem 0.85rem;
+    padding: 0.75rem 0.95rem;
     border-bottom: 1px solid var(--border-strong);
     background-color: var(--bg-surface);
     font-family: var(--font-mono);
@@ -257,10 +271,11 @@
   }
 
   .table-scroll tbody td {
-    padding: 0.65rem 0.85rem;
+    padding: 0.75rem 0.95rem;
     border-bottom: 1px solid var(--border-subtle);
     color: var(--text-secondary);
     vertical-align: top;
+    line-height: 1.6;
   }
 
   .table-scroll tbody tr:last-child td {
@@ -273,8 +288,8 @@
   }
 
   :scope .katex-display {
-    margin-block: var(--space-md);
-    padding: 0.95rem 1.1rem;
+    margin-block: clamp(1.65rem, 1.35rem + 1.1vw, 2.35rem);
+    padding: 1.1rem 1.25rem;
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
@@ -309,10 +324,11 @@
 
   .footnotes,
   section[data-footnotes] {
-    margin-top: var(--space-lg);
-    padding-top: var(--space-sm);
+    margin-top: var(--space-xl);
+    padding-top: var(--space-md);
     border-top: 1px solid var(--border-subtle);
     font-size: var(--text-sm);
+    line-height: 1.65;
     color: var(--text-muted);
   }
 
@@ -419,6 +435,10 @@
     line-height: 1.5;
   }
 
+  .datasheet-prose .not-prose {
+    margin-block: 1.25rem;
+  }
+
   @scope (.datasheet-prose) to (.not-prose) {
     p,
     ul,
@@ -435,6 +455,30 @@
       break-after: avoid;
     }
 
+    h2 {
+      margin-top: 1.65rem;
+      margin-bottom: 0.5rem;
+      padding-top: 0.8rem;
+    }
+
+    h3 {
+      margin-top: 1.15rem;
+      margin-bottom: 0.35rem;
+    }
+
+    p {
+      margin-bottom: 0.65rem;
+    }
+
+    ul,
+    ol {
+      margin-block: 0.65rem;
+    }
+
+    li + li {
+      margin-top: 0.25rem;
+    }
+
     blockquote,
     figure,
     svg,
@@ -443,6 +487,7 @@
     pre.astro-code,
     .table-scroll,
     .katex-display {
+      margin-block: 1rem;
       break-inside: avoid;
     }
 
