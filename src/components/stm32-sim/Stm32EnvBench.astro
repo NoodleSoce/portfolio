@@ -147,7 +147,9 @@ const FLAG_KEYS = [
             </span>
           ))}
         </div>
-        <p class="sr-only" data-lcd-sr aria-live="polite">LCD initializing</p>
+        <p class="sr-only" data-lcd-sr role="status" aria-live="polite" aria-atomic="true">
+          LCD initializing
+        </p>
       </div>
 
       <div
@@ -183,8 +185,8 @@ const FLAG_KEYS = [
                   OFF
                 </span>
               </div>
-              <p class="truncate text-[0.7rem] text-[var(--sim-ink-secondary)]">{led.name}</p>
-              <p class="truncate text-[0.65rem] text-[var(--sim-ink-muted)]">{led.rule}</p>
+              <p class="truncate text-xs text-[var(--sim-ink-secondary)]">{led.name}</p>
+              <p class="truncate text-xs text-[var(--sim-ink-muted)]">{led.rule}</p>
             </div>
           </div>
         ))}
@@ -202,12 +204,8 @@ const FLAG_KEYS = [
             <span class="font-medium text-[var(--sim-ink)]">PIEZO BUZZER</span>
             <span data-buzzer-state class="buzzer-state-text">SILENT</span>
           </div>
-          <p data-buzzer-pin class="text-[0.68rem] text-[var(--sim-ink-secondary)]">
-            PA9=0 · Q1 CUTOFF
-          </p>
-          <p class="text-[0.65rem] text-[var(--sim-ink-muted)]">
-            PA9 → 2N2222 Q1 → 5V + Flyback Diode
-          </p>
+          <p data-buzzer-pin class="text-xs text-[var(--sim-ink-secondary)]">PA9=0 · Q1 CUTOFF</p>
+          <p class="text-xs text-[var(--sim-ink-muted)]">PA9 → 2N2222 Q1 → 5V + Flyback Diode</p>
         </div>
 
         <button
@@ -300,7 +298,7 @@ const FLAG_KEYS = [
           </span>
           <span class="text-[var(--sim-ink-muted)]"> ACTIVE-LOW </span>
         </div>
-        <p class="font-mono text-[0.7rem] text-[var(--sim-ink-muted)]">
+        <p class="font-mono text-xs text-[var(--sim-ink-muted)]">
           External 4.7 kΩ pull-ups + 470 Ω series (PUPDR = 0)
         </p>
       </div>
@@ -316,7 +314,7 @@ const FLAG_KEYS = [
           <span class="text-[length:var(--text-xs)] font-medium text-[var(--sim-ink)]">
             PC11 · Power Button (Held)
           </span>
-          <span data-pin-level class="hw-pin-level text-[0.7rem]">LOW 0 · PRESSED</span>
+          <span data-pin-level class="hw-pin-level text-xs">LOW 0 · PRESSED</span>
         </button>
 
         <button
@@ -329,7 +327,7 @@ const FLAG_KEYS = [
           <span class="text-[length:var(--text-xs)] font-medium text-[var(--sim-ink)]">
             PC12 · Selector MSB
           </span>
-          <span data-pin-level class="hw-pin-level text-[0.7rem]">HIGH 1 · RELEASED</span>
+          <span data-pin-level class="hw-pin-level text-xs">HIGH 1 · RELEASED</span>
         </button>
 
         <button
@@ -342,7 +340,7 @@ const FLAG_KEYS = [
           <span class="text-[length:var(--text-xs)] font-medium text-[var(--sim-ink)]">
             PC13 · Selector LSB
           </span>
-          <span data-pin-level class="hw-pin-level text-[0.7rem]">HIGH 1 · RELEASED</span>
+          <span data-pin-level class="hw-pin-level text-xs">HIGH 1 · RELEASED</span>
         </button>
       </div>
 
@@ -352,7 +350,7 @@ const FLAG_KEYS = [
         </p>
       ) : (
         <fieldset class="m-0 space-y-2 border-0 border-t border-[var(--sim-border-subtle)] p-0 pt-3">
-          <legend class="font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]">
+          <legend class="font-mono text-xs text-[var(--sim-ink-secondary)]">
             SELECTOR QUICK-PICK (SYNCED WITH PC12 / PC13)
           </legend>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -413,7 +411,7 @@ const FLAG_KEYS = [
           class="bench-slider w-full"
         >
         <div
-          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]"
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--sim-ink-secondary)]"
         >
           <span data-sensor-meta="temp">V_out 0.750 V · ADC 930</span>
           <span>Range: −10..60 °C · Normal: 18–28 °C</span>
@@ -447,7 +445,7 @@ const FLAG_KEYS = [
           class="bench-slider w-full"
         >
         <div
-          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]"
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--sim-ink-secondary)]"
         >
           <span data-sensor-meta="humid">V_out 1.444 V · ADC 1792</span>
           <span>Range: 0..100 %RH · Normal: 30–60 %</span>
@@ -481,7 +479,7 @@ const FLAG_KEYS = [
           class="bench-slider w-full"
         >
         <div
-          class="flex flex-wrap items-center justify-between gap-2 font-mono text-[0.7rem] text-[var(--sim-ink-secondary)]"
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--sim-ink-secondary)]"
         >
           <span data-sensor-meta="light">Inverted 1 kΩ · ADC 2482</span>
           <span>1.24 V Bright → 3.30 V Dark · Dark &gt; 3.00 V</span>
@@ -512,9 +510,7 @@ const FLAG_KEYS = [
     <div class="space-y-3 border-t border-[var(--sim-border-subtle)] p-3 sm:p-4">
       <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <!-- Clock & Mode Config -->
-        <div
-          class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-        >
+        <div class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[var(--sim-ink-secondary)]">RCC->AHB2ENR</span>
             <span data-reg="rcc" class="text-[var(--sim-status)]">0x00000005</span>
@@ -532,9 +528,7 @@ const FLAG_KEYS = [
         </div>
 
         <!-- GPIOA->ODR -->
-        <div
-          class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-        >
+        <div class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[var(--sim-ink-secondary)]">GPIOA->ODR</span>
             <span data-reg="gpioa-odr" class="text-[var(--sim-status)]">0x00000000</span>
@@ -544,7 +538,7 @@ const FLAG_KEYS = [
               <span
                 data-odr-bit={bit}
                 data-high="false"
-                class="reg-bit-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+                class="reg-bit-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-xs"
               >
                 {`PA${bit}:0`}
               </span>
@@ -553,9 +547,7 @@ const FLAG_KEYS = [
         </div>
 
         <!-- GPIOC->IDR -->
-        <div
-          class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem]"
-        >
+        <div class="space-y-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[var(--sim-ink-secondary)]">GPIOC->IDR</span>
             <span data-reg="gpioc-idr" class="text-[var(--sim-status)]">0x00003800</span>
@@ -565,7 +557,7 @@ const FLAG_KEYS = [
               <span
                 data-idr-bit={bit}
                 data-pressed="false"
-                class="reg-idr-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+                class="reg-idr-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-xs"
               >
                 {`PC${bit}:1`}
               </span>
@@ -577,7 +569,7 @@ const FLAG_KEYS = [
       <!-- ADC1 Channels + Firmware Flags -->
       <div class="grid gap-3 lg:grid-cols-12">
         <div
-          class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-7"
+          class="space-y-1.5 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-xs lg:col-span-7"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[var(--sim-ink-secondary)]">ADC1 CH1 (PC0 Temp)</span>
@@ -594,7 +586,7 @@ const FLAG_KEYS = [
         </div>
 
         <div
-          class="flex flex-col justify-between gap-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-[0.72rem] lg:col-span-5"
+          class="flex flex-col justify-between gap-2 rounded-sm border border-[var(--sim-border-subtle)] p-2.5 text-xs lg:col-span-5"
         >
           <span class="text-[var(--sim-ink-secondary)]">FIRMWARE STATE FLAGS</span>
           <div class="flex flex-wrap gap-1.5">
@@ -602,7 +594,7 @@ const FLAG_KEYS = [
               <span
                 data-flag={key}
                 data-active="false"
-                class="flag-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-[0.68rem]"
+                class="flag-pill rounded-sm border border-[var(--sim-border-subtle)] px-1.5 py-0.5 text-xs"
               >
                 {`${key}=0`}
               </span>
@@ -663,7 +655,7 @@ mountStm32Benches();
 .bench-fiducial {
   position: absolute;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1;
   color: color-mix(in oklch, var(--sim-status) 55%, var(--sim-border));
   pointer-events: none;
@@ -752,7 +744,7 @@ mountStm32Benches();
     color-mix(in oklch, var(--bench-screen) 75%, transparent)
   );
   font-family: var(--font-mono);
-  font-size: clamp(0.72rem, 2.9vw, 1.2rem);
+  font-size: clamp(0.75rem, 2.9vw, 1.2rem);
   font-weight: 500;
   line-height: 1;
   color: light-dark(oklch(0.62 0.02 105), color-mix(in oklch, var(--bench-ink) 25%, transparent));

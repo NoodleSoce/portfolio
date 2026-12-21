@@ -28,6 +28,17 @@ const katexHastPlugin = {
           });
           const tree = htmlToHast(html, { fragment: true });
           if ("children" in tree) {
+            for (const child of tree.children) {
+              if (
+                child.type === "element" &&
+                Array.isArray(child.properties?.className) &&
+                child.properties.className.includes("katex-display")
+              ) {
+                child.properties.tabIndex = 0;
+                child.properties.role = "region";
+                child.properties.ariaLabel = "Scrollable equation";
+              }
+            }
             ctx.replaceNode(node, tree.children);
           }
         }
@@ -64,6 +75,8 @@ const tableScrollWrapperPlugin = {
         properties: {
           className: ["table-scroll"],
           tabIndex: 0,
+          role: "region",
+          ariaLabel: "Scrollable table",
         },
         children: [],
       });

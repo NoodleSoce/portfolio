@@ -154,7 +154,7 @@
     border-radius: var(--radius-sm);
     background-color: var(--bg-surface);
     font-family: var(--font-mono);
-    font-size: 0.875em;
+    font-size: max(0.875em, 0.75rem);
     color: var(--text-primary);
   }
 
@@ -189,6 +189,11 @@
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     background-color: var(--bg-elevated);
+  }
+
+  .table-scroll:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 
   .table-scroll table {
@@ -239,6 +244,11 @@
     background-color: var(--bg-elevated);
   }
 
+  :scope .katex-display:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
   :scope .katex-display > .katex {
     display: inline-block;
     min-width: 100%;
@@ -249,7 +259,7 @@
     display: inline-block;
     padding-inline: 0.18em;
     font-family: var(--font-mono);
-    font-size: 0.78em;
+    font-size: max(0.8em, 0.75rem);
     color: var(--accent-primary);
     text-decoration: none;
   }

@@ -29,10 +29,6 @@ function syncToggleUI(theme: Theme): void {
   for (const button of buttons) {
     const isDark = theme === "dark";
     button.setAttribute("aria-pressed", String(isDark));
-    button.setAttribute(
-      "aria-label",
-      isDark ? "Switch to Light Drafting Paper theme" : "Switch to Dark Anodized Carbon theme",
-    );
     const label = button.querySelector<HTMLElement>("[data-theme-label]");
     if (label) {
       label.textContent = isDark ? "CARBON" : "PAPER";

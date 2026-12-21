@@ -1,7 +1,11 @@
 <figure
   class="not-prose homelab-topology rounded-md border border-border-subtle bg-elevated p-3 sm:p-4"
 >
-  <div class="overflow-x-auto pb-1">
+  <section
+    class="overflow-x-auto pb-1"
+    tabindex="0"
+    aria-label="Self-hosted Debian home server network topology diagram"
+  >
     <svg
       viewBox="0 0 920 470"
       class="ht-svg block h-auto w-full"
@@ -98,35 +102,32 @@
       <rect x="306" y="58" width="190" height="204" rx="4" class="ht-group" />
       <text x="316" y="76" class="ht-group-title">NATIVE SYSTEMD</text>
 
-      <rect x="316" y="85" width="170" height="44" rx="2" class="ht-node" />
-      <text x="326" y="104" class="ht-node-title">Mesh VPN Client</text>
-      <text x="326" y="121" class="ht-node-meta">NetBird · Tailscale</text>
+      <rect x="328" y="85" width="158" height="44" rx="2" class="ht-node" />
+      <text x="337" y="104" class="ht-node-title">Mesh VPN Client</text>
+      <text x="337" y="121" class="ht-node-meta">NetBird · Tailscale</text>
 
       <line
-        x1="401"
+        x1="407"
         y1="129"
-        x2="401"
+        x2="407"
         y2="146"
         class="ht-wire-accent"
         marker-end="url(#hl-arrow-accent)"
       />
 
-      <rect x="316" y="147" width="170" height="44" rx="2" class="ht-node" />
-      <text x="326" y="166" class="ht-node-title">AdGuard Home</text>
-      <text x="326" y="183" class="ht-node-meta">Private split DNS</text>
+      <rect x="328" y="147" width="158" height="44" rx="2" class="ht-node" />
+      <text x="337" y="166" class="ht-node-title">AdGuard Home</text>
+      <text x="337" y="183" class="ht-node-meta">Private split DNS</text>
 
-      <line
-        x1="401"
-        y1="191"
-        x2="401"
-        y2="208"
+      <path
+        d="M 328 119 H 316 V 231 H 327"
         class="ht-wire-accent"
         marker-end="url(#hl-arrow-accent)"
       />
 
-      <rect x="316" y="209" width="170" height="44" rx="2" class="ht-node ht-node-accent" />
-      <text x="326" y="228" class="ht-node-title">Caddy Proxy</text>
-      <text x="326" y="245" class="ht-node-meta">HTTPS · .home.arpa</text>
+      <rect x="328" y="209" width="158" height="44" rx="2" class="ht-node ht-node-accent" />
+      <text x="337" y="228" class="ht-node-title">Caddy Proxy</text>
+      <text x="337" y="245" class="ht-node-meta">HTTPS · .home.arpa</text>
 
       <!-- Right sub-column: ROOTLESS PODMAN QUADLETS -->
       <rect x="612" y="58" width="280" height="204" rx="4" class="ht-group" />
@@ -173,7 +174,7 @@
 
       <!-- Wire: WireGuard Mesh -> Mesh VPN Client across NAT boundary -->
       <path
-        d="M 180 195 H 272 V 107 H 315"
+        d="M 180 195 H 272 V 101 H 327"
         class="ht-wire-accent"
         marker-end="url(#hl-arrow-accent)"
       />
@@ -248,7 +249,7 @@
       <text x="623" y="434" class="ht-node-meta">GPIO · I2C · SPI · UART</text>
       <text x="623" y="449" class="ht-node-meta">Reusable lab / sensor node</text>
     </svg>
-  </div>
+  </section>
 
   <figcaption
     class="mt-3 border-t border-border-subtle pt-2.5 font-mono text-[length:var(--text-xs)] text-ink-secondary"

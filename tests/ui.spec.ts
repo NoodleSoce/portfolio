@@ -5,11 +5,15 @@ import { runFullSimulation } from "../src/scripts/robot-car-sim/physics";
 const ROUTES = [
   "/",
   "/about",
+  "/projects",
   "/projects/stm32-env-monitor",
   "/projects/robot-car",
   "/projects/debian-home-server",
+  "/labs",
   "/labs/stm32-env-monitor",
   "/labs/robot-car-sim",
+  "/notes",
+  "/404",
 ] as const;
 
 const VIEWPORTS = [
@@ -90,10 +94,6 @@ for (const route of ROUTES) {
           .disableRules([
             // TODO(Slice 3C): re-enable once OKLCH contrast tokens are updated
             "color-contrast",
-            // TODO(Slice 3C): re-enable once ThemeToggle accessible name matches visible label
-            "label-content-name-mismatch",
-            // TODO(Slice 3C): re-enable once .katex-display scrollable equations receive tabindex="0"
-            "scrollable-region-focusable",
           ])
           .analyze();
 
@@ -114,6 +114,124 @@ for (const route of ROUTES) {
     }
   }
 }
+
+test("ThemeToggle persists theme in localStorage across reloads with zero console or CSP errors", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const consoleCspMessages: string[] = [];
+  const pageErrors: string[] = [];
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  page.on("console", (msg) => {
+    const text = msg.text();
+    if (msg.type() === "error") {
+      consoleErrors.push(text);
+    }
+    if (/content security policy|\bcsp\b/i.test(text)) {
+      consoleCspMessages.push(`[${msg.type()}] ${text}`);
+    }
+  });
+
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const toggle = page.locator("[data-theme-toggle]");
+  const label = toggle.locator("[data-theme-label]");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(label).toHaveText("PAPER");
+
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(label).toHaveText("CARBON");
+  expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("dark");
+
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(label).toHaveText("CARBON");
+
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(label).toHaveText("PAPER");
+  expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("light");
+
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(label).toHaveText("PAPER");
+
+  const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(consoleCspMessages).toEqual([]);
+  expect(domCspViolations).toEqual([]);
+});
+
+test("primary chrome controls meet 44px touch targets and STM32 bench honors reduced motion", async ({
+  page,
+}) => {
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/labs/stm32-env-monitor", { waitUntil: "networkidle" });
+
+    const navTargets = await page.evaluate(() => {
+      const items = Array.from(document.querySelectorAll("header a, header button"));
+      return items.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          text: (el.textContent ?? "").trim().replace(/\s+/g, " "),
+          width: rect.width,
+          height: rect.height,
+        };
+      });
+    });
+    for (const target of navTargets) {
+      expect(
+        target.width,
+        `Header target "${target.text}" width < 44px at ${viewport.width}x${viewport.height}`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        target.height,
+        `Header target "${target.text}" height < 44px at ${viewport.width}x${viewport.height}`,
+      ).toBeGreaterThanOrEqual(44);
+    }
+
+    const bench = page.locator("[data-stm32-bench]");
+    await expect(bench).toHaveAttribute("data-reduced-motion", "true");
+    await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
+    await expect(bench.locator("[data-phase-badge]")).toHaveAttribute("data-phase", "active");
+    await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row0", /Temp:/);
+
+    // Updating a slider deterministically updates the LCD under reduced motion without rAF churn.
+    const tempSlider = bench.locator('[data-sensor="temp"]');
+    await tempSlider.fill("40");
+    await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row0", "Temp: 39.99 C");
+    await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", "High");
+
+    // Replaying startup sweep settles immediately to active under reduced motion.
+    await bench.locator('[data-preset="startup-sweep"]').click();
+    await expect(bench.locator("[data-phase-badge]")).toHaveAttribute("data-phase", "active");
+  }
+});
 
 test("serves public CV PDF cleanly", async ({ request }) => {
   const response = await request.get("/omar-hamdan-cv.pdf");

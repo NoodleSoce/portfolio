@@ -52,6 +52,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/components/diagrams/*.astro"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "noNoninteractiveTabindex": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": true,
     "actions": {

@@ -253,25 +253,57 @@ function adcPreview(vIn: number): number {
 
 class PiezoBuzzerAudio {
   private ctx: AudioContext | null = null;
+  private osc: OscillatorNode | null = null;
   private gain: GainNode | null = null;
   private enabled = false;
   private active = false;
+  private suspendedByLifecycle = false;
+  private toggleVersion = 0;
 
   public isEnabled(): boolean {
     return this.enabled;
   }
 
-  public toggle(): boolean {
+  public async toggle(): Promise<boolean> {
+    const version = this.toggleVersion + 1;
+    this.toggleVersion = version;
+
     if (!this.enabled) {
-      this.ensureNodes();
-      if (this.ctx && this.ctx.state === "suspended") {
-        void this.ctx.resume();
+      if (!this.ensureNodes() || !this.ctx) {
+        this.enabled = false;
+        this.suspendedByLifecycle = false;
+        return false;
       }
-      this.enabled = true;
-    } else {
-      this.enabled = false;
+
+      const ctx = this.ctx;
+      try {
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+        if (version !== this.toggleVersion) {
+          return this.enabled;
+        }
+        if (this.ctx === ctx && ctx.state === "running") {
+          this.enabled = true;
+          this.suspendedByLifecycle = false;
+        } else {
+          this.enabled = false;
+        }
+      } catch {
+        if (version !== this.toggleVersion) {
+          return this.enabled;
+        }
+        this.enabled = false;
+        this.suspendedByLifecycle = false;
+      }
+      this.syncGain();
+      return this.enabled;
     }
+
+    this.enabled = false;
+    this.suspendedByLifecycle = false;
     this.syncGain();
+    await this.suspendContext();
     return this.enabled;
   }
 
@@ -281,31 +313,125 @@ class PiezoBuzzerAudio {
   }
 
   public silence(): void {
-    if (this.gain && this.ctx) {
+    if (this.gain && this.ctx && this.ctx.state !== "closed") {
       this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.008);
     }
   }
 
-  private ensureNodes(): void {
-    if (this.ctx) return;
+  public handleHidden(): void {
+    this.silence();
+    if (this.enabled) {
+      this.suspendedByLifecycle = true;
+    }
+    void this.suspendContext();
+  }
+
+  public async handleVisible(): Promise<boolean> {
+    if (!this.enabled || !this.suspendedByLifecycle) {
+      return this.enabled;
+    }
+    if (!this.ctx || this.ctx.state === "closed") {
+      this.enabled = false;
+      this.suspendedByLifecycle = false;
+      return false;
+    }
+    try {
+      if (this.ctx.state === "suspended") {
+        await this.ctx.resume();
+      }
+      if (this.ctx && this.ctx.state === "running") {
+        this.suspendedByLifecycle = false;
+        this.syncGain();
+        return this.enabled;
+      }
+    } catch {
+      // Fall through and mark muted if the browser denies resuming audio.
+    }
+    this.enabled = false;
+    this.suspendedByLifecycle = false;
+    this.syncGain();
+    return false;
+  }
+
+  public dispose(): void {
+    this.toggleVersion += 1;
+    this.enabled = false;
+    this.active = false;
+    this.suspendedByLifecycle = false;
+    this.resetNodes();
+  }
+
+  private async suspendContext(): Promise<void> {
+    const ctx = this.ctx;
+    if (ctx?.state !== "running") return;
+    try {
+      await ctx.suspend();
+    } catch {
+      // Ignore suspend failures during tab/page transitions.
+    }
+  }
+
+  private resetNodes(): void {
+    const osc = this.osc;
+    const gain = this.gain;
+    const ctx = this.ctx;
+    this.osc = null;
+    this.gain = null;
+    this.ctx = null;
+
+    if (gain && ctx && ctx.state !== "closed") {
+      try {
+        gain.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
+      } catch {
+        // Ignore gain ramp errors during teardown.
+      }
+    }
+    try {
+      osc?.stop();
+    } catch {
+      // Oscillator may already be stopped.
+    }
+    try {
+      osc?.disconnect();
+      gain?.disconnect();
+    } catch {
+      // Ignore disconnect errors during teardown.
+    }
+    if (ctx && ctx.state !== "closed") {
+      void ctx.close().catch(() => {
+        // Ignore close errors during teardown.
+      });
+    }
+  }
+
+  private ensureNodes(): boolean {
+    if (this.ctx && this.ctx.state !== "closed") return true;
+    this.resetNodes();
     const AudioCtx = window.AudioContext;
-    if (typeof AudioCtx !== "function") return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "square";
-    osc.frequency.value = 2400;
-    gain.gain.value = 0;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    this.ctx = ctx;
-    this.gain = gain;
+    if (typeof AudioCtx !== "function") return false;
+    try {
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = 2400;
+      gain.gain.value = 0;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      this.ctx = ctx;
+      this.osc = osc;
+      this.gain = gain;
+      return true;
+    } catch {
+      this.resetNodes();
+      return false;
+    }
   }
 
   private syncGain(): void {
-    if (!this.gain || !this.ctx) return;
-    const target = this.enabled && this.active ? 0.045 : 0;
+    if (!this.gain || !this.ctx || this.ctx.state === "closed") return;
+    const target = this.enabled && this.active && this.ctx.state === "running" ? 0.045 : 0;
     this.gain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.01);
   }
 }
@@ -421,6 +547,12 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   }
 
   const buzzerAudio = new PiezoBuzzerAudio();
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = motionQuery.matches;
+  root.dataset.reducedMotion = String(reducedMotion);
+
+  const ARIA_LIVE_THROTTLE_MS = 400;
+  const INIT_SETTLE_MS = 2800;
 
   // Physical input state (sliders & active-low push buttons)
   let tempPhysC = 25.0;
@@ -430,11 +562,75 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   let msbPressed = false;
   let lsbPressed = false;
   let irqMode = false;
-  let activePresetId: string | null = "startup-sweep";
+  let activePresetId: string | null = reducedMotion ? "normal-25c" : "startup-sweep";
 
   const prevLcd = new Uint8Array(32);
   prevLcd.fill(0xff);
   let lastSrLcd = "";
+  let lastSrUpdateMs = Number.NEGATIVE_INFINITY;
+  let pendingSrSummary: string | null = null;
+  let pendingSrTimerId: number | null = null;
+
+  function syncBuzzerButton(enabled: boolean): void {
+    buzzerAudioBtn.setAttribute("aria-pressed", String(enabled));
+    buzzerAudioBtn.dataset.enabled = String(enabled);
+    buzzerAudioLabel.textContent = enabled ? "Buzzer Audio: ON" : "Buzzer Audio: Muted";
+  }
+
+  function flushSrSummary(summary: string, nowMs: number): void {
+    if (pendingSrTimerId !== null) {
+      window.clearTimeout(pendingSrTimerId);
+      pendingSrTimerId = null;
+    }
+    pendingSrSummary = null;
+    if (summary !== lastSrLcd) {
+      lastSrLcd = summary;
+      lastSrUpdateMs = nowMs;
+      lcdSrEl.textContent = summary;
+    }
+  }
+
+  function scheduleSrSummary(summary: string): void {
+    if (summary === lastSrLcd) {
+      pendingSrSummary = null;
+      if (pendingSrTimerId !== null) {
+        window.clearTimeout(pendingSrTimerId);
+        pendingSrTimerId = null;
+      }
+      return;
+    }
+
+    const nowMs = performance.now();
+    const elapsed = nowMs - lastSrUpdateMs;
+    if (elapsed >= ARIA_LIVE_THROTTLE_MS) {
+      flushSrSummary(summary, nowMs);
+      return;
+    }
+
+    pendingSrSummary = summary;
+    if (pendingSrTimerId === null) {
+      const waitMs = Math.max(0, ARIA_LIVE_THROTTLE_MS - elapsed);
+      pendingSrTimerId = window.setTimeout(() => {
+        pendingSrTimerId = null;
+        if (pendingSrSummary !== null) {
+          flushSrSummary(pendingSrSummary, performance.now());
+        }
+      }, waitMs);
+    }
+  }
+
+  function settleToSteadyState(stepSample = false): void {
+    if (!powerPressed) {
+      wasm.sim_step_ms(0);
+      return;
+    }
+    const snap = readSnapshot();
+    if (snap.phase === PHASE_OFF || snap.phase === PHASE_INIT) {
+      wasm.sim_step_ms(INIT_SETTLE_MS);
+    } else if (stepSample) {
+      wasm.sim_step_ms(irqMode ? 16 : 500);
+    }
+  }
 
   function updateSensorReadouts(): void {
     const vTempIn = clamp(0.5 + 0.01 * tempPhysC, 0.0, 3.3);
@@ -524,13 +720,12 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     const row1 = decodeLcdRow(snap.lcdBytes, 16);
     lcdScreen.dataset.row0 = row0.trimEnd();
     lcdScreen.dataset.row1 = row1.trimEnd();
-    const srSummary = isPowered
-      ? `LCD Row 1: ${row0.trimEnd()} | Row 2: ${row1.trimEnd()}`
-      : "LCD powered off";
-    if (srSummary !== lastSrLcd) {
-      lastSrLcd = srSummary;
-      lcdSrEl.textContent = srSummary;
-    }
+    const srSummary = !isPowered
+      ? "LCD powered off"
+      : isInit
+        ? "LCD initializing"
+        : `LCD Row 1: ${row0.trimEnd()} | Row 2: ${row1.trimEnd()}`;
+    scheduleSrSummary(srSummary);
 
     // 4-LED Output Bank (PA4..PA7)
     const ledBits: readonly [number, number][] = [
@@ -676,7 +871,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     updateSensorReadouts();
     updateButtonControls();
 
-    if (preset.replayStartup) {
+    if (preset.replayStartup && !reducedMotion) {
       // Cycle power OFF -> ON so the full 2800 ms startup animation replays live.
       wasm.sim_set_buttons(0, msbPressed ? 1 : 0, lsbPressed ? 1 : 0);
       wasm.sim_step_ms(500);
@@ -685,10 +880,8 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     } else {
       pushInputsToWasm();
       const snapBefore = readSnapshot();
-      if (snapBefore.phase === PHASE_OFF) {
-        wasm.sim_step_ms(2800);
-      } else if (snapBefore.phase === PHASE_INIT) {
-        wasm.sim_step_ms(2800);
+      if (snapBefore.phase === PHASE_OFF || snapBefore.phase === PHASE_INIT) {
+        wasm.sim_step_ms(INIT_SETTLE_MS);
       } else {
         wasm.sim_step_ms(500);
       }
@@ -705,6 +898,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     updateButtonControls();
     // Reflect immediate GPIOC->IDR change (and OFF->INIT or INIT abort immediately)
     wasm.sim_step_ms(0);
+    if (reducedMotion && powerPressed) {
+      settleToSteadyState(false);
+    }
     renderSnapshot(readSnapshot());
   });
 
@@ -713,6 +909,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     msbPressed = !msbPressed;
     pushInputsToWasm();
     updateButtonControls();
+    if (reducedMotion) {
+      settleToSteadyState(true);
+    }
     renderSnapshot(readSnapshot());
   });
 
@@ -721,6 +920,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     lsbPressed = !lsbPressed;
     pushInputsToWasm();
     updateButtonControls();
+    if (reducedMotion) {
+      settleToSteadyState(true);
+    }
     renderSnapshot(readSnapshot());
   });
 
@@ -733,6 +935,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       lsbPressed = (val & 0b01) !== 0;
       pushInputsToWasm();
       updateButtonControls();
+      if (reducedMotion) {
+        settleToSteadyState(true);
+      }
       renderSnapshot(readSnapshot());
     });
   }
@@ -742,6 +947,9 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
       irqMode = modeBtn.dataset.irqMode === "1";
       pushInputsToWasm();
       updateButtonControls();
+      if (reducedMotion) {
+        settleToSteadyState(true);
+      }
       renderSnapshot(readSnapshot());
     });
   }
@@ -761,6 +969,10 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     pushInputsToWasm();
     updateSensorReadouts();
     updateButtonControls();
+    if (reducedMotion) {
+      settleToSteadyState(true);
+      renderSnapshot(readSnapshot());
+    }
   });
 
   humidSlider.addEventListener("input", () => {
@@ -769,6 +981,10 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     pushInputsToWasm();
     updateSensorReadouts();
     updateButtonControls();
+    if (reducedMotion) {
+      settleToSteadyState(true);
+      renderSnapshot(readSnapshot());
+    }
   });
 
   lightSlider.addEventListener("input", () => {
@@ -777,19 +993,25 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     pushInputsToWasm();
     updateSensorReadouts();
     updateButtonControls();
+    if (reducedMotion) {
+      settleToSteadyState(true);
+      renderSnapshot(readSnapshot());
+    }
   });
 
   buzzerAudioBtn.addEventListener("click", () => {
-    const enabled = buzzerAudio.toggle();
-    buzzerAudioBtn.setAttribute("aria-pressed", String(enabled));
-    buzzerAudioBtn.dataset.enabled = String(enabled);
-    buzzerAudioLabel.textContent = enabled ? "Buzzer Audio: ON" : "Buzzer Audio: Muted";
+    void buzzerAudio.toggle().then((enabled) => {
+      syncBuzzerButton(enabled);
+    });
   });
 
-  // Initial state: powered ON, running live startup animation on first visible frame
+  // Initial state: live startup animation under normal motion, steady state under reduced motion
   wasm.sim_reset();
   pushInputsToWasm();
   wasm.sim_step_ms(0);
+  if (reducedMotion) {
+    settleToSteadyState(false);
+  }
   updateSensorReadouts();
   updateButtonControls();
   renderSnapshot(readSnapshot());
@@ -797,7 +1019,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   statusBanner.textContent = "WASM READY · BEHAVIORAL MODEL";
   statusBanner.dataset.state = "ready";
 
-  // Visibility-aware requestAnimationFrame loop (pauses off-screen and on hidden tabs)
+  // Visibility-aware requestAnimationFrame loop (pauses off-screen, hidden tabs, and reduced motion)
   let isVisible = true;
   let rafId: number | null = null;
   let lastFrameMs: number | null = null;
@@ -814,7 +1036,7 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
 
   function tick(nowMs: number): void {
     rafId = null;
-    if (!isVisible || document.hidden) {
+    if (reducedMotion || !isVisible || document.hidden) {
       lastFrameMs = null;
       buzzerAudio.silence();
       return;
@@ -835,19 +1057,24 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
   }
 
   function ensureLoop(): void {
+    if (reducedMotion) {
+      stopLoop();
+      return;
+    }
     if (isVisible && !document.hidden && rafId === null) {
       lastFrameMs = null;
       rafId = window.requestAnimationFrame(tick);
     }
   }
 
+  let observer: IntersectionObserver | null = null;
   if (typeof IntersectionObserver === "function") {
-    const observer = new IntersectionObserver(
+    observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
         isVisible = entry.isIntersecting;
-        if (isVisible && !document.hidden) {
+        if (isVisible && !document.hidden && !reducedMotion) {
           ensureLoop();
         } else {
           stopLoop();
@@ -858,13 +1085,71 @@ async function initBenchInstance(root: HTMLElement): Promise<void> {
     observer.observe(root);
   }
 
-  document.addEventListener("visibilitychange", () => {
+  const handleVisibilityChange = (): void => {
     if (document.hidden) {
       stopLoop();
+      buzzerAudio.handleHidden();
+    } else {
+      void buzzerAudio.handleVisible().then((enabled) => {
+        syncBuzzerButton(enabled);
+      });
+      ensureLoop();
+    }
+  };
+
+  const handleMotionChange = (event: MediaQueryListEvent): void => {
+    reducedMotion = event.matches;
+    root.dataset.reducedMotion = String(reducedMotion);
+    if (reducedMotion) {
+      stopLoop();
+      if (powerPressed) {
+        settleToSteadyState(false);
+        renderSnapshot(readSnapshot());
+      }
     } else {
       ensureLoop();
     }
-  });
+  };
+
+  const handlePageShow = (event: PageTransitionEvent): void => {
+    if (event.persisted && !document.hidden) {
+      void buzzerAudio.handleVisible().then((enabled) => {
+        syncBuzzerButton(enabled);
+      });
+      ensureLoop();
+    }
+  };
+
+  const teardown = (): void => {
+    stopLoop();
+    if (pendingSrTimerId !== null) {
+      window.clearTimeout(pendingSrTimerId);
+      pendingSrTimerId = null;
+    }
+    pendingSrSummary = null;
+    observer?.disconnect();
+    observer = null;
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    motionQuery.removeEventListener("change", handleMotionChange);
+    window.removeEventListener("pagehide", handlePageHide);
+    window.removeEventListener("pageshow", handlePageShow);
+    buzzerAudio.dispose();
+    syncBuzzerButton(false);
+  };
+
+  const handlePageHide = (event: PageTransitionEvent): void => {
+    stopLoop();
+    if (event.persisted) {
+      buzzerAudio.handleHidden();
+    } else {
+      teardown();
+    }
+  };
+
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  motionQuery.addEventListener("change", handleMotionChange);
+  window.addEventListener("pagehide", handlePageHide);
+  window.addEventListener("pageshow", handlePageShow);
 
   ensureLoop();
 }
