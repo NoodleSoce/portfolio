@@ -1,5 +1,10 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["scripts/bundle.mjs", "scripts/diff.mjs", "scripts/sync.mjs"],
-  "ignoreDependencies": ["@fontsource/ibm-plex-mono", "@fontsource/ibm-plex-sans", "wrangler"]
+  "entry": ["scripts/context.mjs", "tests/unit/*.test.ts"],
+  "ignoreDependencies": [
+    "@astrojs/check",
+    "@biomejs/biome",
+    "@fontsource/ibm-plex-mono",
+    "@fontsource/ibm-plex-sans"
+  ]
 }

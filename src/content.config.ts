@@ -17,6 +17,7 @@ const projects = defineCollection({
     stack: z.array(z.string()).min(1),
     repoUrl: z.url().optional(),
     accentHue: z.number().min(0).max(360).optional(),
+    math: z.boolean().default(false),
     featured: z.boolean().default(false),
     draft: z.boolean().default(false),
   }),

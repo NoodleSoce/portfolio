@@ -11,10 +11,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
-    "check": "astro check",
-    "lint": "biome check .",
-    "knip": "knip"
+    "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",
@@ -35,7 +32,6 @@
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "knip": "^6.55.0",
-    "typescript": "^6.0.3",
-    "wrangler": "^4.173.1"
+    "typescript": "^6.0.3"
   }
 }

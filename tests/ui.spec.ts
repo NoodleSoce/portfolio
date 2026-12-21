@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type ConsoleMessage, expect, test } from "@playwright/test";
-import { runFullSimulation } from "../src/scripts/robot-car-sim/physics";
 
 const ROUTES = [
   "/",
@@ -12,7 +11,6 @@ const ROUTES = [
   "/labs",
   "/labs/stm32-env-monitor",
   "/labs/robot-car-sim",
-  "/notes",
   "/404",
 ] as const;
 
@@ -79,8 +77,25 @@ for (const route of ROUTES) {
 
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
-        // Wait a frame so theme observers, canvases, and WASM initialization settle.
-        await page.waitForTimeout(250);
+        // Wait deterministically for fonts, interactive benches, and one paint frame to settle.
+        if ((await page.locator("[data-stm32-bench]").count()) > 0) {
+          await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
+            "data-state",
+            "ready",
+          );
+        }
+        if ((await page.locator("[data-robot-car-bench]").count()) > 0) {
+          await expect(page.locator("[data-robot-car-bench]")).toHaveAttribute(
+            "data-sim-state",
+            "ready",
+          );
+        }
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => resolve());
+          });
+        });
 
         const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
 
@@ -269,6 +284,7 @@ test("serves SEO assets, canonical/OG metadata, and local IBM Plex fonts without
   const sitemapXml = await sitemap0.text();
   expect(sitemapXml).toContain("https://portfolio.omarmaherh.workers.dev/");
   expect(sitemapXml).not.toContain("/404");
+  expect(sitemapXml).not.toContain("/notes");
 
   const ogImage = await request.get("/og-image.png");
   expect(ogImage.status()).toBe(200);
@@ -422,78 +438,6 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and expanded ins
       overflow,
       `Horizontal overflow on /labs/stm32-env-monitor at ${viewport.width}x${viewport.height}`,
     ).toBe(false);
-  }
-});
-
-test("robot car nominal calibration finishes open-loop and closed-loop cleanly for 850 g and 575 g", () => {
-  for (const massGrams of [850, 575] as const) {
-    const nominal = runFullSimulation({
-      massGrams,
-      mu: 0.8,
-      steerBiasDeg: 0,
-      backlashDeg: 0,
-      initialChargePct: 100,
-      seed: 1,
-      irEdgeSensor: false,
-    });
-
-    expect(nominal.openLoop.status, `Nominal open-loop should finish for ${massGrams}g`).toBe(
-      "finished",
-    );
-    expect(nominal.openLoop.x).toBeLessThan(0);
-    expect(nominal.openLoop.y).toBeGreaterThan(0);
-    expect(nominal.openLoop.finishTime).not.toBeNull();
-    expect(
-      nominal.openLoop.minClearance,
-      `Nominal open-loop min clearance should be >= 0.30 m for ${massGrams}g`,
-    ).toBeGreaterThanOrEqual(0.3);
-
-    expect(nominal.closedLoop.status).toBe("finished");
-    expect(nominal.closedLoop.finishTime).not.toBeNull();
-  }
-});
-
-test("robot car physics acceptance: seed 1 disturbance crashes open-loop and finishes closed-loop for 850 g and 575 g", () => {
-  for (const massGrams of [850, 575] as const) {
-    for (const irEdgeSensor of [true, false] as const) {
-      const params = {
-        massGrams,
-        mu: 0.6,
-        steerBiasDeg: 2,
-        backlashDeg: 3,
-        initialChargePct: 70,
-        seed: 1,
-        irEdgeSensor,
-      };
-      const runA = runFullSimulation(params);
-      const runB = runFullSimulation(params);
-
-      // Determinism check
-      expect(runA.openLoop.crashS).toBe(runB.openLoop.crashS);
-      expect(runA.closedLoop.finishTime).toBe(runB.closedLoop.finishTime);
-      expect(runA.closedLoop.minClearance).toBe(runB.closedLoop.minClearance);
-
-      // Open-loop MUST hit wall (|d_corner| > 0.5)
-      expect(
-        runA.openLoop.status,
-        `Open-loop should hit wall for ${massGrams}g (IR=${irEdgeSensor})`,
-      ).toBe("crashed");
-      expect(runA.openLoop.minClearance).toBeLessThan(0);
-      expect(runA.openLoop.crashPoint).not.toBeNull();
-
-      // Closed-loop MUST finish (x < 0 && y > 0) with minimum clearance >= 0.10 m
-      expect(
-        runA.closedLoop.status,
-        `Closed-loop should finish for ${massGrams}g (IR=${irEdgeSensor})`,
-      ).toBe("finished");
-      expect(runA.closedLoop.x).toBeLessThan(0);
-      expect(runA.closedLoop.y).toBeGreaterThan(0);
-      expect(runA.closedLoop.finishTime).not.toBeNull();
-      expect(
-        runA.closedLoop.minClearance,
-        `Closed-loop min clearance should be >= 0.10 m for ${massGrams}g (IR=${irEdgeSensor})`,
-      ).toBeGreaterThanOrEqual(0.1);
-    }
   }
 });
 

@@ -5,8 +5,8 @@ import TableOfContents from "@components/datasheet/TableOfContents.astro";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import type { MarkdownHeading } from "astro";
+import katexCssUrl from "katex/dist/katex.min.css?url";
 import "@styles/prose.css";
-import "katex/dist/katex.min.css";
 
 interface Props {
   entry: CollectionEntry<"projects">;
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { entry, headings } = Astro.props;
-const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
+const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, math, draft } =
   entry.data;
 
 const ACCENT_TOKENS: Readonly<
@@ -64,6 +64,7 @@ const scopeStyle =
 ---
 
 <BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
+  {math && <link slot="head" rel="stylesheet" href={katexCssUrl} />}
   <div class="datasheet-scope" style={scopeStyle}>
     <div class="datasheet-progress" aria-hidden="true"></div>
     <SpecHeader

@@ -25,6 +25,10 @@ jobs:
           targets: wasm32-unknown-unknown
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/stm32-env-sim
+
+      - uses: typst-community/setup-typst@v4
 
       - uses: taiki-e/install-action@just
 
@@ -34,4 +38,6 @@ jobs:
 
       - run: just verify
 
-      - run: just test-ui
+      - run: just check-pdf
+
+      - run: pnpm playwright test
