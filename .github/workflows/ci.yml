@@ -28,7 +28,7 @@ jobs:
         with:
           workspaces: crates/stm32-env-sim
 
-      - uses: typst-community/setup-typst@v4
+      - uses: typst-community/setup-typst@v5
 
       - uses: taiki-e/install-action@just
 

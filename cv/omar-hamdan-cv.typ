@@ -100,7 +100,7 @@
 ]
 #v(0.24em)
 #text(size: 9.15pt)[
-  #strong[Next Semester (Upcoming):] Computer Architecture (COE 341), Operating Systems (CMP 310), Signals & Systems (ELE 320)
+  #strong[Next Semester (Upcoming):] Computer Architecture (COE 341), Operating Systems (CMP 310), Signal Processing and Communications (ELE 320)
 ]
 
 // Projects
