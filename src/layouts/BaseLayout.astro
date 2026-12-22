@@ -11,9 +11,17 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  hideHeaderAtTop?: boolean;
+  scrollSnap?: boolean;
 }
 
-const { title = SITE.title, description = SITE.description, noindex = false } = Astro.props;
+const {
+  title = SITE.title,
+  description = SITE.description,
+  noindex = false,
+  hideHeaderAtTop = false,
+  scrollSnap = false,
+} = Astro.props;
 
 const siteUrl = Astro.site ?? new URL(SITE.portfolioUrl);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl);
@@ -25,7 +33,7 @@ Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class={scrollSnap ? "home-snap" : undefined}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -57,7 +65,7 @@ Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <Navbar />
+    <Navbar hideAtTop={hideHeaderAtTop} />
     <main id="main-content" tabindex="-1" class="flex-1">
       <slot />
     </main>

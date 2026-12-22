@@ -2,6 +2,12 @@
 import ThemeToggle from "@components/chrome/ThemeToggle.astro";
 import { NAV_LINKS, SITE } from "@data/site";
 
+interface Props {
+  hideAtTop?: boolean;
+}
+
+const { hideAtTop = false } = Astro.props;
+
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const isActive = (href: string): boolean => {
   const normalizedHref = href.replace(/\/+$/, "") || "/";
@@ -9,7 +15,17 @@ const isActive = (href: string): boolean => {
 };
 ---
 
-<header class="sticky top-0 z-40 border-b border-border-subtle bg-nav-backdrop backdrop-blur-sm">
+<header
+  data-site-header
+  data-hide-at-top={hideAtTop ? "true" : undefined}
+  data-header-visible={hideAtTop ? "false" : undefined}
+  aria-hidden={hideAtTop ? "true" : undefined}
+  inert={hideAtTop || undefined}
+  class:list={[
+    "z-40 border-b border-border-subtle bg-nav-backdrop backdrop-blur-sm",
+    hideAtTop ? "site-header-overlay fixed inset-x-0 top-0" : "sticky top-0",
+  ]}
+>
   <div
     class="bench-container flex min-h-nav flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2"
   >
@@ -64,3 +80,48 @@ const isActive = (href: string): boolean => {
     </div>
   </div>
 </header>
+
+<script>
+const header = document.querySelector<HTMLElement>('header[data-hide-at-top="true"]');
+const sentinel = document.querySelector<HTMLElement>("[data-header-sentinel]");
+
+if (header && sentinel) {
+  const setHeaderVisible = (visible: boolean): void => {
+    header.dataset.headerVisible = String(visible);
+    header.inert = !visible;
+    if (visible) {
+      header.removeAttribute("aria-hidden");
+    } else {
+      header.setAttribute("aria-hidden", "true");
+      const activeEl = document.activeElement;
+      if (activeEl instanceof HTMLElement && header.contains(activeEl)) {
+        const main = document.getElementById("main-content");
+        if (main instanceof HTMLElement) {
+          main.focus({ preventScroll: true });
+        } else {
+          activeEl.blur();
+        }
+      }
+    }
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      setHeaderVisible(!entry.isIntersecting);
+    },
+    { threshold: 0 },
+  );
+
+  observer.observe(sentinel);
+
+  window.addEventListener(
+    "pagehide",
+    () => {
+      observer.disconnect();
+    },
+    { once: true },
+  );
+}
+</script>

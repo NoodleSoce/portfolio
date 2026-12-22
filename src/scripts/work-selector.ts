@@ -196,7 +196,7 @@ function initWorkSelector(root: HTMLElement): void {
       const visible = getVisibleItems();
       const target = itemById.get(focusTargetId);
       const focusable = target && !target.hidden ? target : visible[0];
-      focusable?.focus();
+      focusable?.focus({ preventScroll: true });
     }
   };
 
@@ -215,9 +215,19 @@ function initWorkSelector(root: HTMLElement): void {
   for (const button of viewButtons) {
     button.addEventListener("click", () => {
       const next = button.dataset.wsViewBtn;
-      if (!isWorkView(next) || next === activeView) return;
+      if (!isWorkView(next)) return;
+      const wasSelected = selectedId !== null;
+      if (!wasSelected && next === activeView) return;
+      const changedView = next !== activeView;
       activeView = next;
-      syncDom(`Switched work list layout to ${activeView} view.`);
+      if (wasSelected) {
+        selectedId = null;
+      }
+      syncDom(
+        changedView
+          ? `Switched work list layout to ${activeView} view.`
+          : `Returned to full work list in ${activeView} view.`,
+      );
     });
   }
 

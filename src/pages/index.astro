@@ -1,10 +1,9 @@
 ---
 import { getCollection } from "astro:content";
 import BusinessCard3D from "@components/BusinessCard3D.astro";
-import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
+import WorkbenchHero from "@components/WorkbenchHero.astro";
 import WorkSelector from "@components/WorkSelector.astro";
 import { buildWorkSelectorItems } from "@data/projects";
-import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
 const publishedProjects = await getCollection(
@@ -15,86 +14,16 @@ const publishedProjects = await getCollection(
 const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
-<BaseLayout>
-  <section class="drafting-rule-grid border-b border-border-subtle">
-    <div class="bench-container py-6 lg:py-8">
-      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
-        <div class="min-w-0 max-w-2xl space-y-3">
-          <p class="flex items-center gap-2 font-mono text-xs leading-snug text-ink-muted">
-            <span
-              aria-hidden="true"
-              class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
-            ></span>
-            <span>AUS · {SITE.location} · Expected May 2028</span>
-          </p>
-
-          <h1 class="text-3xl font-semibold leading-[1.08] sm:text-4xl lg:text-5xl">
-            {SITE.name}
-          </h1>
-
-          <p class="text-base leading-relaxed text-ink-secondary sm:text-lg">
-            Third-year Computer Engineering student writing C firmware for STM32 boards, setting up
-            a Debian home server, and building small hardware projects. Looking for an 8-week Summer
-            2027 internship (COE 497).
-          </p>
-        </div>
-
-        <div class="flex shrink-0 flex-wrap items-center gap-3">
-          <a
-            href="/projects"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong"
-          >
-            <span>Browse Projects</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-          <a
-            href={SITE.cvHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-elevated"
-          >
-            <span>Public CV (PDF)</span>
-            <span aria-hidden="true">&#8599;</span>
-          </a>
-        </div>
-      </div>
-
-      <div class="mt-6 lg:mt-8">
-        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p class="font-mono text-xs text-ink-muted">
-            Interactive STM32L476RG simulator (Rust-WASM behavioral model) · Delay(500) vs 16 ms
-            polling
-          </p>
-          <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
-            <a
-              href="/labs/stm32-env-monitor"
-              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent-text"
-            >
-              <span>Open full lab</span>
-              <span aria-hidden="true">&rarr;</span>
-            </a>
-            <a
-              href="/projects/stm32-env-monitor"
-              class="inline-flex min-h-11 items-center gap-1 rounded-sm px-1 text-ink-secondary no-underline transition-colors hover:text-accent-text"
-            >
-              <span>Read writeup</span>
-              <span aria-hidden="true">&rarr;</span>
-            </a>
-          </div>
-        </div>
-
-        <Stm32EnvBench idPrefix="home-stm32" variant="hero" />
-      </div>
-    </div>
-  </section>
+<BaseLayout hideHeaderAtTop scrollSnap>
+  <WorkbenchHero />
 
   <section
     id="selected-work"
     aria-labelledby="selected-work-heading"
     data-home-section="work-selector"
-    class="scroll-mt-nav border-b border-border-subtle"
+    class="home-snap-section home-section-nav-pad min-h-dvh border-b border-border-subtle"
   >
-    <div class="bench-container py-10 lg:py-14">
+    <div class="bench-container">
       <WorkSelector items={workSelectorItems} />
     </div>
   </section>
@@ -103,9 +32,9 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
     id="engineering-card"
     aria-labelledby="engineering-card-heading"
     data-home-section="business-card"
-    class="drafting-rule-grid flex min-h-[calc(100svh-var(--nav-height))] scroll-mt-nav items-center"
+    class="home-snap-section home-section-nav-pad drafting-rule-grid flex min-h-dvh items-center"
   >
-    <div class="bench-container py-12 lg:py-16">
+    <div class="bench-container">
       <BusinessCard3D>
         <div slot="header" class="max-w-[38rem] space-y-1.5">
           <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">

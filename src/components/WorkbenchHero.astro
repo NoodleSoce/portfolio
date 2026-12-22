@@ -1,0 +1,799 @@
+---
+import CornerMarks from "@components/ui/CornerMarks.astro";
+import { getDomainAccentStyle, type ProjectDomain } from "@data/projects";
+import { SITE } from "@data/site";
+import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
+
+interface PropLink {
+  readonly label: string;
+  readonly href: string;
+  readonly external?: boolean;
+}
+
+interface WorkbenchPropSpec {
+  readonly id: WorkbenchPropId;
+  readonly serial: string;
+  readonly benchLabel: string;
+  readonly mobileSubtitle: string;
+  readonly title: string;
+  readonly meta: string;
+  readonly summary: string;
+  readonly specs: readonly [string, string, string];
+  readonly domain: ProjectDomain;
+  readonly cornerClass: string;
+  readonly links: readonly PropLink[];
+}
+
+const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
+  {
+    id: "robot-car",
+    serial: "01",
+    benchLabel: "Robot Car",
+    mobileSubtitle: "NGN 110 · 2nd / 700+",
+    title: "3D-Printed Autonomous Robot Car",
+    meta: "NGN 110 · FALL 2024 · COMPLETED",
+    summary:
+      "Placed 2nd overall out of 700+ students in AUS NGN 110. Modified Carduino II PLA+ rear-wheel-drive chassis with an A2212 brushless motor, 4200 mAh 3S LiPo, and ELEGOO UNO R3 running open-loop timed steering, paired with a browser-modeled proposed Rev 2 simulator.",
+    specs: ["2nd / 700+ students", "~850 g · ~4.5–5.5 s est.", "ELEGOO UNO R3 · RWD"],
+    domain: "hardware",
+    cornerClass: "wb-corner-tl",
+    links: [
+      { label: "Read Writeup", href: "/projects/robot-car" },
+      { label: "Open Hairpin Sim", href: "/labs/robot-car-sim" },
+    ],
+  },
+  {
+    id: "stm32-env-monitor",
+    serial: "02",
+    benchLabel: "STM32L476RG",
+    mobileSubtitle: "COE 241L · Rust-WASM Lab",
+    title: "STM32L476RG Environmental Monitor",
+    meta: "COE 241L · FALL 2026 · COMPLETED",
+    summary:
+      "Bare-metal C firmware targeting STM32L476RG (simulated in Proteus on STM32F401VE) reading temperature, inverted light, and humidity on 12-bit ADC1 to drive an LM016L 16×2 LCD, four alert LEDs, and a 5 V piezo buzzer. Paired with a hand-ported no_std Rust-WASM behavioral model.",
+    specs: ["12-bit ADC1 · 3.3 V", "LM016L 16×2 LCD", "no_std Rust-WASM Sim"],
+    domain: "embedded",
+    cornerClass: "wb-corner-tr",
+    links: [
+      { label: "Read Writeup", href: "/projects/stm32-env-monitor" },
+      { label: "Launch Live Lab", href: "/labs/stm32-env-monitor" },
+    ],
+  },
+  {
+    id: "debian-home-server",
+    serial: "03",
+    benchLabel: "Debian Server",
+    mobileSubtitle: "Debian 13.8 · In Progress",
+    title: "HP EliteBook Debian Home Server",
+    meta: "HOMELAB · IN PROGRESS",
+    summary:
+      "Repurposing a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS SSD) into a headless Debian 13.8 server with zero open router ports. Native systemd runs NetBird, Caddy, and restic while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live telemetry stays TBD pending install.",
+    specs: ["Debian 13.8 · In Progress", "i5-8265U · 16 GB · LUKS", "systemd + Podman"],
+    domain: "systems",
+    cornerClass: "wb-corner-bl",
+    links: [{ label: "Read Writeup", href: "/projects/debian-home-server" }],
+  },
+  {
+    id: "cv-about",
+    serial: "04",
+    benchLabel: "CV & About",
+    mobileSubtitle: "AUS · Summer 2027",
+    title: "CV & Engineering Profile",
+    meta: "AUS · EXPECTED MAY 2028",
+    summary:
+      "Third-year B.S. Computer Engineering student at the American University of Sharjah (Dubai, UAE), seeking an 8-week Summer 2027 engineering internship (COE 497). Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.",
+    specs: ["B.S. Computer Engineering", "Summer 2027 · COE 497", "1-Page Public PDF"],
+    domain: "hardware",
+    cornerClass: "wb-corner-br",
+    links: [
+      { label: "About & Coursework", href: "/about" },
+      { label: "Open CV (PDF)", href: SITE.cvHref, external: true },
+    ],
+  },
+];
+---
+
+<section
+  id="workbench-hero"
+  aria-labelledby="workbench-hero-heading"
+  data-home-section="workbench-hero"
+  data-workbench-hero
+  data-wb-state="initializing"
+  data-wb-mode="workbench-3d"
+  data-wb-inspecting="false"
+  data-wb-selected=""
+  data-wb-raf-active="false"
+  data-reduced-motion="false"
+  class="wb-hero home-snap-section relative flex min-h-dvh w-full flex-col overflow-hidden border-b border-border-subtle md:h-dvh"
+>
+  <!-- Top-of-Section-1 sentinel observed by Navbar for hidden-at-top reveal -->
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 h-[55%]"
+    data-header-sentinel
+    aria-hidden="true"
+  ></div>
+
+  <!-- Hidden CSS OKLCH token probes for CSP-safe Canvas 2D theme resolution -->
+  <div class="wb-theme-probes" aria-hidden="true">
+    {WORKBENCH_PALETTE_KEYS.map((token) => (
+      <span data-wb-token={token} class={`wb-tok-${token}`} />
+    ))}
+  </div>
+
+  <!-- Interactive 90-degree Top-Down Workbench Stage -->
+  <div class="wb-stage relative flex flex-1 flex-col justify-between" data-wb-stage>
+    <!-- Desktop / Tablet 3D Procedural Canvas (>= 768px only) -->
+    <canvas
+      data-wb-canvas
+      class="pointer-events-none absolute inset-0 hidden h-full w-full md:block"
+      aria-hidden="true"
+    ></canvas>
+
+    <!-- Desktop Keyboard-Focusable & Clickable Prop Hotspots (synced to 3D prop bounds) -->
+    <div class="pointer-events-none absolute inset-0 z-10 hidden md:block">
+      {WORKBENCH_PROPS.map((prop) => {
+        const accentStyle = getDomainAccentStyle(prop.domain);
+        return (
+          <button
+            type="button"
+            class={`wb-hotspot wb-accent-scope ${prop.cornerClass}`}
+            style={accentStyle}
+            data-wb-hotspot
+            data-wb-prop={prop.id}
+            data-wb-title={prop.title}
+            data-active="false"
+            aria-pressed="false"
+            aria-expanded="false"
+            aria-controls="wb-inspector-panel"
+          >
+            <span class="wb-hotspot-tag">
+              <span class="wb-hotspot-dot" aria-hidden="true"></span>
+              <span class="font-mono text-xs font-semibold tabular-nums" aria-hidden="true">
+                {prop.serial}
+              </span>
+              <span class="wb-hotspot-sep" aria-hidden="true">
+                /
+              </span>
+              <span class="font-mono text-xs font-medium">{prop.benchLabel}</span>
+            </span>
+            <span class="sr-only"> — Inspect {prop.title}</span>
+          </button>
+        );
+      })}
+    </div>
+
+    <!-- Main Content Layer: Centered Studio Title + Mobile 2x2 Tactile Grid + Inspection Panel -->
+    <div
+      class="bench-container relative z-20 flex flex-1 flex-col justify-center pt-6 pb-4 md:pointer-events-none md:items-center md:py-0"
+    >
+      <!-- Open-Mat Centered Identity (zero overlap with perimeter props) -->
+      <div
+        class="wb-center mx-auto w-full max-w-[24rem] text-center md:pointer-events-auto lg:max-w-[33rem]"
+        data-wb-center
+      >
+        <p
+          class="wb-mat-meta inline-flex items-center justify-center gap-2 font-mono text-xs uppercase tracking-wider"
+        >
+          <span
+            aria-hidden="true"
+            class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
+          ></span>
+          <span>AUS · {SITE.location} · Expected May 2028</span>
+        </p>
+
+        <h1
+          id="workbench-hero-heading"
+          class="mt-3 text-4xl font-semibold leading-[1.04] tracking-tight text-ink-primary sm:text-5xl lg:text-[3.5rem]"
+        >
+          {SITE.name}
+        </h1>
+
+        <p class="mt-3 text-base font-medium leading-snug text-ink-primary sm:text-lg">
+          Computer Engineering · American University of Sharjah
+        </p>
+
+        <p class="wb-mat-sub mt-2 text-sm leading-relaxed sm:text-base">
+          Writing bare-metal C firmware, building a Debian home server, and prototyping autonomous
+          hardware. Seeking an 8-week Summer 2027 internship (COE 497).
+        </p>
+
+        <p class="wb-mat-meta mt-4 hidden font-mono text-xs md:block">
+          Select or tab any item on the bench to inspect specs
+        </p>
+      </div>
+
+      <!-- Mobile (< 768px) Crisp Style B 2x2 Tactile Bench Card Grid -->
+      <div class="mt-6 grid grid-cols-2 gap-3 md:hidden" data-wb-mobile-grid>
+        {WORKBENCH_PROPS.map((prop) => {
+          const accentStyle = getDomainAccentStyle(prop.domain);
+          return (
+            <button
+              type="button"
+              class="wb-mobile-card wb-accent-scope flex min-h-[6.75rem] flex-col justify-between rounded-md border border-border-subtle bg-elevated p-3.5 text-left"
+              style={accentStyle}
+              data-wb-mobile-card
+              data-wb-prop={prop.id}
+              data-wb-title={prop.title}
+              data-active="false"
+              aria-pressed="false"
+              aria-expanded="false"
+              aria-controls="wb-inspector-panel"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums wb-accent-ink">
+                  <span class="wb-hotspot-dot" aria-hidden="true"></span>
+                  <span>{prop.serial}</span>
+                </span>
+
+                <span class="wb-mobile-icon" aria-hidden="true">
+                  {prop.id === "robot-car" && (
+                    <svg
+                      class="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="7" y="4" width="10" height="16" rx="2"></rect>
+                      <rect x="3" y="6" width="3" height="5" rx="0.8"></rect>
+                      <rect x="18" y="6" width="3" height="5" rx="0.8"></rect>
+                      <rect x="3" y="13" width="3" height="5" rx="0.8"></rect>
+                      <rect x="18" y="13" width="3" height="5" rx="0.8"></rect>
+                    </svg>
+                  )}
+                  {prop.id === "stm32-env-monitor" && (
+                    <svg
+                      class="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
+                      <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
+                      <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"></path>
+                    </svg>
+                  )}
+                  {prop.id === "debian-home-server" && (
+                    <svg
+                      class="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="4" y="5" width="16" height="14" rx="2"></rect>
+                      <path d="M8 9h8M8 13h5"></path>
+                      <circle cx="16.5" cy="15.5" r="1"></circle>
+                    </svg>
+                  )}
+                  {prop.id === "cv-about" && (
+                    <svg
+                      class="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3.5h8.5L18.5 7.5v13h-12.5z"></path>
+                      <path d="M14.5 3.5v4h4M8.5 11h7M8.5 14.5h7M8.5 18h4.5"></path>
+                    </svg>
+                  )}
+                </span>
+              </div>
+
+              <div class="wb-mobile-card-body mt-2 space-y-0.5">
+                <span class="block text-sm font-semibold leading-snug text-ink-primary">
+                  {prop.benchLabel}
+                </span>
+                <span class="wb-mobile-card-sub block font-mono text-xs text-ink-secondary">
+                  {prop.mobileSubtitle}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <!-- Compact Accessible Inspection Panel (desktop center overlay / mobile docked below grid) -->
+      <section
+        id="wb-inspector-panel"
+        class="wb-inspector mt-4 w-full md:pointer-events-auto md:absolute md:top-1/2 md:left-1/2 md:mt-0 md:w-[min(29rem,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2"
+        aria-label="Bench item inspection"
+        data-wb-inspector
+        aria-hidden="true"
+        inert
+        hidden
+      >
+        {WORKBENCH_PROPS.map((prop) => {
+          const accentStyle = getDomainAccentStyle(prop.domain);
+          return (
+            <article
+              class="wb-detail-card wb-accent-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated p-5 shadow-lg"
+              style={accentStyle}
+              data-wb-detail={prop.id}
+              hidden
+            >
+              <CornerMarks />
+
+              <div class="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
+                <div class="min-w-0 space-y-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold uppercase tracking-wider wb-accent-ink">
+                    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <span class="wb-hotspot-dot" aria-hidden="true"></span>
+                      <span>ITEM {prop.serial}</span>
+                    </span>
+                    <span class="text-ink-muted" aria-hidden="true">
+                      /
+                    </span>
+                    <span class="text-ink-secondary">{prop.meta}</span>
+                  </p>
+                  <h2 class="text-lg font-semibold leading-snug text-ink-primary sm:text-xl">
+                    {prop.title}
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  data-wb-close
+                  aria-label={`Close ${prop.title} inspection`}
+                  class="wb-close-btn inline-flex size-11 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-surface font-mono text-xs font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-canvas"
+                >
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+
+              <p class="mt-3 text-sm leading-relaxed text-ink-secondary">{prop.summary}</p>
+
+              <ul
+                class="mt-3 flex flex-wrap gap-1.5"
+                aria-label={`${prop.title} verified highlights`}
+              >
+                {prop.specs.map((spec) => (
+                  <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs tabular-nums text-ink-primary">
+                    {spec}
+                  </li>
+                ))}
+              </ul>
+
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  {prop.links.map((link, idx) => (
+                    <a
+                      href={link.href}
+                      target={link.external ? "_blank" : undefined}
+                      rel={link.external ? "noopener noreferrer" : undefined}
+                      class:list={[
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors",
+                        idx === 0
+                          ? "wb-detail-cta-primary"
+                          : "border border-border-strong bg-surface hover:border-accent hover:bg-canvas",
+                      ]}
+                    >
+                      <span>{link.label}</span>
+                      <span aria-hidden="true">{link.external ? "\u2197" : "\u2192"}</span>
+                    </a>
+                  ))}
+                </div>
+
+                <span class="hidden font-mono text-xs text-ink-muted md:inline">
+                  <kbd class="wb-kbd">Esc</kbd> close
+                </span>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+    </div>
+
+    <!-- Bottom Scroll Cue to Section 2 -->
+    <div class="relative z-20 flex justify-center px-4 pb-6 md:pb-8">
+      <a
+        href="#selected-work"
+        data-wb-scroll-cue
+        class="wb-scroll-cue inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-elevated px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-surface"
+      >
+        <span>Scroll to Selected Work</span>
+        <span aria-hidden="true">&darr;</span>
+      </a>
+    </div>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite" data-wb-live-status></p>
+</section>
+
+<script>
+import { mountWorkbenchHeroes } from "@scripts/workbench-hero";
+
+mountWorkbenchHeroes();
+</script>
+
+<style>
+.wb-hero {
+  /* Matte Graphite-Stone ESD Workbench Mat Tokens (Light: Stone Drafting Mat · Dark: Carbon ESD Mat) */
+  --wb-mat-bg: light-dark(oklch(0.925 0.006 85), oklch(0.155 0.006 225));
+  --wb-mat-vignette: light-dark(oklch(0.875 0.008 85), oklch(0.115 0.005 225));
+  --wb-mat-highlight: light-dark(oklch(0.955 0.005 85), oklch(0.19 0.007 220));
+  --wb-mat-grid-minor: light-dark(
+    color-mix(in oklab, oklch(0.68 0.01 82) 32%, transparent),
+    color-mix(in oklab, oklch(0.38 0.009 220) 32%, transparent)
+  );
+  --wb-mat-grid-major: light-dark(
+    color-mix(in oklab, oklch(0.55 0.012 82) 48%, transparent),
+    color-mix(in oklab, oklch(0.46 0.01 220) 48%, transparent)
+  );
+
+  background-color: var(--wb-mat-bg);
+  background-image:
+    linear-gradient(to right, var(--wb-mat-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--wb-mat-grid-minor) 1px, transparent 1px),
+    radial-gradient(
+      circle at 50% 45%,
+      var(--wb-mat-highlight) 0%,
+      var(--wb-mat-bg) 62%,
+      var(--wb-mat-vignette) 100%
+    );
+  background-size:
+    1.5rem 1.5rem,
+    1.5rem 1.5rem,
+    100% 100%;
+}
+
+.wb-mat-meta {
+  color: light-dark(
+    color-mix(in oklab, var(--text-secondary) 86%, var(--text-primary)),
+    var(--text-secondary)
+  );
+}
+
+.wb-mat-sub {
+  color: light-dark(
+    color-mix(in oklab, var(--text-secondary) 92%, var(--text-primary)),
+    var(--text-secondary)
+  );
+}
+
+/* Domain Accent Scope */
+.wb-accent-scope {
+  --item-accent: light-dark(
+    oklch(var(--item-l-light, 0.61) var(--item-c-light, 0.19) var(--item-hue, 40)),
+    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+  );
+  --item-accent-text: light-dark(
+    color-mix(
+      in oklab,
+      oklch(var(--item-text-l-light, 0.5) var(--item-text-c-light, 0.155) var(--item-hue, 40)) 84%,
+      var(--text-primary)
+    ),
+    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+  );
+  --item-accent-tint: light-dark(
+    color-mix(in oklab, var(--item-accent) 13%, var(--bg-elevated)),
+    color-mix(in oklab, var(--item-accent) 17%, var(--bg-elevated))
+  );
+}
+
+.wb-accent-ink {
+  color: var(--item-accent-text);
+}
+
+/* Hide center title smoothly on desktop while inspection panel is open */
+.wb-center {
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .wb-hero[data-wb-inspecting="true"] .wb-center {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.98);
+  }
+}
+
+/* Desktop synced prop hotspots over projected 3D hardware props */
+.wb-hotspot {
+  position: absolute;
+  pointer-events: auto;
+  left: var(--prop-x, 6%);
+  top: var(--prop-y, 12%);
+  width: var(--prop-w, 220px);
+  height: var(--prop-h, 160px);
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: var(--radius-md);
+}
+
+.wb-corner-tl {
+  --prop-x: 6%;
+  --prop-y: 12%;
+}
+
+.wb-corner-tr {
+  --prop-x: 72%;
+  --prop-y: 12%;
+}
+
+.wb-corner-bl {
+  --prop-x: 6%;
+  --prop-y: 62%;
+}
+
+.wb-corner-br {
+  --prop-x: 74%;
+  --prop-y: 60%;
+}
+
+.wb-hotspot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transform: translateY(0.85rem);
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px
+    light-dark(
+      color-mix(in oklab, var(--text-primary) 12%, transparent),
+      color-mix(in oklab, var(--bg-canvas) 65%, transparent)
+    );
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wb-hotspot:hover .wb-hotspot-tag,
+.wb-hotspot:focus-visible .wb-hotspot-tag,
+.wb-hotspot[data-active="true"] .wb-hotspot-tag {
+  border-color: var(--item-accent);
+  background-color: var(--item-accent-tint);
+  transform: translateY(0.65rem);
+}
+
+.wb-hotspot-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--item-accent);
+  flex-shrink: 0;
+}
+
+.wb-hotspot-sep {
+  color: var(--text-muted);
+}
+
+/* Mobile 2x2 tactile bench cards */
+.wb-mobile-card {
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  .wb-mobile-card:hover {
+    border-color: var(--item-accent);
+    background-color: var(--item-accent-tint);
+  }
+}
+
+.wb-mobile-card[data-active="true"] {
+  border-color: var(--item-accent);
+  background-color: var(--item-accent-tint);
+}
+
+@media (max-width: 767px) {
+  .wb-hero[data-wb-inspecting="true"] .wb-mat-sub {
+    display: none;
+  }
+
+  .wb-hero[data-wb-inspecting="true"] .wb-mobile-card {
+    min-height: 3rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .wb-hero[data-wb-inspecting="true"] .wb-mobile-card-body {
+    margin-top: 0.25rem;
+  }
+
+  .wb-hero[data-wb-inspecting="true"] .wb-mobile-card-sub {
+    display: none;
+  }
+}
+
+.wb-mobile-icon {
+  color: var(--item-accent-text);
+}
+
+/* Inspection panel card */
+.wb-detail-card {
+  border-color: color-mix(in oklab, var(--item-accent) 65%, var(--border-strong));
+  box-shadow: 0 18px 40px
+    light-dark(
+      color-mix(in oklab, var(--text-primary) 16%, transparent),
+      color-mix(in oklab, var(--bg-canvas) 78%, transparent)
+    );
+}
+
+.wb-detail-cta-primary {
+  border: 1px solid var(--item-accent);
+  background-color: var(--item-accent-tint);
+}
+
+.wb-detail-cta-primary:hover {
+  border-color: var(--border-strong);
+  background-color: color-mix(in oklab, var(--item-accent) 22%, var(--bg-elevated));
+}
+
+.wb-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.wb-close-btn {
+  cursor: pointer;
+}
+
+/* Hidden CSP-safe OKLCH color token probes for Canvas 2D */
+.wb-theme-probes {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wb-tok-matBg {
+  color: var(--wb-mat-bg);
+}
+.wb-tok-matVignette {
+  color: var(--wb-mat-vignette);
+}
+.wb-tok-matHighlight {
+  color: var(--wb-mat-highlight);
+}
+.wb-tok-matGridMinor {
+  color: var(--wb-mat-grid-minor);
+}
+.wb-tok-matGridMajor {
+  color: var(--wb-mat-grid-major);
+}
+.wb-tok-matRulerTick {
+  color: light-dark(oklch(0.45 0.01 82), oklch(0.55 0.01 220));
+}
+.wb-tok-matStencil {
+  color: light-dark(oklch(0.44 0.01 80), oklch(0.58 0.01 220));
+}
+.wb-tok-shadowAmbient {
+  color: light-dark(
+    color-mix(in oklab, oklch(0.18 0.008 75) 26%, transparent),
+    color-mix(in oklab, oklch(0.06 0.004 225) 72%, transparent)
+  );
+}
+.wb-tok-shadowCast {
+  color: light-dark(
+    color-mix(in oklab, oklch(0.2 0.008 75) 19%, transparent),
+    color-mix(in oklab, oklch(0.05 0.004 225) 68%, transparent)
+  );
+}
+.wb-tok-inkPrimary {
+  color: light-dark(oklch(0.19 0.008 75), oklch(0.18 0.008 75));
+}
+.wb-tok-inkSecondary {
+  color: light-dark(oklch(0.38 0.01 78), oklch(0.3 0.01 78));
+}
+.wb-tok-accentOrange {
+  color: light-dark(oklch(0.61 0.19 38), oklch(0.72 0.18 38));
+}
+.wb-tok-accentTeal {
+  color: light-dark(oklch(0.48 0.095 178), oklch(0.76 0.13 178));
+}
+.wb-tok-accentCobalt {
+  color: light-dark(oklch(0.48 0.1 235), oklch(0.74 0.11 235));
+}
+.wb-tok-metalTop {
+  color: light-dark(oklch(0.82 0.006 235), oklch(0.64 0.008 235));
+}
+.wb-tok-metalSide {
+  color: light-dark(oklch(0.62 0.008 235), oklch(0.38 0.007 235));
+}
+.wb-tok-metalHighlight {
+  color: light-dark(oklch(0.95 0.004 235), oklch(0.84 0.006 235));
+}
+.wb-tok-darkChassisTop {
+  color: light-dark(oklch(0.28 0.007 240), oklch(0.26 0.007 240));
+}
+.wb-tok-darkChassisSide {
+  color: light-dark(oklch(0.17 0.005 240), oklch(0.14 0.005 240));
+}
+.wb-tok-rubberTire {
+  color: light-dark(oklch(0.22 0.005 240), oklch(0.2 0.005 240));
+}
+.wb-tok-rubberTread {
+  color: light-dark(oklch(0.35 0.006 240), oklch(0.34 0.006 240));
+}
+.wb-tok-pcbTop {
+  color: light-dark(oklch(0.95 0.008 165), oklch(0.86 0.01 165));
+}
+.wb-tok-pcbSide {
+  color: light-dark(oklch(0.58 0.03 150), oklch(0.46 0.035 150));
+}
+.wb-tok-pcbCopper {
+  color: light-dark(oklch(0.72 0.11 75), oklch(0.78 0.12 75));
+}
+.wb-tok-lcdBezel {
+  color: light-dark(oklch(0.2 0.006 240), oklch(0.16 0.006 240));
+}
+.wb-tok-lcdScreen {
+  color: light-dark(oklch(0.74 0.095 145), oklch(0.68 0.115 155));
+}
+.wb-tok-lcdInk {
+  color: light-dark(oklch(0.2 0.025 150), oklch(0.15 0.025 155));
+}
+.wb-tok-lipoBody {
+  color: light-dark(oklch(0.34 0.015 240), oklch(0.32 0.015 240));
+}
+.wb-tok-lipoStripe {
+  color: light-dark(oklch(0.78 0.14 82), oklch(0.82 0.14 82));
+}
+.wb-tok-paperTop {
+  color: light-dark(oklch(0.985 0.004 85), oklch(0.89 0.008 85));
+}
+.wb-tok-paperSide {
+  color: light-dark(oklch(0.88 0.007 85), oklch(0.74 0.008 85));
+}
+.wb-tok-paperLine {
+  color: light-dark(oklch(0.72 0.009 80), oklch(0.58 0.009 80));
+}
+.wb-tok-ledGreen {
+  color: light-dark(oklch(0.62 0.16 150), oklch(0.78 0.17 152));
+}
+.wb-tok-ledAmber {
+  color: light-dark(oklch(0.68 0.17 65), oklch(0.8 0.16 68));
+}
+.wb-tok-dmmScreen {
+  color: light-dark(oklch(0.78 0.025 115), oklch(0.72 0.03 115));
+}
+.wb-tok-dmmInk {
+  color: light-dark(oklch(0.22 0.01 115), oklch(0.18 0.01 115));
+}
+.wb-tok-wireRed {
+  color: light-dark(oklch(0.55 0.18 28), oklch(0.65 0.18 28));
+}
+.wb-tok-wireBlack {
+  color: light-dark(oklch(0.24 0.006 240), oklch(0.28 0.006 240));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-center,
+  .wb-hotspot-tag,
+  .wb-mobile-card {
+    transition: none;
+  }
+}
+</style>

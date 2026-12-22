@@ -78,6 +78,12 @@ for (const route of ROUTES) {
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 
         // Wait deterministically for fonts, interactive benches, and one paint frame to settle.
+        if ((await page.locator("[data-workbench-hero]").count()) > 0) {
+          await expect(page.locator("[data-workbench-hero]")).toHaveAttribute(
+            "data-wb-state",
+            "ready",
+          );
+        }
         if ((await page.locator("[data-stm32-bench]").count()) > 0) {
           await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
             "data-state",
@@ -171,7 +177,7 @@ test("ThemeToggle persists theme in localStorage across reloads with zero consol
     pageErrors.push(error.message);
   });
 
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/about", { waitUntil: "networkidle" });
   const toggle = page.locator("[data-theme-toggle]");
   const label = toggle.locator("[data-theme-label]");
 
@@ -391,29 +397,24 @@ test("hides /notes from primary navigation, renders contact email, and keeps GPA
   await page.goto("/about", { waitUntil: "networkidle" });
   const aboutText = (await page.locator("body").textContent()) ?? "";
   expect(aboutText).not.toContain("3.28");
+  expect(aboutText).toContain("Signal Processing and Communications");
+  expect(aboutText).not.toContain("Signals & Systems");
 });
 
-test("homepage renders focused STM32 hero bench and interactive Work Selector without retired widgets", async ({
+test("homepage renders 3D Workbench Hero and interactive Work Selector without retired widgets", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
 
   await expect(page.locator("[data-niri-strip]")).toHaveCount(0);
   await expect(page.locator("[data-live-bench]")).toHaveCount(0);
+  await expect(page.locator("[data-stm32-bench]")).toHaveCount(0);
 
-  const bench = page.locator("[data-stm32-bench]");
-  await expect(bench).toHaveCount(1);
-  await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
-  await expect(bench.locator("[data-sel-pick]")).toHaveCount(0);
-  await expect(bench.locator("[data-preset]")).toHaveCount(4);
-
-  const inspector = bench.locator("[data-inspector-details]");
-  await expect(inspector).toHaveJSProperty("open", false);
-  await inspector.locator("summary").click();
-  await expect(inspector).toHaveJSProperty("open", true);
-
-  await bench.locator('[data-preset="rh-30-edge"]').click();
-  await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
+  const hero = page.locator("[data-workbench-hero]");
+  await expect(hero).toHaveCount(1);
+  await expect(hero).toHaveAttribute("data-wb-state", "ready");
+  await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
 
   const selector = page.locator(
     'section[aria-labelledby="selected-work-heading"] [data-work-selector]',
@@ -1040,8 +1041,8 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
       try {
         await page.goto("/", { waitUntil: "networkidle" });
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
-          "data-state",
+        await expect(page.locator("[data-workbench-hero]")).toHaveAttribute(
+          "data-wb-state",
           "ready",
         );
 
@@ -1396,8 +1397,8 @@ test("homepage Section 2 Work Selector passes axe, touch-target, mobile sheet, a
       try {
         await page.goto("/", { waitUntil: "networkidle" });
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
-          "data-state",
+        await expect(page.locator("[data-workbench-hero]")).toHaveAttribute(
+          "data-wb-state",
           "ready",
         );
 
@@ -1520,4 +1521,420 @@ test("homepage Section 2 Work Selector passes axe, touch-target, mobile sheet, a
       }
     }
   }
+});
+
+test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, keyboard nav, reduced motion, mobile 2x2 grid, and zero axe violations", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  // 1. Desktop (1440x900) Light & Dark: canvas geometry, zero overlap, click & keyboard inspect, axe
+  for (const theme of THEMES) {
+    const consoleErrors: string[] = [];
+    const consoleCspMessages: string[] = [];
+    const pageErrors: string[] = [];
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+
+    const onConsole = (msg: ConsoleMessage) => {
+      const text = msg.text();
+      if (msg.type() === "error") consoleErrors.push(text);
+      if (/content security policy|\bcsp\b/i.test(text)) {
+        consoleCspMessages.push(`[${msg.type()}] ${text}`);
+      }
+    };
+    const onPageError = (error: Error) => {
+      pageErrors.push(error.message);
+    };
+    page.on("console", onConsole);
+    page.on("pageerror", onPageError);
+
+    try {
+      await page.goto("/", { waitUntil: "networkidle" });
+      const hero = page.locator("[data-workbench-hero]");
+      await expect(hero).toHaveAttribute("data-wb-state", "ready");
+      await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+
+      // Privacy and truth checks on Section 1 copy
+      const heroText = (await hero.textContent()) ?? "";
+      expect(heroText).toContain("Omar Hamdan");
+      expect(heroText).toContain("American University of Sharjah");
+      expect(heroText).toContain("COE 497");
+      expect(heroText).not.toContain("3.28");
+      expect(heroText).not.toContain("+971");
+      expect(heroText).not.toMatch(/register-accurate|bit-accurate|exact c|timer irq|sunlu/i);
+
+      // Canvas fills hero and honors DPR <= 2 cap
+      const canvasMetrics = await hero.locator("[data-wb-canvas]").evaluate((node) => {
+        const canvas = node as HTMLCanvasElement;
+        const rect = canvas.getBoundingClientRect();
+        return {
+          cssW: rect.width,
+          cssH: rect.height,
+          bufW: canvas.width,
+          bufH: canvas.height,
+        };
+      });
+      expect(canvasMetrics.cssW).toBeGreaterThanOrEqual(1400);
+      expect(canvasMetrics.cssH).toBeGreaterThanOrEqual(850);
+      expect(canvasMetrics.bufW).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssW * 2) + 2);
+      expect(canvasMetrics.bufH).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssH * 2) + 2);
+
+      // Perimeter prop hotspots never overlap centered identity block or bottom scroll cue
+      const overlapCheck = await hero.evaluate((root) => {
+        const centerRect = root.querySelector("[data-wb-center]")?.getBoundingClientRect();
+        const cueRect = root.querySelector("[data-wb-scroll-cue]")?.getBoundingClientRect();
+        const hotspots = Array.from(root.querySelectorAll<HTMLElement>("[data-wb-hotspot]")).map(
+          (el) => ({
+            id: el.dataset.wbProp ?? "",
+            rect: el.getBoundingClientRect(),
+          }),
+        );
+        const intersects = (a: DOMRect, b: DOMRect): boolean =>
+          !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+
+        return {
+          hasCenter: Boolean(centerRect),
+          hasCue: Boolean(cueRect),
+          hotspotCount: hotspots.length,
+          overlapsCenter: centerRect
+            ? hotspots.filter((h) => intersects(h.rect, centerRect)).map((h) => h.id)
+            : ["missing-center"],
+          overlapsCue: cueRect
+            ? hotspots.filter((h) => intersects(h.rect, cueRect)).map((h) => h.id)
+            : ["missing-cue"],
+        };
+      });
+      expect(overlapCheck).toEqual({
+        hasCenter: true,
+        hasCue: true,
+        hotspotCount: 4,
+        overlapsCenter: [],
+        overlapsCue: [],
+      });
+
+      // Idle axe check on Section 1
+      const idleAxe = await new AxeBuilder({ page })
+        .include('[data-home-section="workbench-hero"]')
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(idleAxe.violations).toEqual([]);
+
+      // Click-to-inspect every real prop and verify verified links
+      const propExpectations = [
+        {
+          id: "robot-car",
+          links: ["/projects/robot-car", "/labs/robot-car-sim"],
+        },
+        {
+          id: "stm32-env-monitor",
+          links: ["/projects/stm32-env-monitor", "/labs/stm32-env-monitor"],
+        },
+        {
+          id: "debian-home-server",
+          links: ["/projects/debian-home-server"],
+        },
+        {
+          id: "cv-about",
+          links: ["/about", "/omar-hamdan-cv.pdf"],
+        },
+      ] as const;
+
+      for (const prop of propExpectations) {
+        const trigger = hero.locator(`[data-wb-hotspot][data-wb-prop="${prop.id}"]`);
+        await trigger.click();
+        await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
+        await expect(hero).toHaveAttribute("data-wb-selected", prop.id);
+        const detail = hero.locator(`[data-wb-detail="${prop.id}"]`);
+        await expect(detail).toBeVisible();
+        for (const href of prop.links) {
+          await expect(detail.locator(`a[href="${href}"]`)).toBeVisible();
+        }
+      }
+
+      // Inspecting state axe check
+      const inspectAxe = await new AxeBuilder({ page })
+        .include('[data-home-section="workbench-hero"]')
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(inspectAxe.violations).toEqual([]);
+
+      // Dismiss via Close button restores focus to triggering prop
+      const cvClose = hero.locator('[data-wb-detail="cv-about"] [data-wb-close]');
+      await cvClose.click();
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+      await expect(hero.locator('[data-wb-hotspot][data-wb-prop="cv-about"]')).toBeFocused();
+
+      // Keyboard-only inspect with Enter and dismiss with Escape
+      const stm32Hotspot = hero.locator('[data-wb-hotspot][data-wb-prop="stm32-env-monitor"]');
+      await stm32Hotspot.focus();
+      await page.keyboard.press("Enter");
+      await expect(hero).toHaveAttribute("data-wb-selected", "stm32-env-monitor");
+      await expect(hero.locator('[data-wb-detail="stm32-env-monitor"]')).toBeVisible();
+
+      await page.keyboard.press("Escape");
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+      await expect(stm32Hotspot).toBeFocused();
+
+      // Reduced motion stops continuous rAF while preserving click-to-inspect
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await expect(hero).toHaveAttribute("data-reduced-motion", "true");
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await hero.locator('[data-wb-hotspot][data-wb-prop="robot-car"]').click();
+      await expect(hero.locator('[data-wb-detail="robot-car"]')).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+
+      const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(consoleCspMessages).toEqual([]);
+      expect(domCspViolations).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+    }
+  }
+
+  // 2. Mobile (390x844) Light & Dark: skips 3D canvas, renders crisp 2x2 tactile card grid
+  for (const theme of THEMES) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const hero = page.locator("[data-workbench-hero]");
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+    await expect(hero).toHaveAttribute("data-wb-mode", "mobile-grid");
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+    await expect(hero.locator("[data-wb-canvas]")).toBeHidden();
+
+    const mobileCards = hero.locator("[data-wb-mobile-card]");
+    await expect(mobileCards).toHaveCount(4);
+
+    // Touch targets >= 44px and zero horizontal overflow
+    const cardSizes = await mobileCards.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { w: rect.width, h: rect.height };
+      }),
+    );
+    for (const size of cardSizes) {
+      expect(size.w).toBeGreaterThanOrEqual(44);
+      expect(size.h).toBeGreaterThanOrEqual(44);
+    }
+
+    const overflowIdle = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflowIdle).toBe(false);
+
+    // Tap card to inspect, check links & axe, dismiss with Close
+    await hero.locator('[data-wb-mobile-card][data-wb-prop="stm32-env-monitor"]').click();
+    await expect(hero.locator('[data-wb-detail="stm32-env-monitor"]')).toBeVisible();
+    await expect(
+      hero.locator('[data-wb-detail="stm32-env-monitor"] a[href="/labs/stm32-env-monitor"]'),
+    ).toBeVisible();
+
+    const overflowInspect = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(overflowInspect).toBe(false);
+
+    const mobileAxe = await new AxeBuilder({ page })
+      .include('[data-home-section="workbench-hero"]')
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(mobileAxe.violations).toEqual([]);
+
+    await hero.locator('[data-wb-detail="stm32-env-monitor"] [data-wb-close]').click();
+    await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+  }
+});
+
+test("homepage hides header at scrollY=0, reveals on scroll past hero, enables desktop-only scroll snap, and leaves inner routes unchanged", async ({
+  page,
+}) => {
+  // Desktop normal motion: header hidden at top, scroll snap enabled
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const header = page.locator("header[data-site-header]");
+  const hero = page.locator("[data-workbench-hero]");
+  await expect(hero).toHaveAttribute("data-wb-state", "ready");
+  await expect(header).toHaveAttribute("data-hide-at-top", "true");
+  await expect(header).toHaveAttribute("data-header-visible", "false");
+  await expect(header).toHaveJSProperty("inert", true);
+  await expect(header).toHaveAttribute("aria-hidden", "true");
+
+  // Skip-to-content link remains first tab stop at top of DOM and skips inert header into <main>
+  await page.keyboard.press("Tab");
+  await expect(page.locator("a.skip-link")).toBeFocused();
+  await page.keyboard.press("Tab");
+  const focusInHeader = await page.evaluate(() => {
+    const hdr = document.querySelector("header[data-site-header]");
+    return hdr ? hdr.contains(document.activeElement) : false;
+  });
+  expect(focusInHeader).toBe(false);
+  const focusInMain = await page.evaluate(() => {
+    const main = document.getElementById("main-content");
+    return main ? main.contains(document.activeElement) : false;
+  });
+  expect(focusInMain).toBe(true);
+
+  // Native CSS scroll snap active on desktop (>= 1024x700) with no-preference motion
+  const desktopSnap = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollSnapType,
+  );
+  expect(desktopSnap).toContain("mandatory");
+
+  // Scroll to Section 2: header reveals smoothly, heading clears revealed navbar, Hero pauses rAF
+  await page.locator("#selected-work").scrollIntoViewIfNeeded();
+  await expect(header).toHaveAttribute("data-header-visible", "true");
+  await expect(header).toHaveJSProperty("inert", false);
+  await expect(header).not.toHaveAttribute("aria-hidden", "true");
+  await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+
+  const [headerBox, workHeadingBox] = await Promise.all([
+    header.boundingBox(),
+    page.locator("#selected-work-heading").boundingBox(),
+  ]);
+  expect(headerBox).not.toBeNull();
+  expect(workHeadingBox).not.toBeNull();
+  if (headerBox && workHeadingBox) {
+    expect(workHeadingBox.y).toBeGreaterThanOrEqual(headerBox.y + headerBox.height + 8);
+  }
+
+  // Revealed header ThemeToggle works cleanly on homepage
+  const toggle = header.locator("[data-theme-toggle]");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+  // Scroll to Section 3: heading clears revealed navbar and card fits cleanly in viewport
+  await page.evaluate(() => {
+    document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
+  });
+  await expect(header).toHaveAttribute("data-header-visible", "true");
+  const [headerBox3, cardHeadingBox, cardStageBox] = await Promise.all([
+    header.boundingBox(),
+    page.locator("#engineering-card-heading").boundingBox(),
+    page.locator("[data-card-stage]").boundingBox(),
+  ]);
+  expect(headerBox3).not.toBeNull();
+  expect(cardHeadingBox).not.toBeNull();
+  expect(cardStageBox).not.toBeNull();
+  if (headerBox3 && cardHeadingBox && cardStageBox) {
+    expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBox3.y + headerBox3.height + 8);
+    expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(905);
+  }
+
+  // Scroll back to top: header hides again and becomes inert
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(header).toHaveAttribute("data-header-visible", "false");
+  await expect(header).toHaveJSProperty("inert", true);
+
+  // Reduced motion disables scroll snap on desktop
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reducedSnap = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollSnapType,
+  );
+  expect(reducedSnap).toBe("none");
+
+  // Mobile disables scroll snap even with normal motion
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const mobileSnap = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollSnapType,
+  );
+  expect(mobileSnap).toBe("none");
+
+  // Inner routes are completely unaffected (header visible at top, no scroll snap)
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/about", { waitUntil: "networkidle" });
+  const innerHeader = page.locator("header[data-site-header]");
+  await expect(innerHeader).not.toHaveAttribute("data-hide-at-top", "true");
+  await expect(innerHeader).toHaveJSProperty("inert", false);
+  await expect(innerHeader).toBeVisible();
+  const innerSnap = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollSnapType,
+  );
+  expect(innerSnap).toBe("none");
+});
+
+test("WorkSelector regressions: collapseToList preserves scroll position for units 04/05 and view toggle collapses State B", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  // Snap cleanly to Section 2
+  await page.evaluate(() => {
+    document.getElementById("selected-work")?.scrollIntoView({ behavior: "instant" });
+  });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+  const selector = page.locator("[data-work-selector]");
+  await expect(selector).toHaveAttribute("data-ws-ready", "true");
+
+  const scrollBaseline = await page.evaluate(() => window.scrollY);
+
+  // 1. Selecting unit 05 and collapsing via Esc does not yank viewport scroll
+  const unit05 = selector.locator('[data-ws-item="lab-robot-car-sim"]');
+  await unit05.click();
+  await expect(selector).toHaveAttribute("data-ws-selected", "lab-robot-car-sim");
+  await page.keyboard.press("Escape");
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(unit05).toBeFocused();
+  const scrollAfterEsc = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(scrollAfterEsc - scrollBaseline)).toBeLessThanOrEqual(4);
+
+  // Selecting unit 04 and collapsing via [<- Full List] does not yank viewport scroll
+  const unit04 = selector.locator('[data-ws-item="lab-stm32-env-monitor"]');
+  await unit04.click();
+  await expect(selector).toHaveAttribute("data-ws-selected", "lab-stm32-env-monitor");
+  await selector.locator('[data-ws-panel="lab-stm32-env-monitor"] [data-ws-back]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(unit04).toBeFocused();
+  const scrollAfterBack = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(scrollAfterBack - scrollBaseline)).toBeLessThanOrEqual(4);
+
+  // 2. Clicking [Grid] or [Pills] while in State B collapses selectedId = null immediately
+  await selector.locator('[data-ws-item="stm32-env-monitor"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await selector.locator('[data-ws-view-btn="grid"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-selected", "");
+  await expect(selector).toHaveAttribute("data-ws-view", "grid");
+  await expect(selector.locator("[data-ws-preview-bar]")).toBeVisible();
+
+  // Clicking [Pills] from State B while in grid view collapses to Pills full list
+  await selector.locator('[data-ws-item="robot-car"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await selector.locator('[data-ws-view-btn="pills"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-selected", "");
+  await expect(selector).toHaveAttribute("data-ws-view", "pills");
+  await expect(selector.locator("[data-ws-preview-bar]")).toBeHidden();
+
+  // Clicking [Pills] from State B while already in pills view still collapses cleanly to full list
+  await selector.locator('[data-ws-item="debian-home-server"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await selector.locator('[data-ws-view-btn="pills"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-selected", "");
+  await expect(selector).toHaveAttribute("data-ws-view", "pills");
 });
