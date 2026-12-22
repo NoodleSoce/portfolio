@@ -1,0 +1,1672 @@
+---
+import CornerMarks from "@components/ui/CornerMarks.astro";
+import { getDomainAccentStyle, type WorkSelectorItem } from "@data/projects";
+
+interface Props {
+  items: readonly WorkSelectorItem[];
+}
+
+const { items } = Astro.props;
+
+const totalCount = items.length;
+const projectCount = items.filter((item) => item.category === "project").length;
+const labCount = items.filter((item) => item.category === "lab").length;
+const firstItem = items[0];
+const firstAccentStyle = firstItem ? getDomainAccentStyle(firstItem.domain) : "";
+
+const WATERMARK_DIGIT_PATHS: Readonly<Record<string, string>> = {
+  "0": "M 22 10 H 72 L 84 22 V 98 L 72 110 H 22 L 10 98 V 22 Z M 30 28 V 92 H 64 V 28 Z",
+  "1": "M 42 10 H 64 V 110 H 44 V 32 L 24 44 L 16 28 Z",
+  "2": "M 14 24 L 26 10 H 72 L 84 24 V 52 L 72 64 H 34 V 92 H 84 V 110 H 14 V 56 L 26 44 H 64 V 28 H 30 L 14 38 Z",
+  "3": "M 16 10 H 72 L 84 22 V 50 L 72 60 L 84 70 V 98 L 72 110 H 16 V 92 H 64 V 68 H 34 V 52 H 64 V 28 H 16 Z",
+  "4": "M 56 10 H 76 V 70 H 90 V 88 H 76 V 110 H 56 V 88 H 10 V 68 L 56 10 Z M 56 36 L 30 70 H 56 Z",
+  "5": "M 16 10 H 82 V 28 H 36 V 48 H 72 L 84 60 V 98 L 72 110 H 16 V 92 H 64 V 66 H 16 Z",
+};
+
+function getSerialDigitPaths(serial: string): readonly [string, string] {
+  const firstChar = serial.charAt(0);
+  const secondChar = serial.charAt(1);
+  return [
+    WATERMARK_DIGIT_PATHS[firstChar] ?? WATERMARK_DIGIT_PATHS["0"] ?? "",
+    WATERMARK_DIGIT_PATHS[secondChar] ?? WATERMARK_DIGIT_PATHS["1"] ?? "",
+  ];
+}
+---
+
+<div
+  class="ws-root"
+  data-work-selector
+  data-ws-ready="false"
+  data-ws-state="list"
+  data-ws-view="pills"
+  data-ws-filter="all"
+  data-ws-selected=""
+  data-reduced-motion="false"
+>
+  <div class="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <div class="max-w-2xl space-y-1.5">
+      <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">
+        Index // Builds &amp; Labs
+      </p>
+      <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">Selected Work</h2>
+      <p class="text-sm leading-relaxed text-ink-secondary">
+        Three hardware and systems builds paired with two browser simulators. Select any unit to
+        inspect verified specs or open its live lab.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <fieldset class="m-0 border-0 p-0">
+        <legend class="sr-only">Filter work by category</legend>
+        <div
+          class="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1"
+        >
+          <button
+            type="button"
+            data-ws-filter-btn="all"
+            data-active="true"
+            aria-pressed="true"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+          >
+            <span>All</span>
+            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
+              >{String(totalCount).padStart(2, "0")}</span
+            >
+          </button>
+
+          <button
+            type="button"
+            data-ws-filter-btn="project"
+            data-active="false"
+            aria-pressed="false"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+          >
+            <span>Projects</span>
+            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
+              >{String(projectCount).padStart(2, "0")}</span
+            >
+          </button>
+
+          <button
+            type="button"
+            data-ws-filter-btn="lab"
+            data-active="false"
+            aria-pressed="false"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+          >
+            <span>Labs</span>
+            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
+              >{String(labCount).padStart(2, "0")}</span
+            >
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset class="m-0 border-0 p-0">
+        <legend class="sr-only">Work list display mode</legend>
+        <div
+          class="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1"
+        >
+          <button
+            type="button"
+            data-ws-view-btn="pills"
+            data-active="true"
+            aria-pressed="true"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+          >
+            <svg
+              class="size-3.5 shrink-0"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2.5" width="12" height="3" rx="1.5"></rect>
+              <rect x="2" y="6.5" width="12" height="3" rx="1.5"></rect>
+              <rect x="2" y="10.5" width="12" height="3" rx="1.5"></rect>
+            </svg>
+            <span>Pills</span>
+          </button>
+
+          <button
+            type="button"
+            data-ws-view-btn="grid"
+            data-active="false"
+            aria-pressed="false"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+          >
+            <svg
+              class="size-3.5 shrink-0"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="5" height="5" rx="1"></rect>
+              <rect x="9" y="2" width="5" height="5" rx="1"></rect>
+              <rect x="2" y="9" width="5" height="5" rx="1"></rect>
+              <rect x="9" y="9" width="5" height="5" rx="1"></rect>
+            </svg>
+            <span>Grid</span>
+          </button>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+
+  <div class="ws-workspace">
+    <div class="ws-roster-col min-w-0">
+      <div class="ws-items" data-ws-items>
+        {items.map((item) => {
+          const accentStyle = getDomainAccentStyle(item.domain);
+          return (
+            <button
+              type="button"
+              class="ws-item ws-accent-scope"
+              style={accentStyle}
+              data-ws-item={item.id}
+              data-ws-category={item.category}
+              data-ws-domain={item.domain}
+              data-ws-serial={item.serial}
+              data-ws-title={item.title}
+              data-ws-summary={item.pillSummary}
+              data-ws-kind={item.kindLabel}
+              data-ws-status={item.statusLabel}
+              data-ws-highlight={item.highlight}
+              data-active="false"
+              aria-pressed="false"
+              aria-controls="ws-spotlight-shell"
+            >
+              <span class="ws-item-edge" aria-hidden="true"></span>
+
+              <span class="ws-item-lead">
+                <span class="ws-item-serial font-mono text-xs font-semibold tabular-nums">
+                  {item.serial}
+                </span>
+
+                <span class="ws-item-icon-box" aria-hidden="true">
+                  {item.graphic === "stm32-mcu" && (
+                    <svg
+                      class="ws-item-icon"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="14" height="14" rx="1.5"></rect>
+                      <rect
+                        x="13"
+                        y="13"
+                        width="6"
+                        height="6"
+                        rx="0.5"
+                        class="ws-svg-accent"
+                      ></rect>
+                      <path d="M12 4v5M16 4v5M20 4v5M12 23v5M16 23v5M20 23v5M4 12h5M4 16h5M4 20h5M23 12h5M23 16h5M23 20h5"></path>
+                    </svg>
+                  )}
+                  {item.graphic === "server-node" && (
+                    <svg
+                      class="ws-item-icon"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="5" y="6" width="22" height="8" rx="1.5"></rect>
+                      <rect x="5" y="18" width="22" height="8" rx="1.5"></rect>
+                      <circle cx="9.5" cy="10" r="1.25" class="ws-svg-accent-fill"></circle>
+                      <circle cx="9.5" cy="22" r="1.25" class="ws-svg-accent-fill"></circle>
+                      <path d="M14 10h9M14 22h5M16 14v4"></path>
+                    </svg>
+                  )}
+                  {item.graphic === "robot-chassis" && (
+                    <svg
+                      class="ws-item-icon"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="10" y="6" width="12" height="20" rx="2.5"></rect>
+                      <rect x="5" y="8" width="3.5" height="6.5" rx="1"></rect>
+                      <rect x="23.5" y="8" width="3.5" height="6.5" rx="1"></rect>
+                      <rect x="5" y="17.5" width="3.5" height="6.5" rx="1"></rect>
+                      <rect x="23.5" y="17.5" width="3.5" height="6.5" rx="1"></rect>
+                      <path d="M8.5 11.25h15M8.5 20.75h15" class="ws-svg-accent"></path>
+                      <path d="M16 9.5l2.5 3.5h-5l2.5-3.5z" class="ws-svg-accent-fill"></path>
+                    </svg>
+                  )}
+                  {item.graphic === "stm32-sim" && (
+                    <svg
+                      class="ws-item-icon"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="4.5" y="6" width="23" height="14" rx="1.5"></rect>
+                      <path d="M8 14.5h3l2-4.5 2.5 6.5 2-4h6.5" class="ws-svg-accent"></path>
+                      <circle cx="8.5" cy="24.5" r="1.5" class="ws-svg-accent-fill"></circle>
+                      <circle cx="13.5" cy="24.5" r="1.5"></circle>
+                      <circle cx="18.5" cy="24.5" r="1.5"></circle>
+                      <circle cx="23.5" cy="24.5" r="1.5"></circle>
+                    </svg>
+                  )}
+                  {item.graphic === "robot-sim" && (
+                    <svg
+                      class="ws-item-icon"
+                      viewBox="0 0 32 32"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M7 25V12a9 9 0 0 1 18 0v13"></path>
+                      <path
+                        d="M11 25V12a5 5 0 0 1 10 0v13"
+                        class="ws-svg-accent"
+                        stroke-dasharray="2.5 2"
+                      ></path>
+                      <circle cx="11" cy="23.5" r="1.75" class="ws-svg-accent-fill"></circle>
+                      <circle cx="21" cy="23.5" r="1.75"></circle>
+                    </svg>
+                  )}
+                </span>
+
+                <span class="ws-grid-dot" aria-hidden="true"></span>
+              </span>
+
+              <span class="ws-item-body">
+                <span class="ws-item-title">{item.title}</span>
+                <span class="ws-item-summary">{item.pillSummary}</span>
+              </span>
+
+              <span class="ws-item-meta">
+                <span class="ws-meta-pill ws-meta-kind">{item.kindLabel}</span>
+                <span class="ws-meta-pill ws-meta-status">{item.statusLabel}</span>
+                <span class="ws-meta-pill ws-meta-domain">{item.domainLabel}</span>
+                <span class="ws-item-chevron" aria-hidden="true">
+                  <span class="ws-chevron-arrow">&rarr;</span>
+                  <span class="ws-chevron-lock"></span>
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {firstItem && (
+        <div
+          class="ws-preview-bar ws-accent-scope mt-4 rounded-md border border-border-subtle bg-surface p-4 sm:px-5"
+          style={firstAccentStyle}
+          data-ws-preview-bar
+          data-ws-domain={firstItem.domain}
+          data-ws-preview-id={firstItem.id}
+          hidden
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                <span class="inline-flex items-center gap-1.5 font-semibold ws-accent-ink">
+                  <span class="ws-preview-dot" aria-hidden="true"></span>
+                  <span>UNIT</span>
+                  <span data-ws-preview-serial class="tabular-nums">
+                    {firstItem.serial}
+                  </span>
+                </span>
+                <span data-ws-preview-kind class="ws-meta-pill ws-meta-kind">
+                  {firstItem.kindLabel}
+                </span>
+                <span data-ws-preview-status class="ws-meta-pill ws-meta-status">
+                  {firstItem.statusLabel}
+                </span>
+              </div>
+
+              <p
+                data-ws-preview-title
+                class="text-base font-semibold leading-snug text-ink-primary"
+              >
+                {firstItem.title}
+              </p>
+              <p
+                data-ws-preview-summary
+                class="text-xs leading-relaxed text-ink-secondary sm:text-sm"
+              >
+                {firstItem.pillSummary}
+              </p>
+              <p data-ws-preview-highlight class="font-mono text-xs tabular-nums text-ink-muted">
+                {firstItem.highlight}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              data-ws-preview-open
+              class="ws-preview-open-btn inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-sm px-4 font-mono text-xs font-medium text-ink-primary"
+            >
+              <span>Inspect unit</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+
+    <section
+      id="ws-spotlight-shell"
+      class="ws-spotlight-col min-w-0"
+      aria-label="Selected work spotlight"
+      data-ws-spotlight
+      aria-hidden="true"
+      inert
+    >
+      {items.map((item) => {
+        const accentStyle = getDomainAccentStyle(item.domain);
+        const [digitA, digitB] = getSerialDigitPaths(item.serial);
+        return (
+          <article
+            class="ws-panel ws-accent-scope relative overflow-hidden rounded-lg border border-border-strong bg-elevated"
+            style={accentStyle}
+            data-ws-panel={item.id}
+            data-ws-domain={item.domain}
+            data-active="false"
+            hidden
+          >
+            <CornerMarks />
+
+            <!-- Crisp angled geometric accent slash -->
+            <div class="ws-slash" aria-hidden="true">
+              <span class="ws-slash-ribbon"></span>
+            </div>
+
+            <!-- Giant low-opacity vector serial watermark (01..05) -->
+            <svg
+              class="ws-watermark"
+              viewBox="0 0 212 120"
+              fill="currentColor"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d={digitA} fill-rule="evenodd"></path>
+              <g transform="translate(108 0)">
+                <path d={digitB} fill-rule="evenodd"></path>
+              </g>
+            </svg>
+
+            <div class="relative z-10 flex flex-col gap-5 p-5 sm:p-7">
+              <header class="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+                <div class="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    data-ws-back
+                    class="ws-back-btn inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary"
+                  >
+                    <span aria-hidden="true">&larr;</span>
+                    <span class="hidden lg:inline">Full List</span>
+                    <span class="lg:hidden">Back to builds</span>
+                  </button>
+
+                  <span
+                    aria-hidden="true"
+                    class="hidden items-center gap-1.5 font-mono text-xs text-ink-muted lg:inline-flex"
+                  >
+                    <kbd class="ws-kbd">Esc</kbd>
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                  <span class="ws-unit-tag inline-flex items-center gap-1.5 rounded-sm border border-border-subtle bg-elevated px-2 py-0.5 font-semibold tabular-nums ws-accent-ink">
+                    <span class="ws-preview-dot" aria-hidden="true"></span>
+                    <span>UNIT {item.serial}</span>
+                  </span>
+                  <span class="ws-meta-pill ws-meta-kind">{item.kindLabel}</span>
+                  <span class="ws-meta-pill ws-meta-status">{item.statusLabel}</span>
+                  {item.course && <span class="ws-meta-pill ws-meta-course">{item.course}</span>}
+                </div>
+              </header>
+
+              <!-- Stage 1: Clean inline engineering schematic graphic -->
+              <div class="ws-stagger-1 ws-graphic-bay rounded-md border border-border-subtle p-3.5 sm:p-4">
+                {item.graphic === "stm32-mcu" && (
+                  <svg
+                    class="ws-schematic"
+                    viewBox="0 0 560 148"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <!-- Sensor inputs -->
+                    <rect x="14" y="18" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+                    <text x="24" y="36" class="ws-sch-text">
+                      PC0 · TC1047A
+                    </text>
+                    <rect x="14" y="60" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+                    <text x="24" y="78" class="ws-sch-text">
+                      PC1 · APDS-9002
+                    </text>
+                    <rect x="14" y="102" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+                    <text x="24" y="120" class="ws-sch-text">
+                      PC2 · HIH-5030
+                    </text>
+
+                    <!-- Signal traces into MCU -->
+                    <path
+                      d="M126 32h48v24h24M126 74h72M126 116h48V92h24"
+                      class="ws-sch-wire-accent"
+                    ></path>
+
+                    <!-- Central STM32L476RG block -->
+                    <rect x="198" y="24" width="164" height="100" rx="4" class="ws-sch-core"></rect>
+                    <rect x="208" y="34" width="144" height="80" rx="2" class="ws-sch-inner"></rect>
+                    <text x="280" y="66" text-anchor="middle" class="ws-sch-title">
+                      STM32L476RG
+                    </text>
+                    <text x="280" y="84" text-anchor="middle" class="ws-sch-sub">
+                      12-BIT ADC1 · 3.3 V
+                    </text>
+                    <text x="280" y="101" text-anchor="middle" class="ws-sch-sub">
+                      PC11-13 ACTIVE-LOW
+                    </text>
+
+                    <!-- Output traces -->
+                    <path d="M362 48h42M362 74h42M362 100h42" class="ws-sch-wire"></path>
+
+                    <!-- Outputs -->
+                    <rect x="404" y="28" width="146" height="32" rx="3" class="ws-sch-box"></rect>
+                    <text x="414" y="48" class="ws-sch-text">
+                      LM016L 16×2 LCD
+                    </text>
+                    <rect x="404" y="66" width="146" height="28" rx="3" class="ws-sch-box"></rect>
+                    <text x="414" y="84" class="ws-sch-text">
+                      PA4-7 ALERT LEDS
+                    </text>
+                    <rect x="404" y="100" width="146" height="28" rx="3" class="ws-sch-box"></rect>
+                    <text x="414" y="118" class="ws-sch-text">
+                      PA9 · 2N2222 BUZZER
+                    </text>
+
+                    <!-- Terminal nodes -->
+                    <circle cx="198" cy="56" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="198" cy="74" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="198" cy="92" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="362" cy="48" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="362" cy="74" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="362" cy="100" r="3" class="ws-sch-dot"></circle>
+                  </svg>
+                )}
+
+                {item.graphic === "server-node" && (
+                  <svg
+                    class="ws-schematic"
+                    viewBox="0 0 560 148"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <!-- WireGuard VPN Ingress -->
+                    <rect x="10" y="34" width="112" height="80" rx="4" class="ws-sch-box"></rect>
+                    <text x="66" y="62" text-anchor="middle" class="ws-sch-title">
+                      WIREGUARD
+                    </text>
+                    <text x="66" y="80" text-anchor="middle" class="ws-sch-sub">
+                      NETBIRD / TS
+                    </text>
+                    <text x="66" y="96" text-anchor="middle" class="ws-sch-sub">
+                      0 OPEN PORTS
+                    </text>
+
+                    <path d="M122 74h28" class="ws-sch-wire-accent"></path>
+
+                    <!-- EliteBook Host Container -->
+                    <rect x="150" y="14" width="272" height="120" rx="4" class="ws-sch-core"></rect>
+                    <text x="164" y="33" class="ws-sch-title">
+                      HP ELITEBOOK · DEBIAN 13.8
+                    </text>
+
+                    <!-- systemd core row -->
+                    <rect x="164" y="42" width="244" height="34" rx="3" class="ws-sch-inner"></rect>
+                    <text x="174" y="63" class="ws-sch-text">
+                      systemd: Caddy · AdGuard · restic
+                    </text>
+
+                    <!-- Podman Quadlets row -->
+                    <rect x="164" y="84" width="244" height="38" rx="3" class="ws-sch-box"></rect>
+                    <text x="174" y="101" class="ws-sch-text">
+                      Podman Quadlets (rootless)
+                    </text>
+                    <text x="174" y="115" class="ws-sch-sub">
+                      Authelia · Forgejo · Beszel · ntfy
+                    </text>
+
+                    <!-- Planned Pi 5 link -->
+                    <path d="M422 74h28" class="ws-sch-wire-dashed"></path>
+                    <rect
+                      x="450"
+                      y="30"
+                      width="100"
+                      height="88"
+                      rx="4"
+                      class="ws-sch-box-dashed"
+                    ></rect>
+                    <text x="500" y="58" text-anchor="middle" class="ws-sch-title">
+                      PI 5 (16 GB)
+                    </text>
+                    <text x="500" y="76" text-anchor="middle" class="ws-sch-sub">
+                      PLANNED
+                    </text>
+                    <text x="500" y="94" text-anchor="middle" class="ws-sch-sub">
+                      PROM + LOKI
+                    </text>
+
+                    <circle cx="150" cy="74" r="3" class="ws-sch-dot"></circle>
+                    <circle cx="422" cy="74" r="3" class="ws-sch-dot"></circle>
+                  </svg>
+                )}
+
+                {item.graphic === "robot-chassis" && (
+                  <svg
+                    class="ws-schematic"
+                    viewBox="0 0 560 148"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <!-- Dimension guides -->
+                    <path d="M124 22h230M124 18v8M354 18v8" class="ws-sch-wire"></path>
+                    <text x="239" y="16" text-anchor="middle" class="ws-sch-sub">
+                      ~35 × 25 cm PLA+ CHASSIS · ~850 g
+                    </text>
+
+                    <!-- Chassis body -->
+                    <rect x="124" y="36" width="230" height="82" rx="10" class="ws-sch-core"></rect>
+
+                    <!-- Wheels -->
+                    <rect x="148" y="24" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+                    <rect x="148" y="118" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+                    <rect x="286" y="24" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+                    <rect x="286" y="118" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+
+                    <!-- Axles -->
+                    <path d="M170 36v82" class="ws-sch-wire-accent"></path>
+                    <path d="M308 36v82" class="ws-sch-wire-accent"></path>
+
+                    <!-- Internal subsystems -->
+                    <rect x="146" y="54" width="48" height="46" rx="3" class="ws-sch-inner"></rect>
+                    <text x="170" y="75" text-anchor="middle" class="ws-sch-sub">
+                      MG90S
+                    </text>
+                    <text x="170" y="90" text-anchor="middle" class="ws-sch-sub">
+                      STEER
+                    </text>
+
+                    <rect x="206" y="48" width="70" height="58" rx="3" class="ws-sch-box"></rect>
+                    <text x="241" y="72" text-anchor="middle" class="ws-sch-text">
+                      UNO R3
+                    </text>
+                    <text x="241" y="88" text-anchor="middle" class="ws-sch-sub">
+                      50 Hz PWM
+                    </text>
+                    <text x="241" y="100" text-anchor="middle" class="ws-sch-sub">
+                      3S LiPo
+                    </text>
+
+                    <rect x="288" y="54" width="46" height="46" rx="3" class="ws-sch-inner"></rect>
+                    <text x="311" y="75" text-anchor="middle" class="ws-sch-sub">
+                      A2212
+                    </text>
+                    <text x="311" y="90" text-anchor="middle" class="ws-sch-sub">
+                      2:1 RWD
+                    </text>
+
+                    <!-- Side callouts -->
+                    <path d="M354 62h44M354 92h44" class="ws-sch-wire"></path>
+                    <rect x="398" y="42" width="148" height="34" rx="3" class="ws-sch-box"></rect>
+                    <text x="408" y="63" class="ws-sch-text">
+                      2nd / 700+ (NGN 110)
+                    </text>
+                    <rect
+                      x="398"
+                      y="82"
+                      width="148"
+                      height="34"
+                      rx="3"
+                      class="ws-sch-box-dashed"
+                    ></rect>
+                    <text x="408" y="103" class="ws-sch-sub">
+                      REV 2: MODELED IN SIM
+                    </text>
+
+                    <circle cx="170" cy="36" r="2.5" class="ws-sch-dot"></circle>
+                    <circle cx="170" cy="118" r="2.5" class="ws-sch-dot"></circle>
+                    <circle cx="308" cy="36" r="2.5" class="ws-sch-dot"></circle>
+                    <circle cx="308" cy="118" r="2.5" class="ws-sch-dot"></circle>
+                  </svg>
+                )}
+
+                {item.graphic === "stm32-sim" && (
+                  <svg
+                    class="ws-schematic"
+                    viewBox="0 0 560 148"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <!-- Mini 16x2 LCD panel -->
+                    <rect x="14" y="20" width="194" height="72" rx="4" class="ws-sch-core"></rect>
+                    <rect x="24" y="30" width="174" height="52" rx="2" class="ws-sch-inner"></rect>
+                    <text x="34" y="52" class="ws-sch-title">
+                      RH: 29.99% [1402]
+                    </text>
+                    <text x="34" y="71" class="ws-sch-sub">
+                      STATUS: Low (30.0% EDGE)
+                    </text>
+
+                    <!-- LED row -->
+                    <circle cx="38" cy="116" r="6" class="ws-sch-dot"></circle>
+                    <circle cx="68" cy="116" r="6" class="ws-sch-box"></circle>
+                    <circle cx="98" cy="116" r="6" class="ws-sch-dot"></circle>
+                    <circle cx="128" cy="116" r="6" class="ws-sch-box"></circle>
+                    <text x="150" y="120" class="ws-sch-sub">
+                      PA4-PA7
+                    </text>
+
+                    <!-- Timing waveform comparison -->
+                    <rect x="232" y="18" width="314" height="112" rx="4" class="ws-sch-box"></rect>
+                    <text x="246" y="38" class="ws-sch-sub">
+                      DELAY(500) BLOCKING LOOP
+                    </text>
+                    <path d="M246 62h18V48h104v14h24V48h104v14h34" class="ws-sch-wire"></path>
+
+                    <text x="246" y="88" class="ws-sch-sub">
+                      16 MS SIMULATED POLLING
+                    </text>
+                    <path
+                      d="M246 112h12v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14"
+                      class="ws-sch-wire-accent"
+                    ></path>
+                  </svg>
+                )}
+
+                {item.graphic === "robot-sim" && (
+                  <svg
+                    class="ws-schematic"
+                    viewBox="0 0 560 148"
+                    fill="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <!-- Hairpin U-track bounds -->
+                    <path d="M36 30h236a44 44 0 0 1 0 88H36" class="ws-sch-track-outer"></path>
+                    <path d="M36 58h236a16 16 0 0 1 0 32H36" class="ws-sch-track-inner"></path>
+
+                    <!-- Closed-loop proposed Rev 2 path -->
+                    <path d="M44 44h228a30 30 0 0 1 0 60H44" class="ws-sch-wire-accent"></path>
+
+                    <!-- Open-loop drift path -->
+                    <path d="M44 44h228c26 0 46 14 48 34" class="ws-sch-wire-dashed"></path>
+                    <circle cx="320" cy="78" r="4" class="ws-sch-box"></circle>
+                    <circle cx="62" cy="104" r="4.5" class="ws-sch-dot"></circle>
+
+                    <!-- Telemetry callout cards -->
+                    <rect x="356" y="20" width="190" height="46" rx="3" class="ws-sch-box"></rect>
+                    <text x="368" y="40" class="ws-sch-title">
+                      PROPOSED REV 2
+                    </text>
+                    <text x="368" y="56" class="ws-sch-sub">
+                      100 Hz PI + YAW + IR EDGE
+                    </text>
+
+                    <rect x="356" y="78" width="190" height="48" rx="3" class="ws-sch-inner"></rect>
+                    <text x="368" y="98" class="ws-sch-text">
+                      13.14 m HAIRPIN
+                    </text>
+                    <text x="368" y="114" class="ws-sch-sub">
+                      240 Hz MODEL · 850 g / 575 g
+                    </text>
+                  </svg>
+                )}
+              </div>
+
+              <!-- Stage 2: Title & Plain-English Summary -->
+              <div class="ws-stagger-2 space-y-2.5">
+                <h3 class="text-xl font-semibold leading-tight text-ink-primary sm:text-2xl">
+                  {item.title}
+                </h3>
+                <p class="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+                  {item.spotlightSummary}
+                </p>
+              </div>
+
+              <!-- Stage 3: 3 Verified Stat Chips (tabular-nums) -->
+              <dl class="ws-stagger-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {item.stats.map((stat) => (
+                  <div class="ws-stat-chip rounded-sm border border-border-subtle bg-surface px-3.5 py-2.5">
+                    <dt class="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                      {stat.label}
+                    </dt>
+                    <dd class="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink-primary">
+                      {stat.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <!-- Stage 4: Stack & Action CTAs -->
+              <div class="ws-stagger-4 space-y-4 border-t border-border-subtle pt-4">
+                <ul class="flex flex-wrap gap-1.5" aria-label={`${item.title} stack`}>
+                  {item.stack.map((tech) => (
+                    <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+
+                <div class="flex flex-wrap items-center gap-3">
+                  {item.ctas.map((cta, index) => (
+                    <a
+                      href={cta.href}
+                      class:list={[
+                        "inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline",
+                        index === 0
+                          ? "ws-cta-primary text-ink-primary"
+                          : "ws-cta-secondary border border-border-strong bg-surface text-ink-primary",
+                      ]}
+                    >
+                      <span>{cta.label}</span>
+                      <span aria-hidden="true">{cta.kind === "lab" ? "\u2197" : "\u2192"}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </section>
+  </div>
+
+  <div
+    class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4"
+  >
+    <p class="hidden font-mono text-xs text-ink-muted lg:block">
+      Keyboard: <kbd class="ws-kbd">&uarr;</kbd> <kbd class="ws-kbd">&darr;</kbd> navigate &middot;{" "}
+      <kbd class="ws-kbd">Enter</kbd> lock on &middot; <kbd class="ws-kbd">Esc</kbd> full list
+    </p>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a
+        href="/projects"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+      >
+        <span>All projects</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+      <a
+        href="/labs"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
+      >
+        <span>All labs</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </div>
+
+  <p class="sr-only" role="status" aria-live="polite" data-ws-live-status></p>
+</div>
+
+<script>
+import { mountWorkSelectors } from "@scripts/work-selector";
+
+mountWorkSelectors();
+</script>
+
+<style>
+.ws-root {
+  --ws-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --ws-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  scroll-margin-top: var(--nav-height);
+}
+
+.ws-accent-scope {
+  --item-accent: light-dark(
+    oklch(var(--item-l-light, 0.61) var(--item-c-light, 0.19) var(--item-hue, 40)),
+    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+  );
+  --item-accent-text: light-dark(
+    color-mix(
+      in oklab,
+      oklch(var(--item-text-l-light, 0.5) var(--item-text-c-light, 0.155) var(--item-hue, 40)) 84%,
+      var(--text-primary)
+    ),
+    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+  );
+  --item-accent-tint: light-dark(
+    color-mix(in oklab, var(--item-accent) 10%, var(--bg-elevated)),
+    color-mix(in oklab, var(--item-accent) 14%, var(--bg-elevated))
+  );
+  --item-accent-hover: light-dark(
+    color-mix(in oklab, var(--item-accent) 7%, var(--bg-elevated)),
+    color-mix(in oklab, var(--item-accent) 10%, var(--bg-elevated))
+  );
+  --item-accent-border: color-mix(in oklab, var(--item-accent) 56%, var(--border-subtle));
+}
+
+.ws-accent-ink {
+  color: var(--item-accent-text);
+}
+
+/* Studio toolbar segmented controls */
+.ws-ctrl-btn {
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 260ms var(--ws-spring);
+}
+
+.ws-ctrl-btn:hover {
+  color: var(--text-primary);
+  background-color: color-mix(in oklab, var(--bg-elevated) 65%, transparent);
+}
+
+.ws-ctrl-btn[data-active="true"] {
+  border-color: var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.ws-ctrl-count {
+  color: var(--text-muted);
+}
+
+.ws-ctrl-btn[data-active="true"] .ws-ctrl-count {
+  color: var(--accent-text);
+}
+
+/* Main workspace: Mobile stacked -> Desktop 30/70 Hero Split */
+.ws-workspace {
+  display: block;
+}
+
+.ws-root[data-ws-state="list"] .ws-spotlight-col {
+  display: none;
+}
+
+.ws-root[data-ws-state="selected"] .ws-roster-col {
+  display: none;
+}
+
+.ws-root[data-ws-state="selected"] .ws-spotlight-col {
+  display: block;
+}
+
+@media (min-width: 64rem) {
+  .ws-workspace {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 10fr) minmax(0, 0fr);
+    column-gap: 0;
+    transition:
+      grid-template-columns 440ms var(--ws-spring),
+      column-gap 320ms var(--ws-ease);
+  }
+
+  .ws-root[data-ws-state="list"] .ws-spotlight-col {
+    display: block;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-workspace {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+    column-gap: 1.5rem;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-roster-col {
+    display: block;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-spotlight-col {
+    display: block;
+    overflow: visible;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 220ms ease;
+  }
+}
+
+/* Roster list: Default State A Horizontal M3 Expressive Pills */
+.ws-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ws-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 1rem 1.25rem 1rem 1.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.35rem;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-radius 360ms var(--ws-spring),
+    transform 360ms var(--ws-spring),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+@media (min-width: 48rem) {
+  .ws-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-radius: 1.75rem;
+    padding: 1.05rem 1.4rem 1.05rem 1.5rem;
+  }
+}
+
+.ws-item[hidden] {
+  display: none;
+}
+
+.ws-item:hover {
+  border-radius: 0.75rem;
+  border-color: var(--item-accent-border);
+  background-color: var(--item-accent-hover);
+  transform: translate3d(4px, 0, 0);
+}
+
+.ws-item:active {
+  border-radius: 0.55rem;
+  transform: scale(0.992);
+}
+
+.ws-item[data-active="true"] {
+  border-radius: 0.625rem;
+  border-color: var(--item-accent);
+  background-color: var(--item-accent-tint);
+}
+
+/* Left accent edge rail */
+.ws-item-edge {
+  position: absolute;
+  top: 0.65rem;
+  bottom: 0.65rem;
+  left: 0.45rem;
+  width: 3px;
+  border-radius: 9999px;
+  background-color: color-mix(in oklab, var(--item-accent) 45%, transparent);
+  transition:
+    background-color 180ms ease,
+    transform 320ms var(--ws-spring);
+}
+
+.ws-item:hover .ws-item-edge,
+.ws-item[data-active="true"] .ws-item-edge {
+  background-color: var(--item-accent);
+  transform: scaleY(1.08);
+}
+
+.ws-item-lead {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.ws-item-serial {
+  color: var(--item-accent-text);
+  letter-spacing: 0.04em;
+}
+
+.ws-item-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  transition:
+    border-color 180ms ease,
+    border-radius 320ms var(--ws-spring),
+    background-color 180ms ease;
+}
+
+.ws-item:hover .ws-item-icon-box,
+.ws-item[data-active="true"] .ws-item-icon-box {
+  border-color: var(--item-accent-border);
+  background-color: var(--bg-canvas);
+}
+
+.ws-item-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.ws-svg-accent {
+  stroke: var(--item-accent);
+}
+
+.ws-svg-accent-fill {
+  fill: var(--item-accent);
+  stroke: var(--item-accent);
+}
+
+.ws-grid-dot {
+  display: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--item-accent);
+}
+
+.ws-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.ws-item-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.ws-item-summary {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ws-item-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@media (min-width: 48rem) {
+  .ws-item-meta {
+    grid-column: auto;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+  }
+}
+
+.ws-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  padding: 0.15rem 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ws-meta-kind {
+  border-color: var(--item-accent-border);
+  background-color: var(--item-accent-tint);
+  color: var(--text-primary);
+}
+
+.ws-meta-status {
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.ws-meta-domain,
+.ws-meta-course {
+  background-color: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.ws-item-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  margin-left: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  transition:
+    transform 320ms var(--ws-spring),
+    color 180ms ease;
+}
+
+.ws-item:hover .ws-item-chevron {
+  color: var(--item-accent-text);
+  transform: translate3d(3px, 0, 0);
+}
+
+.ws-chevron-lock {
+  display: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--item-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--item-accent) 26%, transparent);
+}
+
+.ws-item[data-active="true"] .ws-chevron-arrow {
+  display: none;
+}
+
+.ws-item[data-active="true"] .ws-chevron-lock {
+  display: inline-block;
+}
+
+/* State A (Alt) — Compact Icon Grid */
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-items {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 9.25rem;
+  padding: 0.9rem;
+  border-radius: 0.85rem;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item:hover {
+  border-radius: 0.45rem;
+  transform: translate3d(0, -3px, 0);
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-edge {
+  top: 0;
+  bottom: auto;
+  left: 0.75rem;
+  right: 0.75rem;
+  width: auto;
+  height: 2px;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-lead {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0.65rem 0.5rem;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-serial {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-grid-dot {
+  display: inline-block;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-icon-box {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  height: 3.35rem;
+  border-radius: 0.45rem;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-icon {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-title {
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item .ws-item-summary,
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item .ws-meta-status,
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item .ws-meta-domain,
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item .ws-item-chevron {
+  display: none;
+}
+
+.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-meta {
+  justify-content: flex-start;
+  margin-top: auto;
+}
+
+/* Grid Live Preview Bar */
+.ws-preview-bar {
+  border-left: 3px solid var(--item-accent);
+  transition: border-color 180ms ease;
+}
+
+.ws-preview-bar[hidden] {
+  display: none;
+}
+
+.ws-preview-dot {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--item-accent);
+}
+
+.ws-preview-open-btn {
+  border: 1px solid var(--item-accent);
+  background-color: var(--item-accent-tint);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 280ms var(--ws-spring);
+}
+
+.ws-preview-open-btn:hover {
+  border-color: var(--border-strong);
+  background-color: color-mix(in oklab, var(--item-accent) 18%, var(--bg-elevated));
+  transform: translate3d(2px, 0, 0);
+}
+
+/* State B Desktop Left Rail Compression (30%) */
+@media (min-width: 64rem) {
+  .ws-root[data-ws-state="selected"] .ws-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+    min-height: 4rem;
+    padding: 0.7rem 0.85rem 0.7rem 1.05rem;
+    border-radius: 0.75rem;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-item[data-active="true"] {
+    border-radius: 0.5rem;
+    transform: translate3d(4px, 0, 0);
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-item .ws-item-icon-box,
+  .ws-root[data-ws-state="selected"] .ws-item .ws-item-summary,
+  .ws-root[data-ws-state="selected"] .ws-item .ws-meta-status,
+  .ws-root[data-ws-state="selected"] .ws-item .ws-meta-domain,
+  .ws-root[data-ws-state="selected"] .ws-item .ws-grid-dot {
+    display: none;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-item-title {
+    font-size: var(--text-sm);
+    line-height: 1.25;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-item-meta {
+    grid-column: auto;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .ws-root[data-ws-state="selected"] .ws-meta-kind {
+    padding: 0.1rem 0.35rem;
+  }
+}
+
+/* State B Hero Spotlight Panel (70% Desktop / Stacked Sheet Mobile) */
+.ws-panel[hidden] {
+  display: none;
+}
+
+.ws-slash {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14rem;
+  height: 11.5rem;
+  z-index: 0;
+  pointer-events: none;
+  clip-path: polygon(44% 0%, 100% 0%, 100% 100%, 16% 100%);
+  background-color: color-mix(in oklab, var(--item-accent) 9%, transparent);
+}
+
+.ws-slash-ribbon {
+  position: absolute;
+  top: -1rem;
+  bottom: -1rem;
+  right: 1.4rem;
+  width: 2px;
+  transform: skewX(-22deg);
+  background-color: color-mix(in oklab, var(--item-accent) 48%, transparent);
+}
+
+.ws-watermark {
+  --ws-wm-base: color-mix(in oklab, var(--item-accent) 26%, var(--text-primary));
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  width: clamp(9.5rem, 24vw, 14.5rem);
+  height: auto;
+  z-index: 0;
+  pointer-events: none;
+  color: light-dark(
+    color-mix(in oklab, var(--ws-wm-base) 8%, transparent),
+    color-mix(in oklab, var(--ws-wm-base) 11%, transparent)
+  );
+}
+
+.ws-back-btn {
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 260ms var(--ws-spring);
+}
+
+.ws-back-btn:hover {
+  border-color: var(--item-accent);
+  background-color: var(--item-accent-tint);
+  transform: translate3d(-2px, 0, 0);
+}
+
+.ws-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.65rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* Inline Schematic Graphic Bay */
+.ws-graphic-bay {
+  background-color: var(--bg-canvas);
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 1.5rem 1.5rem;
+}
+
+.ws-schematic {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 9.75rem;
+}
+
+.ws-sch-box {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
+
+.ws-sch-box-dashed {
+  fill: var(--bg-surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+
+.ws-sch-core {
+  fill: var(--bg-surface);
+  stroke: var(--item-accent);
+  stroke-width: 1.5;
+}
+
+.ws-sch-inner {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1.25;
+}
+
+.ws-sch-wire {
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ws-sch-wire-accent {
+  stroke: var(--item-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ws-sch-wire-dashed {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.ws-sch-track-outer {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.ws-sch-track-inner {
+  stroke: var(--border-subtle);
+  stroke-width: 1.25;
+}
+
+.ws-sch-dot {
+  fill: var(--item-accent);
+}
+
+.ws-sch-title {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.ws-sch-text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ws-sch-sub {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+}
+
+/* Verified Stat Chips */
+.ws-stat-chip {
+  border-top: 2px solid var(--item-accent);
+}
+
+/* CTAs */
+.ws-cta-primary {
+  border: 1px solid var(--item-accent);
+  background-color: var(--item-accent-tint);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 280ms var(--ws-spring);
+}
+
+.ws-cta-primary:hover {
+  border-color: var(--border-strong);
+  background-color: color-mix(in oklab, var(--item-accent) 18%, var(--bg-elevated));
+  transform: translate3d(2px, 0, 0);
+}
+
+.ws-cta-secondary {
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 280ms var(--ws-spring);
+}
+
+.ws-cta-secondary:hover {
+  border-color: var(--item-accent);
+  background-color: var(--item-accent-tint);
+  transform: translate3d(2px, 0, 0);
+}
+
+/* Staggered spring entrance choreography on Spotlight reveal */
+@keyframes ws-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ws-slash-in {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ws-watermark-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 10px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ws-panel:not([hidden]) .ws-slash {
+  animation: ws-slash-in 420ms var(--ws-spring) both;
+}
+
+.ws-panel:not([hidden]) .ws-watermark {
+  animation: ws-watermark-in 460ms var(--ws-spring) 60ms both;
+}
+
+.ws-panel:not([hidden]) .ws-stagger-1 {
+  animation: ws-enter-up 380ms var(--ws-spring) 40ms both;
+}
+
+.ws-panel:not([hidden]) .ws-stagger-2 {
+  animation: ws-enter-up 380ms var(--ws-spring) 95ms both;
+}
+
+.ws-panel:not([hidden]) .ws-stagger-3 {
+  animation: ws-enter-up 380ms var(--ws-spring) 145ms both;
+}
+
+.ws-panel:not([hidden]) .ws-stagger-4 {
+  animation: ws-enter-up 380ms var(--ws-spring) 195ms both;
+}
+
+/* Reduced motion: instant zero-motion state swap */
+@media (prefers-reduced-motion: reduce) {
+  .ws-workspace,
+  .ws-spotlight-col,
+  .ws-ctrl-btn,
+  .ws-item,
+  .ws-item-edge,
+  .ws-item-icon-box,
+  .ws-item-chevron,
+  .ws-preview-bar,
+  .ws-preview-open-btn,
+  .ws-back-btn,
+  .ws-cta-primary,
+  .ws-cta-secondary {
+    transition: none;
+  }
+
+  .ws-item:hover,
+  .ws-item:active,
+  .ws-item:hover .ws-item-edge,
+  .ws-item[data-active="true"] .ws-item-edge,
+  .ws-item:hover .ws-item-chevron,
+  .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item:hover,
+  .ws-root[data-ws-state="selected"] .ws-item[data-active="true"],
+  .ws-preview-open-btn:hover,
+  .ws-back-btn:hover,
+  .ws-cta-primary:hover,
+  .ws-cta-secondary:hover {
+    transform: none;
+  }
+
+  .ws-panel:not([hidden]) .ws-slash,
+  .ws-panel:not([hidden]) .ws-watermark,
+  .ws-panel:not([hidden]) .ws-stagger-1,
+  .ws-panel:not([hidden]) .ws-stagger-2,
+  .ws-panel:not([hidden]) .ws-stagger-3,
+  .ws-panel:not([hidden]) .ws-stagger-4 {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>

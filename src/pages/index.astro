@@ -2,22 +2,17 @@
 import { getCollection } from "astro:content";
 import BusinessCard3D from "@components/BusinessCard3D.astro";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
-import Badge from "@components/ui/Badge.astro";
-import { STATUS_LABEL } from "@data/projects";
+import WorkSelector from "@components/WorkSelector.astro";
+import { buildWorkSelectorItems } from "@data/projects";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
-
-const SHELF_ORDER = ["stm32-env-monitor", "debian-home-server", "robot-car"] as const;
 
 const publishedProjects = await getCollection(
   "projects",
   (entry) => import.meta.env.DEV || !entry.data.draft,
 );
 
-const projectsById = new Map(publishedProjects.map((entry) => [entry.id, entry]));
-const selectedProjects = SHELF_ORDER.map((id) => projectsById.get(id)).filter(
-  (entry): entry is NonNullable<typeof entry> => entry !== undefined,
-);
+const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
 <BaseLayout>
@@ -93,75 +88,14 @@ const selectedProjects = SHELF_ORDER.map((id) => projectsById.get(id)).filter(
     </div>
   </section>
 
-  <section class="border-b border-border-subtle" aria-labelledby="selected-work-heading">
+  <section
+    id="selected-work"
+    aria-labelledby="selected-work-heading"
+    data-home-section="work-selector"
+    class="scroll-mt-nav border-b border-border-subtle"
+  >
     <div class="bench-container py-10 lg:py-14">
-      <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div class="space-y-1">
-          <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">Projects</p>
-          <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">
-            Selected Work
-          </h2>
-        </div>
-
-        <a
-          href="/projects"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-border-strong hover:bg-elevated"
-        >
-          <span>All projects</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
-      </div>
-
-      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {selectedProjects.map((entry) => {
-          const isoDate = entry.data.date.toISOString().slice(0, 10);
-          return (
-            <article class="group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong">
-              <div class="space-y-3">
-                <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                  <Badge tone="accent">{entry.data.domain}</Badge>
-                  <Badge tone="surface">{STATUS_LABEL[entry.data.status]}</Badge>
-                  {entry.data.course && <Badge tone="canvas">{entry.data.course}</Badge>}
-                  {entry.data.draft && <Badge tone="draft">DRAFT</Badge>}
-                </div>
-
-                <h3 class="text-lg font-semibold leading-snug">
-                  <a
-                    href={`/projects/${entry.id}`}
-                    class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent-text"
-                  >
-                    {entry.data.title}
-                  </a>
-                </h3>
-
-                <p class="text-sm leading-relaxed text-ink-secondary">{entry.data.summary}</p>
-              </div>
-
-              <div class="space-y-3 border-t border-border-subtle pt-3">
-                <ul class="flex flex-wrap gap-1.5" aria-label={`${entry.data.title} stack`}>
-                  {entry.data.stack.map((item) => (
-                    <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-
-                <div class="flex items-center justify-between gap-2 font-mono text-xs">
-                  <time datetime={isoDate} class="tabular-nums text-ink-muted">
-                    {isoDate}
-                  </time>
-                  <span
-                    aria-hidden="true"
-                    class="text-ink-secondary transition-colors group-hover:text-accent-text"
-                  >
-                    Read writeup &rarr;
-                  </span>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      <WorkSelector items={workSelectorItems} />
     </div>
   </section>
 

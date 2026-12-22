@@ -96,6 +96,12 @@ for (const route of ROUTES) {
             "ready",
           );
         }
+        if ((await page.locator("[data-work-selector]").count()) > 0) {
+          await expect(page.locator("[data-work-selector]")).toHaveAttribute(
+            "data-ws-ready",
+            "true",
+          );
+        }
         await page.evaluate(async () => {
           await document.fonts.ready;
           await new Promise<void>((resolve) => {
@@ -387,7 +393,7 @@ test("hides /notes from primary navigation, renders contact email, and keeps GPA
   expect(aboutText).not.toContain("3.28");
 });
 
-test("homepage renders focused STM32 hero bench and 3-project shelf without retired widgets", async ({
+test("homepage renders focused STM32 hero bench and interactive Work Selector without retired widgets", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
@@ -409,14 +415,19 @@ test("homepage renders focused STM32 hero bench and 3-project shelf without reti
   await bench.locator('[data-preset="rh-30-edge"]').click();
   await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
 
-  for (const href of [
-    "/projects/stm32-env-monitor",
-    "/projects/debian-home-server",
-    "/projects/robot-car",
+  const selector = page.locator(
+    'section[aria-labelledby="selected-work-heading"] [data-work-selector]',
+  );
+  await expect(selector).toHaveAttribute("data-ws-ready", "true");
+  await expect(selector.locator("[data-ws-item]")).toHaveCount(5);
+
+  for (const [id, href] of [
+    ["stm32-env-monitor", "/projects/stm32-env-monitor"],
+    ["debian-home-server", "/projects/debian-home-server"],
+    ["robot-car", "/projects/robot-car"],
   ] as const) {
-    await expect(
-      page.locator(`section[aria-labelledby="selected-work-heading"] a[href="${href}"]`),
-    ).toHaveCount(1);
+    await selector.locator(`[data-ws-item="${id}"]`).click();
+    await expect(selector.locator(`[data-ws-panel="${id}"] a[href="${href}"]`)).toBeVisible();
   }
 });
 
@@ -809,6 +820,41 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(card).toHaveAttribute("data-flipped", "false");
     await expect(copyBtn.locator("[data-copy-label]")).toHaveText("Copied");
 
+    // Steep upward drag clamps rotX within 13deg and preserves clearance below the section heading
+    const steepBox = await stage.boundingBox();
+    expect(steepBox).not.toBeNull();
+    if (steepBox) {
+      const midX = steepBox.x + steepBox.width * 0.5;
+      const startY = steepBox.y + steepBox.height * 0.5;
+
+      await page.mouse.move(midX, startY);
+      await page.mouse.down();
+      await page.mouse.move(midX, startY - 260, { steps: 10 });
+      await expect(card).toHaveAttribute("data-dragging", "true");
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+
+      const steepRx = await rotator.evaluate((el) =>
+        Number.parseFloat(el.style.getPropertyValue("--card-rx")),
+      );
+      expect(Math.abs(steepRx)).toBeLessThanOrEqual(13.05);
+
+      const [headingRect, rotatorRect] = await Promise.all([
+        page.locator("#engineering-card-heading").boundingBox(),
+        rotator.boundingBox(),
+      ]);
+      expect(headingRect).not.toBeNull();
+      expect(rotatorRect).not.toBeNull();
+      if (headingRect && rotatorRect) {
+        expect(rotatorRect.y).toBeGreaterThan(headingRect.y + headingRect.height);
+      }
+
+      await page.mouse.up();
+      await expect(card).toHaveAttribute("data-dragging", "false");
+      await expect(card).toHaveAttribute("data-card-settled", "true");
+    }
+
     // Pressing on an interactive link inside the card never starts a 3D drag
     const aboutLink = frontFace.locator('a[href="/about"]');
     const aboutBox = await aboutLink.boundingBox();
@@ -1097,6 +1143,371 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
             2,
           )}`,
         ).toEqual([]);
+
+        const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+        expect(consoleErrors).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        expect(consoleCspMessages).toEqual([]);
+        expect(domCspViolations).toEqual([]);
+      } finally {
+        page.off("console", onConsole);
+        page.off("pageerror", onPageError);
+      }
+    }
+  }
+});
+
+test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live preview bar, 30/70 split, keyboard nav, and reduced motion", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const consoleCspMessages: string[] = [];
+  const pageErrors: string[] = [];
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  page.on("console", (msg) => {
+    const text = msg.text();
+    if (msg.type() === "error") consoleErrors.push(text);
+    if (/content security policy|\bcsp\b/i.test(text)) {
+      consoleCspMessages.push(`[${msg.type()}] ${text}`);
+    }
+  });
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const selector = page.locator("[data-work-selector]");
+  const spotlight = selector.locator("[data-ws-spotlight]");
+  const previewBar = selector.locator("[data-ws-preview-bar]");
+
+  await expect(selector).toHaveAttribute("data-ws-ready", "true");
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-view", "pills");
+  await expect(selector).toHaveAttribute("data-ws-filter", "all");
+  await expect(spotlight).toHaveJSProperty("inert", true);
+  await expect(previewBar).toBeHidden();
+  await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(5);
+
+  // Content & factual guardrails on Section 2 prose
+  const sectionText = (await selector.textContent()) ?? "";
+  expect(sectionText).not.toMatch(/register-accurate|bit-accurate|exact c|timer irq|sunlu/i);
+  expect(sectionText).not.toContain("+971");
+  expect(sectionText).not.toContain("3.28");
+  expect(sectionText).toContain("IN PROGRESS");
+  expect(sectionText).toContain("TBD");
+  expect(sectionText).toContain("proposed Rev 2");
+
+  // Category filter pills: ALL | PROJECTS | LABS
+  await selector.locator('[data-ws-filter-btn="project"]').click();
+  await expect(selector).toHaveAttribute("data-ws-filter", "project");
+  await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(3);
+
+  await selector.locator('[data-ws-filter-btn="lab"]').click();
+  await expect(selector).toHaveAttribute("data-ws-filter", "lab");
+  await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(2);
+
+  await selector.locator('[data-ws-filter-btn="all"]').click();
+  await expect(selector).toHaveAttribute("data-ws-filter", "all");
+  await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(5);
+
+  // State A (Alt): Compact Icon Grid + Live Preview Bar updating on hover/focus
+  await selector.locator('[data-ws-view-btn="grid"]').click();
+  await expect(selector).toHaveAttribute("data-ws-view", "grid");
+  await expect(previewBar).toBeVisible();
+  await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("01");
+  await expect(previewBar.locator("[data-ws-preview-status]")).toBeVisible();
+  await expect(previewBar.locator("[data-ws-preview-status]")).toHaveText("COMPLETED");
+  await expect(selector.locator('[data-ws-item="stm32-env-monitor"] .ws-item-title')).toHaveText(
+    "STM32L476RG Environmental Monitor",
+  );
+  await expect(selector.locator("[data-ws-live-status]")).toContainText("grid view");
+
+  const robotTile = selector.locator('[data-ws-item="robot-car"]');
+  await robotTile.hover();
+  await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("03");
+  await expect(previewBar.locator("[data-ws-preview-title]")).toHaveText(
+    "3D-Printed Autonomous Robot Car",
+  );
+
+  // Opening State B from Grid via keyboard Enter
+  await robotTile.focus();
+  await page.keyboard.press("Enter");
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await expect(selector).toHaveAttribute("data-ws-selected", "robot-car");
+  await expect(spotlight).toHaveJSProperty("inert", false);
+  await expect(previewBar).toBeHidden();
+
+  const robotPanel = selector.locator('[data-ws-panel="robot-car"]');
+  await expect(robotPanel).toBeVisible();
+  await expect(robotPanel.locator("dl > div")).toHaveCount(3);
+  await expect(robotPanel.locator('a[href="/projects/robot-car"]')).toBeVisible();
+  await expect(robotPanel.locator('a[href="/labs/robot-car-sim"]')).toBeVisible();
+
+  // Verify Desktop 30/70 Hero Split layout geometry once transition settles
+  await expect
+    .poll(async () => {
+      const [rosterBox, spotlightBox, workspaceBox] = await Promise.all([
+        selector.locator(".ws-roster-col").boundingBox(),
+        spotlight.boundingBox(),
+        selector.locator(".ws-workspace").boundingBox(),
+      ]);
+      if (!rosterBox || !spotlightBox || !workspaceBox || workspaceBox.width <= 0) {
+        return null;
+      }
+      return {
+        sideBySide: spotlightBox.x > rosterBox.x + rosterBox.width - 2,
+        rosterShare: rosterBox.width / workspaceBox.width,
+        spotlightShare: spotlightBox.width / workspaceBox.width,
+      };
+    })
+    .toEqual({
+      sideBySide: true,
+      rosterShare: expect.any(Number),
+      spotlightShare: expect.any(Number),
+    });
+
+  const splitMetrics = await selector.evaluate((root) => {
+    const workspace = root.querySelector(".ws-workspace")?.getBoundingClientRect();
+    const roster = root.querySelector(".ws-roster-col")?.getBoundingClientRect();
+    const spot = root.querySelector("[data-ws-spotlight]")?.getBoundingClientRect();
+    if (!workspace || !roster || !spot || workspace.width === 0) return null;
+    return {
+      rosterShare: roster.width / workspace.width,
+      spotlightShare: spot.width / workspace.width,
+    };
+  });
+  expect(splitMetrics).not.toBeNull();
+  if (splitMetrics) {
+    expect(splitMetrics.rosterShare).toBeGreaterThan(0.24);
+    expect(splitMetrics.rosterShare).toBeLessThan(0.36);
+    expect(splitMetrics.spotlightShare).toBeGreaterThan(0.62);
+    expect(splitMetrics.spotlightShare).toBeLessThan(0.76);
+  }
+
+  // Filtering out the active locked-on item collapses cleanly back to Full List and updates Grid preview bar
+  await selector.locator('[data-ws-filter-btn="lab"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-selected", "");
+  await expect(spotlight).toHaveJSProperty("inert", true);
+  await expect(previewBar).toBeVisible();
+  await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("04");
+
+  // Restore All + Pills and test full keyboard flow: ArrowDown / ArrowUp / Enter / Esc + focus restore
+  await selector.locator('[data-ws-filter-btn="all"]').click();
+  await selector.locator('[data-ws-view-btn="pills"]').click();
+  await expect(selector).toHaveAttribute("data-ws-view", "pills");
+
+  const item01 = selector.locator('[data-ws-item="stm32-env-monitor"]');
+  const item02 = selector.locator('[data-ws-item="debian-home-server"]');
+  const item03 = selector.locator('[data-ws-item="robot-car"]');
+
+  await item01.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(item02).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(item03).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(item02).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await expect(selector).toHaveAttribute("data-ws-selected", "debian-home-server");
+  await expect(selector.locator('[data-ws-panel="debian-home-server"]')).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(selector).toHaveAttribute("data-ws-selected", "");
+  await expect(item02).toBeFocused();
+
+  // Clicking [<- Full List] collapses back to State A and restores focus to triggering item
+  await item01.click();
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  await selector.locator('[data-ws-panel="stm32-env-monitor"] [data-ws-back]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "list");
+  await expect(item01).toBeFocused();
+
+  // Reduced motion disables spring/stagger transitions and swaps state cleanly
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(selector).toHaveAttribute("data-reduced-motion", "true");
+  await selector.locator('[data-ws-item="lab-stm32-env-monitor"]').click();
+  await expect(selector).toHaveAttribute("data-ws-state", "selected");
+  const reducedMotionAnim = await selector
+    .locator('[data-ws-panel="lab-stm32-env-monitor"] .ws-stagger-1')
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(reducedMotionAnim).toBe("none");
+
+  const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(consoleCspMessages).toEqual([]);
+  expect(domCspViolations).toEqual([]);
+});
+
+test("homepage Section 2 Work Selector passes axe, touch-target, mobile sheet, and overflow checks in Light and Dark at 1440px and 390px", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const consoleErrors: string[] = [];
+      const consoleCspMessages: string[] = [];
+      const pageErrors: string[] = [];
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+
+      const onConsole = (msg: ConsoleMessage) => {
+        const text = msg.text();
+        if (msg.type() === "error") consoleErrors.push(text);
+        if (/content security policy|\bcsp\b/i.test(text)) {
+          consoleCspMessages.push(`[${msg.type()}] ${text}`);
+        }
+      };
+      const onPageError = (error: Error) => {
+        pageErrors.push(error.message);
+      };
+      page.on("console", onConsole);
+      page.on("pageerror", onPageError);
+
+      try {
+        await page.goto("/", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
+          "data-state",
+          "ready",
+        );
+
+        const selector = page.locator("[data-work-selector]");
+        await expect(selector).toHaveAttribute("data-ws-ready", "true");
+
+        const checkSectionQuality = async (phase: string) => {
+          await page.evaluate(
+            () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+          );
+
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth,
+          );
+          expect(
+            overflow,
+            `Horizontal overflow in WorkSelector (${phase}, ${viewport.name}, ${theme})`,
+          ).toBe(false);
+
+          const targets = await selector.evaluate((root) => {
+            const nodes = Array.from(root.querySelectorAll<HTMLElement>("button, a"));
+            return nodes
+              .filter((el) => {
+                const style = getComputedStyle(el);
+                if (style.display === "none" || style.visibility === "hidden") return false;
+                const rect = el.getBoundingClientRect();
+                return rect.width > 0 && rect.height > 0;
+              })
+              .map((el) => {
+                const rect = el.getBoundingClientRect();
+                return {
+                  text: (el.textContent ?? "").trim().replace(/\s+/g, " "),
+                  width: rect.width,
+                  height: rect.height,
+                  fontSize: Number.parseFloat(getComputedStyle(el).fontSize),
+                };
+              });
+          });
+
+          for (const target of targets) {
+            expect(
+              target.height,
+              `Control "${target.text}" height < 44px (${phase}, ${viewport.name}, ${theme})`,
+            ).toBeGreaterThanOrEqual(44);
+            expect(
+              target.width,
+              `Control "${target.text}" width < 44px (${phase}, ${viewport.name}, ${theme})`,
+            ).toBeGreaterThanOrEqual(44);
+            expect(
+              target.fontSize,
+              `Control "${target.text}" font-size < 12px (${phase}, ${viewport.name}, ${theme})`,
+            ).toBeGreaterThanOrEqual(12);
+          }
+
+          const axe = await new AxeBuilder({ page })
+            .include('[data-home-section="work-selector"]')
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+            .analyze();
+          expect(
+            axe.violations,
+            `Axe violations in WorkSelector (${phase}, ${viewport.name}, ${theme}):\n${JSON.stringify(
+              axe.violations.map((v) => ({
+                id: v.id,
+                impact: v.impact,
+                nodes: v.nodes.length,
+                help: v.help,
+              })),
+              null,
+              2,
+            )}`,
+          ).toEqual([]);
+        };
+
+        // 1. State A — Pills
+        await checkSectionQuality("state-a-pills");
+
+        // 2. State A — Grid + Live Preview Bar
+        await selector.locator('[data-ws-view-btn="grid"]').click();
+        await expect(selector.locator("[data-ws-preview-bar]")).toBeVisible();
+        await checkSectionQuality("state-a-grid");
+
+        // 3. State B — Locked-on across embedded (Teal), systems (Cobalt), and hardware (Orange)
+        await selector.locator('[data-ws-item="stm32-env-monitor"]').click();
+        await expect(selector.locator('[data-ws-panel="stm32-env-monitor"]')).toBeVisible();
+        if (viewport.name === "mobile") {
+          const mobileBack = selector.locator('[data-ws-panel="stm32-env-monitor"] [data-ws-back]');
+          await expect(mobileBack).toContainText("Back to builds");
+          await expect(mobileBack).toBeFocused();
+          await expect(selector.locator(".ws-roster-col")).toBeHidden();
+        }
+        await checkSectionQuality("state-b-embedded");
+
+        if (viewport.name === "mobile") {
+          await selector.locator('[data-ws-panel="stm32-env-monitor"] [data-ws-back]').click();
+          await expect(selector).toHaveAttribute("data-ws-state", "list");
+          await expect(selector.locator('[data-ws-item="stm32-env-monitor"]')).toBeFocused();
+        }
+
+        await selector.locator('[data-ws-item="debian-home-server"]').click();
+        await expect(selector.locator('[data-ws-panel="debian-home-server"]')).toBeVisible();
+        await checkSectionQuality("state-b-systems");
+
+        if (viewport.name === "mobile") {
+          await selector.locator('[data-ws-panel="debian-home-server"] [data-ws-back]').click();
+          await expect(selector).toHaveAttribute("data-ws-state", "list");
+        }
+
+        await selector.locator('[data-ws-item="robot-car"]').click();
+        await expect(selector.locator('[data-ws-panel="robot-car"]')).toBeVisible();
+        await checkSectionQuality("state-b-hardware");
 
         const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
         expect(consoleErrors).toEqual([]);

@@ -1,5 +1,5 @@
 const MAX_HOVER_TILT_DEG = 5;
-const MAX_DRAG_ROT_X_DEG = 18;
+const MAX_DRAG_ROT_X_DEG = 13;
 const DRAG_THRESHOLD_PX = 6;
 const COPY_RESET_MS = 2200;
 
