@@ -1,7 +1,6 @@
 const MAX_HOVER_TILT_DEG = 5;
 const MAX_DRAG_ROT_X_DEG = 13;
 const DRAG_THRESHOLD_PX = 6;
-const COPY_RESET_MS = 2200;
 
 const SPRING_STIFFNESS_Y = 140;
 const SPRING_DAMPING_Y = 20;
@@ -27,32 +26,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-async function copyTextWithFallback(text: string): Promise<boolean> {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to selection-based fallback when Clipboard API is denied or unavailable.
-    }
-  }
-
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.className = "sr-only";
-    document.body.append(textarea);
-    textarea.select();
-    textarea.setSelectionRange(0, text.length);
-    const copied = document.execCommand("copy");
-    textarea.remove();
-    return copied;
-  } catch {
-    return false;
-  }
-}
-
 function initBusinessCard(root: HTMLElement): void {
   if (root.dataset.cardBound === "true") return;
   root.dataset.cardBound = "true";
@@ -65,9 +38,6 @@ function initBusinessCard(root: HTMLElement): void {
   const flipButton = root.querySelector<HTMLButtonElement>("[data-card-flip]");
   const flipLabel = root.querySelector<HTMLElement>("[data-card-flip-label]");
   const flipStatus = root.querySelector<HTMLElement>("[data-flip-status]");
-  const copyButton = root.querySelector<HTMLButtonElement>("[data-copy-email]");
-  const copyLabel = root.querySelector<HTMLElement>("[data-copy-label]");
-  const copyStatus = root.querySelector<HTMLElement>("[data-copy-status]");
 
   if (!stage || !rotator || !frontFace || !backFace || !flipButton) return;
 
@@ -101,7 +71,6 @@ function initBusinessCard(root: HTMLElement): void {
 
   let rafId = 0;
   let lastFrameTime = 0;
-  let copyTimerId = 0;
 
   const stopLoop = (): void => {
     if (rafId !== 0) {
@@ -527,49 +496,6 @@ function initBusinessCard(root: HTMLElement): void {
   flipButton.addEventListener("click", () => {
     triggerSpringFlip(180);
   });
-
-  if (copyButton) {
-    const defaultCopyText = copyLabel?.textContent?.trim() || "Copy Email";
-
-    copyButton.addEventListener("click", async (event: MouseEvent) => {
-      event.stopPropagation();
-      const email = copyButton.dataset.copyEmail;
-      if (!email) return;
-
-      const copied = await copyTextWithFallback(email);
-      copyButton.focus();
-
-      if (copyTimerId !== 0) {
-        window.clearTimeout(copyTimerId);
-      }
-
-      if (copied) {
-        copyButton.dataset.copied = "true";
-        if (copyLabel) {
-          copyLabel.textContent = "Copied";
-        }
-        if (copyStatus) {
-          copyStatus.textContent = `Copied ${email} to clipboard.`;
-        }
-      } else {
-        copyButton.dataset.copied = "false";
-        if (copyLabel) {
-          copyLabel.textContent = "Copy unavailable";
-        }
-        if (copyStatus) {
-          copyStatus.textContent = `Clipboard unavailable. Email address: ${email}`;
-        }
-      }
-
-      copyTimerId = window.setTimeout(() => {
-        copyTimerId = 0;
-        delete copyButton.dataset.copied;
-        if (copyLabel) {
-          copyLabel.textContent = defaultCopyText;
-        }
-      }, COPY_RESET_MS);
-    });
-  }
 
   motionQuery.addEventListener("change", syncReducedMotion);
 

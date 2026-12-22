@@ -201,11 +201,12 @@
 
 @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
   html.home-snap {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: y mandatory;
   }
 
   html.home-snap .home-snap-section {
     scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   html.home-snap footer {

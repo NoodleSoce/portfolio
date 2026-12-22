@@ -122,6 +122,12 @@ for (const route of ROUTES) {
         expect(consoleCspMessages, `Unexpected CSP console messages on ${route}`).toEqual([]);
         expect(domCspViolations, `Unexpected DOM CSP violations on ${route}`).toEqual([]);
 
+        // Privacy guard: keep contact email strictly off all rendered website routes
+        await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+        await expect(page.locator("[data-copy-email]")).toHaveCount(0);
+        const pageHtml = await page.content();
+        expect(pageHtml, `Unexpected tutamail reference on ${route}`).not.toMatch(/tutamail/i);
+
         const axeResults = await new AxeBuilder({ page })
           .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
           .analyze();
@@ -357,9 +363,7 @@ test("serves SEO assets, canonical/OG metadata, and local IBM Plex fonts without
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 });
 
-const PUBLIC_EMAIL_HREF = "mailto:omarmaherh@tutamail.com";
-
-test("hides /notes from primary navigation, renders contact email, and keeps GPA and phone off /about", async ({
+test("hides /notes from primary navigation, keeps email and mailto off the website, and keeps GPA and phone off /about", async ({
   page,
 }) => {
   for (const route of ["/", "/about"] as const) {
@@ -371,15 +375,11 @@ test("hides /notes from primary navigation, renders contact email, and keeps GPA
       await expect(page.locator('header nav a[href="/about"]')).toHaveCount(1);
       await expect(page.locator('header nav a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
 
-      const footerEmail = page.locator(`footer a[href="${PUBLIC_EMAIL_HREF}"]`);
-      await expect(footerEmail).toHaveCount(1);
-      await expect(footerEmail).not.toHaveAttribute("target", "_blank");
+      await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
+      await expect(page.locator("[data-copy-email]")).toHaveCount(0);
 
-      if (route === "/about") {
-        const mainEmail = page.locator(`main a[href="${PUBLIC_EMAIL_HREF}"]`);
-        await expect(mainEmail).toHaveCount(1);
-        await expect(mainEmail).not.toHaveAttribute("target", "_blank");
-      }
+      const pageHtml = await page.content();
+      expect(pageHtml, `Unexpected tutamail reference on ${route}`).not.toMatch(/tutamail/i);
 
       const bodyText = (await page.locator("body").textContent()) ?? "";
       expect(bodyText, `Unexpected phone number on ${route}`).not.toContain("+971");
@@ -613,7 +613,7 @@ test("project page /projects/robot-car embeds RobotCarBench cleanly across viewp
   }
 });
 
-test("homepage 3D business card supports top-right flip, drag-to-flip physics, keyboard flip, inert focus isolation, Copy Email, idle tilt, and reduced motion", async ({
+test("homepage 3D business card supports top-right flip, drag-to-flip physics, keyboard flip, inert focus isolation, idle tilt, and reduced motion", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -630,16 +630,6 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
         effectiveDirective: event.effectiveDirective,
         blockedURI: event.blockedURI,
       });
-    });
-
-    (window as Window & { __copiedText?: string }).__copiedText = "";
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: async (value: string) => {
-          (window as Window & { __copiedText?: string }).__copiedText = value;
-        },
-      },
     });
   });
 
@@ -665,8 +655,6 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
   const frontFace = card.locator('[data-card-face="front"]');
   const backFace = card.locator('[data-card-face="back"]');
   const flipBtn = card.locator("[data-card-flip]");
-  const copyBtn = card.locator("[data-copy-email]");
-  const copyStatus = card.locator("[data-copy-status]");
 
   await expect(card).toHaveAttribute("data-card-state", "ready");
   await expect(card).toHaveAttribute("data-card-settled", "true");
@@ -710,14 +698,20 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
   const cardText = (await card.textContent()) ?? "";
   expect(cardText).not.toContain("+971");
   expect(cardText).not.toContain("3.28");
+  expect(cardText).not.toMatch(/tutamail/i);
+  expect(cardText).toContain("Email listed on CV PDF");
   expect(cardText).toContain("register-level C firmware");
   expect(cardText).not.toContain("deterministic C firmware");
 
-  // Verify front links and >= 44px touch targets
-  const frontEmailLink = frontFace.locator(`a[href="${PUBLIC_EMAIL_HREF}"]`);
-  await expect(frontEmailLink).toHaveCount(1);
-  await expect(frontEmailLink).not.toHaveAttribute("target", "_blank");
-  await expect(frontFace.locator('a[href="https://github.com/NoodleSoce"]')).toHaveCount(1);
+  // Verify front links, zero email/mailto/copy-email UI, and >= 44px touch targets
+  await expect(card.locator('a[href^="mailto:"]')).toHaveCount(0);
+  await expect(card.locator("[data-copy-email]")).toHaveCount(0);
+  await expect(card.locator("[data-copy-status]")).toHaveCount(0);
+  const frontGithubLink = frontFace.locator('a[href="https://github.com/NoodleSoce"]');
+  await expect(frontGithubLink).toHaveCount(1);
+  await expect(frontFace.locator('a[href="https://portfolio.omarmaherh.workers.dev"]')).toHaveCount(
+    1,
+  );
   await expect(frontFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
   await expect(frontFace.locator('a[href="/about"]')).toHaveCount(1);
 
@@ -739,17 +733,6 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     expect(target.width, `Front target "${target.text}" width < 44px`).toBeGreaterThanOrEqual(44);
     expect(target.height, `Front target "${target.text}" height < 44px`).toBeGreaterThanOrEqual(44);
   }
-
-  // Copy Email works without flipping the card and updates polite aria-live status
-  await copyBtn.click();
-  await expect(card).toHaveAttribute("data-flipped", "false");
-  await expect(copyBtn.locator("[data-copy-label]")).toHaveText("Copied");
-  await expect(copyStatus).toHaveAttribute("aria-live", "polite");
-  await expect(copyStatus).toContainText("Copied");
-  await expect(copyStatus).toContainText("omarmaherh@tutamail.com");
-  expect(
-    await page.evaluate(() => (window as Window & { __copiedText?: string }).__copiedText),
-  ).toBe("omarmaherh@tutamail.com");
 
   // Idle hover tilt stays within +-5deg and settles smoothly back to 0deg on pointerleave
   await stage.scrollIntoViewIfNeeded();
@@ -802,9 +785,11 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(backFace).toBeVisible();
     await expect(backFace.locator('a[href="/projects"]')).toHaveCount(1);
     await expect(backFace.locator('a[href="/labs"]')).toHaveCount(1);
+    await expect(backFace.locator('a[href="/about"]')).toHaveCount(1);
+    await expect(backFace.locator('a[href="https://github.com/NoodleSoce"]')).toHaveCount(1);
     await expect(backFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
 
-    // Dragging back to front restores front face cleanly and interactive Copy Email still works
+    // Dragging back to front restores front face cleanly
     await page.mouse.move(endX, midY);
     await page.mouse.down();
     await page.mouse.move(startX, midY, { steps: 12 });
@@ -816,10 +801,6 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(card).toHaveAttribute("data-card-settled", "true");
     await expect(frontFace).toHaveJSProperty("inert", false);
     await expect(backFace).toHaveJSProperty("inert", true);
-
-    await copyBtn.click();
-    await expect(card).toHaveAttribute("data-flipped", "false");
-    await expect(copyBtn.locator("[data-copy-label]")).toHaveText("Copied");
 
     // Steep upward drag clamps rotX within 13deg and preserves clearance below the section heading
     const steepBox = await stage.boundingBox();
@@ -902,7 +883,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
   await expect(flipBtn).toBeFocused();
 
   // Tabbing through the front face never lands inside inert back face
-  await frontEmailLink.focus();
+  await frontGithubLink.focus();
   for (let i = 0; i < 8; i++) {
     const insideHiddenBack = await page.evaluate(() => {
       const back = document.querySelector('[data-card-face="back"]');
@@ -963,43 +944,6 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
   expect(pageErrors).toEqual([]);
   expect(consoleCspMessages).toEqual([]);
   expect(domCspViolations).toEqual([]);
-});
-
-test("business card Copy Email degrades gracefully when Clipboard API is unavailable", async ({
-  page,
-}) => {
-  const consoleErrors: string[] = [];
-  const pageErrors: string[] = [];
-
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: async () => {
-          throw new Error("Clipboard blocked");
-        },
-      },
-    });
-  });
-
-  page.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
-  });
-  page.on("pageerror", (error) => {
-    pageErrors.push(error.message);
-  });
-
-  await page.goto("/", { waitUntil: "networkidle" });
-  const card = page.locator("[data-business-card]");
-  const copyBtn = card.locator("[data-copy-email]");
-  const copyStatus = card.locator("[data-copy-status]");
-
-  await expect(card).toHaveAttribute("data-card-state", "ready");
-  await copyBtn.click();
-  await expect(card).toHaveAttribute("data-flipped", "false");
-  await expect(copyStatus).toContainText("omarmaherh@tutamail.com");
-  expect(consoleErrors).toEqual([]);
-  expect(pageErrors).toEqual([]);
 });
 
 test("homepage 3D business card passes axe with zero violations and zero overflow on both faces in Light and Dark at 1440px and 390px", async ({
@@ -1957,11 +1901,22 @@ test("homepage hides header at scrollY=0, reveals on scroll past hero, enables d
   });
   expect(focusInMain).toBe(true);
 
-  // Native CSS scroll snap active on desktop (>= 1024x700) with no-preference motion (proximity; CSSOM omits default "proximity")
-  const desktopSnap = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollSnapType,
-  );
-  expect(["y", "y proximity"]).toContain(desktopSnap);
+  // Native CSS scroll snap active on desktop (>= 1024x700) with no-preference motion (mandatory + stop: always)
+  const desktopSnap = await page.evaluate(() => ({
+    type: getComputedStyle(document.documentElement).scrollSnapType,
+    sectionStops: Array.from(document.querySelectorAll(".home-snap-section")).map((el) => ({
+      id: el.id || el.getAttribute("data-home-section") || "",
+      align: getComputedStyle(el).scrollSnapAlign,
+      stop: getComputedStyle(el).scrollSnapStop,
+    })),
+  }));
+  expect(desktopSnap.type).toContain("mandatory");
+  expect(desktopSnap.type).toMatch(/^y\b/);
+  expect(desktopSnap.sectionStops.length).toBeGreaterThanOrEqual(3);
+  for (const sec of desktopSnap.sectionStops) {
+    expect(sec.align, `Expected scroll-snap-align: start on ${sec.id}`).toBe("start");
+    expect(sec.stop, `Expected scroll-snap-stop: always on ${sec.id}`).toBe("always");
+  }
 
   // Scroll to Section 2: header reveals smoothly, heading clears revealed navbar, Hero pauses rAF
   await page.evaluate(() => {
@@ -2031,6 +1986,14 @@ test("homepage hides header at scrollY=0, reveals on scroll past hero, enables d
     () => getComputedStyle(document.documentElement).scrollSnapType,
   );
   expect(reducedSnap).toBe("none");
+
+  // Short viewport (< 700px height) disables scroll snap even on desktop width
+  await page.setViewportSize({ width: 1440, height: 650 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const shortViewportSnap = await page.evaluate(
+    () => getComputedStyle(document.documentElement).scrollSnapType,
+  );
+  expect(shortViewportSnap).toBe("none");
 
   // Mobile disables scroll snap even with normal motion
   await page.setViewportSize({ width: 390, height: 844 });

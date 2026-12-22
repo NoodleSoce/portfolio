@@ -60,7 +60,7 @@
   rhs,
 )
 
-// Header (Zero PII: no phone number, no personal email)
+// Header (No phone number; contact email on CV PDF only)
 #align(center)[
   #text(size: 21pt, weight: "bold", tracking: 0.05em)[OMAR MAHER HAMDAN]
   #v(0.22em)
@@ -74,9 +74,11 @@
   #v(0.2em)
   #text(size: 9.6pt, fill: muted)[
     Dubai, UAE
-    #h(0.5em)·#h(0.5em)
+    #h(0.45em)·#h(0.45em)
+    #link("mailto:omarmaherh@tutamail.com")[omarmaherh\@tutamail.com]
+    #h(0.45em)·#h(0.45em)
     #link("https://github.com/NoodleSoce")[github.com/NoodleSoce]
-    #h(0.5em)·#h(0.5em)
+    #h(0.45em)·#h(0.45em)
     #link("https://portfolio.omarmaherh.workers.dev")[portfolio.omarmaherh.workers.dev]
   ]
 ]

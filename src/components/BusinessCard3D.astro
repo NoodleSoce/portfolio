@@ -2,7 +2,6 @@
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { CONTACT_CHANNELS, HOME_SECTIONS, SITE } from "@data/site";
 
-const emailChannel = CONTACT_CHANNELS.find((channel) => channel.label === "Email");
 const githubChannel = CONTACT_CHANNELS.find((channel) => channel.label === "GitHub");
 const cvChannel = CONTACT_CHANNELS.find((channel) => channel.label === "CV");
 const aboutSection = HOME_SECTIONS.find((section) => section.href === "/about");
@@ -10,10 +9,9 @@ const backQuickSections = HOME_SECTIONS.filter(
   (section) => section.href === "/projects" || section.href === "/labs",
 );
 
-const emailAddress = emailChannel?.value ?? "omarmaherh@tutamail.com";
-const emailHref = emailChannel?.href ?? `mailto:${emailAddress}`;
 const githubHref = githubChannel?.href ?? SITE.githubHref;
 const githubDisplay = githubChannel?.value ?? "github.com/NoodleSoce";
+const portfolioDisplay = SITE.portfolioUrl.replace(/^https?:\/\//, "");
 const cvHref = cvChannel?.href ?? SITE.cvHref;
 const aboutHref = aboutSection?.href ?? "/about";
 const aboutLabel = aboutSection?.label ?? "About";
@@ -143,34 +141,24 @@ const FOCUS_AREAS = [
 
           <div class="space-y-3 border-t border-border-subtle pt-5">
             <div class="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
-              <a
-                href={emailHref}
-                class="bc-front-action flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-4 py-2 font-mono text-xs text-ink-primary no-underline sm:text-sm"
+              <div
+                class="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-4 py-2 font-mono text-xs sm:text-sm"
               >
                 <span class="shrink-0 text-xs uppercase tracking-wider text-ink-secondary"
-                  >Email</span
+                  >Contact</span
                 >
-                <span class="break-all font-medium text-ink-primary">{emailAddress}</span>
-              </a>
+                <span class="font-medium text-ink-primary">Email listed on CV PDF</span>
+              </div>
 
-              <button
-                type="button"
-                data-copy-email={emailAddress}
-                class="bc-copy-btn inline-flex min-h-11 min-w-[9rem] shrink-0 items-center justify-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary"
+              <a
+                href={cvHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bc-front-primary inline-flex min-h-11 min-w-[9rem] shrink-0 items-center justify-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline"
               >
-                <svg
-                  class="size-3.5 shrink-0"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  aria-hidden="true"
-                >
-                  <rect x="5.5" y="5.5" width="8" height="8" rx="1"></rect>
-                  <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"></path>
-                </svg>
-                <span data-copy-label>Copy Email</span>
-              </button>
+                <span>CV PDF</span>
+                <span aria-hidden="true">&#8599;</span>
+              </a>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
@@ -186,12 +174,13 @@ const FOCUS_AREAS = [
               </a>
 
               <a
-                href={cvHref}
+                href={SITE.portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline"
+                class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline"
               >
-                <span>CV PDF</span>
+                <span>Site</span>
+                <span class="break-all text-ink-secondary">{portfolioDisplay}</span>
                 <span aria-hidden="true">&#8599;</span>
               </a>
 
@@ -309,6 +298,24 @@ const FOCUS_AREAS = [
               ))}
 
               <a
+                href={aboutHref}
+                class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+              >
+                <span>{aboutLabel}</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+
+              <a
+                href={githubHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+              >
+                <span>GitHub</span>
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+
+              <a
                 href={cvHref}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -326,8 +333,7 @@ const FOCUS_AREAS = [
     </div>
   </div>
 
-  <!-- Polite live regions outside inert faces -->
-  <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+  <!-- Polite live region outside inert faces -->
   <p class="sr-only" role="status" aria-live="polite" data-flip-status></p>
 </div>
 
@@ -650,7 +656,7 @@ mountBusinessCards();
 
 /* Interactive controls */
 .bc-front-action,
-.bc-copy-btn,
+.bc-front-primary,
 .bc-flip-btn {
   cursor: pointer;
   transition:
@@ -663,14 +669,9 @@ mountBusinessCards();
   background-color: var(--bg-canvas);
 }
 
-.bc-copy-btn:hover {
+.bc-front-primary:hover {
   border-color: var(--border-strong);
   background-color: color-mix(in oklab, var(--accent-primary) 20%, var(--bg-surface));
-}
-
-.bc-copy-btn[data-copied="true"] {
-  border-color: var(--bench-phosphor);
-  background-color: color-mix(in oklab, var(--bench-phosphor) 15%, var(--bg-surface));
 }
 
 .bc-flip-btn:hover {
@@ -735,7 +736,7 @@ mountBusinessCards();
   }
 
   .bc-front-action,
-  .bc-copy-btn,
+  .bc-front-primary,
   .bc-flip-btn,
   .bc-back-link {
     transition: none;

@@ -28,7 +28,7 @@ description: "Verified hardware/project ground truth, privacy/GPA placement, and
 ## Privacy & GPA Placement
 
 - Omit Omar's phone number everywhere (`cv/`, `src/`, Git).
-- Keep `omarmaherh@tutamail.com` on the website (`src/data/site.ts`), omitted from `cv/omar-hamdan-cv.typ` / `public/omar-hamdan-cv.pdf`.
+- Keep `omarmaherh@tutamail.com` on `cv/omar-hamdan-cv.typ` / `public/omar-hamdan-cv.pdf` only — omit email and `mailto:` links from the website (`src/`).
 - Keep `GPA: 3.28/4.00` on `public/omar-hamdan-cv.pdf` only — omit from `/about`.
 
 ## Plain-English Engineering Voice

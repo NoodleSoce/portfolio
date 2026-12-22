@@ -54,11 +54,6 @@ export const HOME_SECTIONS: readonly NavLink[] = NAV_LINKS.filter((item) => item
 
 export const CONTACT_CHANNELS: readonly ContactChannel[] = [
   {
-    label: "Email",
-    value: "omarmaherh@tutamail.com",
-    href: "mailto:omarmaherh@tutamail.com",
-  },
-  {
     label: "CV",
     value: "omar-hamdan-cv.pdf",
     href: "/omar-hamdan-cv.pdf",
