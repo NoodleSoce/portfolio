@@ -1,0 +1,676 @@
+---
+import CornerMarks from "@components/ui/CornerMarks.astro";
+import { CONTACT_CHANNELS, HOME_SECTIONS, SITE } from "@data/site";
+
+const emailChannel = CONTACT_CHANNELS.find((channel) => channel.label === "Email");
+const githubChannel = CONTACT_CHANNELS.find((channel) => channel.label === "GitHub");
+const cvChannel = CONTACT_CHANNELS.find((channel) => channel.label === "CV");
+const aboutSection = HOME_SECTIONS.find((section) => section.href === "/about");
+const backQuickSections = HOME_SECTIONS.filter(
+  (section) => section.href === "/projects" || section.href === "/labs",
+);
+
+const emailAddress = emailChannel?.value ?? "omarmaherh@tutamail.com";
+const emailHref = emailChannel?.href ?? `mailto:${emailAddress}`;
+const githubHref = githubChannel?.href ?? SITE.githubHref;
+const githubDisplay = githubChannel?.value ?? "github.com/NoodleSoce";
+const cvHref = cvChannel?.href ?? SITE.cvHref;
+const aboutHref = aboutSection?.href ?? "/about";
+const aboutLabel = aboutSection?.label ?? "About";
+
+const FOCUS_AREAS = [
+  {
+    index: "01",
+    title: "Embedded Systems & Bare-Metal C",
+    detail:
+      "STM32 microcontrollers, direct register I/O, ADC sensing, and deterministic C firmware.",
+  },
+  {
+    index: "02",
+    title: "Self-Hosted Linux Infrastructure",
+    detail:
+      "Headless Debian, native systemd services, rootless Podman Quadlets, and private remote access.",
+  },
+  {
+    index: "03",
+    title: "Autonomous Hardware Prototyping",
+    detail:
+      "3D-printed chassis design, Arduino motor control, and browser-modeled closed-loop dynamics.",
+  },
+] as const;
+---
+
+<div
+  class="bc-root mx-auto w-full max-w-[46rem]"
+  data-business-card
+  data-card-state="initializing"
+  data-flipped="false"
+  data-pointer-active="false"
+  data-reduced-motion="false"
+>
+  <div class="bc-stage" data-card-stage>
+    <div class="bc-tilt" data-card-tilt>
+      <div class="bc-rotator" data-card-rotator>
+        <!-- Front Face: Drafting Paper / Anodized Carbon Engineering Card -->
+        <article
+          class="bc-face bc-face-front relative flex flex-col justify-between gap-6 overflow-hidden rounded-lg px-6 py-7 sm:p-8"
+          data-card-face="front"
+          aria-label="Business card front: contact details"
+        >
+          <CornerMarks />
+          <div class="bc-glare bc-glare-front" aria-hidden="true"></div>
+
+          <div class="relative z-10 flex flex-1 flex-col justify-between gap-6">
+            <header
+              class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border-subtle pb-3.5 font-mono text-xs"
+            >
+              <div class="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  class="inline-block size-2 shrink-0 rounded-full bg-accent"
+                ></span>
+                <span class="font-medium tracking-widest text-ink-primary">{SITE.handle}</span>
+                <span class="text-ink-muted" aria-hidden="true">/</span>
+                <span class="uppercase tracking-wider text-ink-secondary">Front · Contact</span>
+              </div>
+              <span class="text-ink-secondary">{SITE.location}</span>
+            </header>
+
+            <div class="space-y-4">
+              <div class="space-y-1.5">
+                <h3
+                  class="text-2xl font-semibold leading-[1.08] tracking-tight text-ink-primary sm:text-3xl"
+                >
+                  {SITE.name}
+                </h3>
+                <p class="text-sm leading-relaxed text-ink-secondary sm:text-base">
+                  Computer Engineering student at {SITE.institution}, UAE.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                <span
+                  class="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-2.5 py-1 font-medium text-ink-primary"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="inline-block size-1.5 rounded-full bg-accent"
+                  ></span>
+                  <span>Seeking 8-week Summer 2027 Internship (COE 497)</span>
+                </span>
+                <span
+                  class="rounded-sm border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary"
+                >
+                  Expected May 2028
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-3 border-t border-border-subtle pt-4">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+                <a
+                  href={emailHref}
+                  class="bc-front-action flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-3.5 py-2 font-mono text-xs text-ink-primary no-underline"
+                >
+                  <span class="shrink-0 uppercase tracking-wider text-ink-secondary">Email</span>
+                  <span class="break-all font-medium text-ink-primary">{emailAddress}</span>
+                </a>
+
+                <button
+                  type="button"
+                  data-copy-email={emailAddress}
+                  class="bc-copy-btn inline-flex min-h-11 min-w-[8.5rem] shrink-0 items-center justify-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary"
+                >
+                  <svg
+                    class="size-3.5 shrink-0"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1"></rect>
+                    <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"></path>
+                  </svg>
+                  <span data-copy-label>Copy Email</span>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  href={githubHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline"
+                >
+                  <span>GitHub</span>
+                  <span class="text-ink-secondary">{githubDisplay}</span>
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+
+                <a
+                  href={cvHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline"
+                >
+                  <span>CV PDF</span>
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+
+                <a
+                  href={aboutHref}
+                  class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-3.5 font-mono text-xs font-medium text-ink-primary no-underline"
+                >
+                  <span>{aboutLabel}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Back Face: Matte Hardware / Silkscreen PCB Spec Face -->
+        <article
+          class="bc-face bc-face-back relative flex flex-col justify-between gap-6 overflow-hidden rounded-lg px-6 py-7 sm:p-8"
+          data-card-face="back"
+          aria-label="Business card back: hardware and technical focus"
+          inert
+          aria-hidden="true"
+        >
+          <!-- Decorative corner PCB traces and vias (1:1 aspect ratio, text keep-out zone) -->
+          <svg
+            class="bc-pcb-svg pointer-events-none absolute top-0 right-0 h-28 w-52"
+            viewBox="0 0 208 112"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <g class="bc-pcb-traces" stroke-width="1.25" stroke-linecap="square">
+              <path d="M 208 24 H 158 L 138 44 H 96"></path>
+              <path d="M 208 40 H 168 L 148 60 H 116"></path>
+              <path d="M 184 0 V 14 L 170 28"></path>
+            </g>
+            <g class="bc-pcb-vias" stroke-width="1.5">
+              <circle cx="96" cy="44" r="4"></circle>
+              <circle cx="116" cy="60" r="3.5"></circle>
+              <circle cx="170" cy="28" r="3.5"></circle>
+            </g>
+          </svg>
+          <svg
+            class="bc-pcb-svg pointer-events-none absolute bottom-0 left-0 h-28 w-52"
+            viewBox="0 0 208 112"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <g class="bc-pcb-traces" stroke-width="1.25" stroke-linecap="square">
+              <path d="M 0 88 H 50 L 70 68 H 112"></path>
+              <path d="M 0 72 H 40 L 60 52 H 92"></path>
+              <path d="M 24 112 V 98 L 38 84"></path>
+            </g>
+            <g class="bc-pcb-vias" stroke-width="1.5">
+              <circle cx="112" cy="68" r="4"></circle>
+              <circle cx="92" cy="52" r="3.5"></circle>
+              <circle cx="38" cy="84" r="3.5"></circle>
+            </g>
+          </svg>
+
+          <!-- Silkscreen corner fiducials -->
+          <span
+            aria-hidden="true"
+            class="bc-back-fiducial pointer-events-none absolute top-2 left-2.5 font-mono text-xs leading-none"
+            >+</span
+          >
+          <span
+            aria-hidden="true"
+            class="bc-back-fiducial pointer-events-none absolute top-2 right-2.5 font-mono text-xs leading-none"
+            >+</span
+          >
+          <span
+            aria-hidden="true"
+            class="bc-back-fiducial pointer-events-none absolute bottom-2 left-2.5 font-mono text-xs leading-none"
+            >+</span
+          >
+          <span
+            aria-hidden="true"
+            class="bc-back-fiducial pointer-events-none absolute right-2.5 bottom-2 font-mono text-xs leading-none"
+            >+</span
+          >
+
+          <div class="bc-glare bc-glare-back" aria-hidden="true"></div>
+
+          <div class="relative z-10 flex flex-1 flex-col justify-between gap-5">
+            <header
+              class="bc-back-divider flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b pb-3.5 font-mono text-xs"
+            >
+              <div class="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  class="bc-back-dot inline-block size-2 shrink-0 rounded-full"
+                ></span>
+                <span class="bc-back-ink font-medium tracking-widest">{SITE.handle}</span>
+                <span class="bc-back-ink-muted" aria-hidden="true">/</span>
+                <span class="bc-back-ink-secondary uppercase tracking-wider">Back · Spec</span>
+              </div>
+              <span class="bc-back-ink-secondary">{SITE.program}</span>
+            </header>
+
+            <div class="space-y-3">
+              <h3 class="bc-back-accent font-mono text-xs font-medium uppercase tracking-widest">
+                Technical Focus
+              </h3>
+
+              <ul class="grid gap-2.5">
+                {FOCUS_AREAS.map((area) => (
+                  <li class="bc-back-pad flex items-start gap-3 rounded-sm px-3.5 py-2.5">
+                    <span class="bc-back-accent shrink-0 pt-0.5 font-mono text-xs font-medium tabular-nums">
+                      {area.index}
+                    </span>
+                    <div class="min-w-0 space-y-0.5">
+                      <p class="bc-back-ink text-sm font-semibold leading-snug">{area.title}</p>
+                      <p class="bc-back-ink-secondary text-xs leading-relaxed">{area.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div
+              class="bc-back-divider flex flex-wrap items-center justify-between gap-3 border-t pt-4"
+            >
+              <div class="flex flex-wrap items-center gap-2">
+                {backQuickSections.map((section) => (
+                  <a
+                    href={section.href}
+                    class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-3.5 font-mono text-xs font-medium no-underline"
+                  >
+                    <span>{section.label}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </a>
+                ))}
+
+                <a
+                  href={cvHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="bc-back-link bc-back-link-accent inline-flex min-h-11 items-center gap-2 rounded-sm px-3.5 font-mono text-xs font-medium no-underline"
+                >
+                  <span>CV PDF</span>
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+              </div>
+
+              <span class="bc-back-ink-muted font-mono text-xs">{SITE.location}</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Accessible Card Control Strip -->
+  <div
+    class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-3.5 py-2"
+  >
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs">
+      <span class="inline-flex items-center gap-2 font-medium text-ink-primary">
+        <span aria-hidden="true" class="bc-status-dot inline-block size-2 rounded-full"></span>
+        <span data-card-side-label>SIDE A · CONTACT</span>
+      </span>
+      <span class="hidden text-ink-muted md:inline">Click card surface or button to flip</span>
+    </div>
+
+    <button
+      type="button"
+      data-card-flip
+      aria-pressed="false"
+      class="bc-flip-btn inline-flex min-h-11 min-w-[8.5rem] items-center justify-center gap-2 rounded-sm border border-border-strong bg-elevated px-4 font-mono text-xs font-medium text-ink-primary"
+    >
+      <svg
+        class="size-3.5 shrink-0"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="M2.5 6.5a5.5 5.5 0 0 1 9.6-3.2L13.5 5"></path>
+        <path d="M13.5 2.5V5H11"></path>
+        <path d="M13.5 9.5a5.5 5.5 0 0 1-9.6 3.2L2.5 11"></path>
+        <path d="M2.5 13.5V11H5"></path>
+      </svg>
+      <span data-card-flip-label>Flip Card</span>
+    </button>
+  </div>
+
+  <!-- Polite live regions outside inert faces -->
+  <p class="sr-only" role="status" aria-live="polite" data-copy-status></p>
+  <p class="sr-only" role="status" aria-live="polite" data-flip-status></p>
+</div>
+
+<script>
+import { mountBusinessCards } from "@scripts/business-card-3d";
+
+mountBusinessCards();
+</script>
+
+<style>
+.bc-root {
+  --card-front-bg: var(--bg-elevated);
+  --card-front-sheen: color-mix(in oklab, var(--bg-surface) 38%, var(--bg-elevated));
+  --card-front-border: var(--border-strong);
+  --card-front-shadow: light-dark(
+    color-mix(in oklab, var(--text-primary) 12%, transparent),
+    color-mix(in oklab, var(--bg-canvas) 75%, transparent)
+  );
+
+  --card-back-bg: light-dark(
+    color-mix(in oklab, var(--text-primary) 92%, var(--bench-phosphor)),
+    color-mix(in oklab, var(--bg-canvas) 95%, var(--bench-phosphor))
+  );
+  --card-back-pad-bg: light-dark(
+    color-mix(in oklab, var(--text-primary) 90%, var(--bg-elevated)),
+    color-mix(in oklab, var(--bg-surface) 95%, var(--bench-phosphor))
+  );
+  --card-back-border: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 28%, var(--text-primary)),
+    color-mix(in oklab, var(--border-strong) 72%, var(--bench-phosphor))
+  );
+  --card-back-border-subtle: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 18%, var(--text-primary)),
+    color-mix(in oklab, var(--border-subtle) 84%, var(--bench-phosphor))
+  );
+  --card-back-ink: light-dark(var(--bg-elevated), var(--text-primary));
+  --card-back-ink-secondary: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 84%, var(--border-subtle)),
+    var(--text-secondary)
+  );
+  --card-back-ink-muted: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 72%, var(--border-subtle)),
+    var(--text-muted)
+  );
+  --card-back-accent: light-dark(
+    color-mix(in oklab, var(--accent-primary) 72%, var(--bg-elevated)),
+    var(--accent-primary)
+  );
+  --card-back-trace: light-dark(
+    color-mix(in oklab, var(--bg-elevated) 15%, transparent),
+    color-mix(in oklab, var(--bench-phosphor) 18%, transparent)
+  );
+  --card-back-via: light-dark(
+    color-mix(in oklab, var(--accent-primary) 42%, transparent),
+    color-mix(in oklab, var(--accent-primary) 34%, transparent)
+  );
+}
+
+.bc-stage {
+  perspective: 1400px;
+  cursor: pointer;
+}
+
+.bc-tilt {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --glare-x: 50%;
+  --glare-y: 50%;
+
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.bc-root[data-pointer-active="true"] .bc-tilt {
+  transition: transform 90ms linear;
+}
+
+.bc-rotator {
+  display: grid;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bc-root[data-flipped="true"] .bc-rotator {
+  transform: rotateY(180deg);
+}
+
+.bc-face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 24.5rem;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 20px 44px -26px var(--card-front-shadow),
+    0 2px 6px -2px var(--card-front-shadow);
+}
+
+.bc-face-front {
+  transform: rotateY(0deg);
+  border: 1px solid var(--card-front-border);
+  background-color: var(--card-front-bg);
+  background-image: linear-gradient(135deg, var(--card-front-bg) 0%, var(--card-front-sheen) 100%);
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s linear 310ms;
+}
+
+.bc-face-back {
+  transform: rotateY(180deg);
+  border: 1px solid var(--card-back-border);
+  background-color: var(--card-back-bg);
+  background-image: linear-gradient(
+    145deg,
+    var(--card-back-bg) 0%,
+    color-mix(in oklab, var(--card-back-bg) 88%, var(--card-back-pad-bg)) 100%
+  );
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 310ms;
+}
+
+.bc-root[data-flipped="true"] .bc-face-front {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bc-root[data-flipped="true"] .bc-face-back {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Metallic copper/gold glare sheen updated via CSS custom properties */
+.bc-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.bc-root[data-pointer-active="true"] .bc-glare {
+  opacity: 1;
+}
+
+.bc-glare-front {
+  background-image: radial-gradient(
+    540px circle at var(--glare-x) var(--glare-y),
+    color-mix(in oklab, var(--accent-primary) 15%, transparent) 0%,
+    color-mix(in oklab, var(--bg-elevated) 20%, transparent) 24%,
+    transparent 62%
+  );
+}
+
+.bc-glare-back {
+  background-image: radial-gradient(
+    540px circle at var(--glare-x) var(--glare-y),
+    color-mix(in oklab, var(--accent-primary) 20%, transparent) 0%,
+    color-mix(in oklab, var(--bench-phosphor) 12%, transparent) 26%,
+    transparent 62%
+  );
+}
+
+/* Back-face silkscreen & PCB styling */
+.bc-pcb-traces {
+  stroke: var(--card-back-trace);
+}
+
+.bc-pcb-vias {
+  stroke: var(--card-back-via);
+}
+
+.bc-back-fiducial {
+  color: var(--card-back-ink-muted);
+}
+
+.bc-back-divider {
+  border-color: var(--card-back-border-subtle);
+}
+
+.bc-back-dot {
+  background-color: var(--card-back-accent);
+}
+
+.bc-back-ink {
+  color: var(--card-back-ink);
+}
+
+.bc-back-ink-secondary {
+  color: var(--card-back-ink-secondary);
+}
+
+.bc-back-ink-muted {
+  color: var(--card-back-ink-muted);
+}
+
+.bc-back-accent {
+  color: var(--card-back-accent);
+}
+
+.bc-back-pad {
+  border: 1px solid var(--card-back-border-subtle);
+  background-color: var(--card-back-pad-bg);
+}
+
+.bc-back-link {
+  border: 1px solid var(--card-back-border);
+  background-color: var(--card-back-pad-bg);
+  color: var(--card-back-ink);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.bc-back-link:hover {
+  border-color: var(--card-back-accent);
+  background-color: color-mix(in oklab, var(--card-back-accent) 18%, var(--card-back-pad-bg));
+}
+
+.bc-back-link-accent {
+  border-color: var(--card-back-accent);
+  background-color: color-mix(in oklab, var(--card-back-accent) 16%, var(--card-back-pad-bg));
+}
+
+.bc-back-link:focus-visible {
+  outline: 2px solid var(--card-back-accent);
+  outline-offset: 2px;
+}
+
+/* Front-face & control bar button polish */
+.bc-front-action,
+.bc-copy-btn,
+.bc-flip-btn {
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.bc-front-action:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-canvas);
+}
+
+.bc-copy-btn:hover {
+  border-color: var(--border-strong);
+  background-color: color-mix(in oklab, var(--accent-primary) 20%, var(--bg-surface));
+}
+
+.bc-copy-btn[data-copied="true"] {
+  border-color: var(--bench-phosphor);
+  background-color: color-mix(in oklab, var(--bench-phosphor) 15%, var(--bg-surface));
+}
+
+.bc-flip-btn:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-subtle);
+}
+
+.bc-status-dot {
+  background-color: var(--accent-primary);
+}
+
+.bc-root[data-flipped="true"] .bc-status-dot {
+  background-color: var(--bench-phosphor);
+}
+
+/* Reduced motion: disable tilt, glare, and 3D flip; swap faces cleanly */
+@media (prefers-reduced-motion: reduce) {
+  .bc-stage {
+    perspective: none;
+  }
+
+  .bc-tilt,
+  .bc-root[data-pointer-active="true"] .bc-tilt,
+  .bc-rotator,
+  .bc-root[data-flipped="true"] .bc-rotator {
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+
+  .bc-face-front,
+  .bc-face-back {
+    transform: none;
+    transition: none;
+  }
+
+  .bc-face-front {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .bc-face-back {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .bc-root[data-flipped="true"] .bc-face-front {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .bc-root[data-flipped="true"] .bc-face-back {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .bc-glare {
+    display: none;
+  }
+
+  .bc-front-action,
+  .bc-copy-btn,
+  .bc-flip-btn,
+  .bc-back-link {
+    transition: none;
+  }
+}
+</style>

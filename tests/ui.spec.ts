@@ -90,6 +90,12 @@ for (const route of ROUTES) {
             "ready",
           );
         }
+        if ((await page.locator("[data-business-card]").count()) > 0) {
+          await expect(page.locator("[data-business-card]")).toHaveAttribute(
+            "data-card-state",
+            "ready",
+          );
+        }
         await page.evaluate(async () => {
           await document.fonts.ready;
           await new Promise<void>((resolve) => {
@@ -587,6 +593,375 @@ test("project page /projects/robot-car embeds RobotCarBench cleanly across viewp
         expect(domCspViolations, "Unexpected DOM CSP violations on /projects/robot-car").toEqual(
           [],
         );
+      } finally {
+        page.off("console", onConsole);
+        page.off("pageerror", onPageError);
+      }
+    }
+  }
+});
+
+test("homepage 3D business card supports flip, keyboard flip, inert focus isolation, Copy Email, tilt, and reduced motion", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    (window as Window & { __copiedText?: string }).__copiedText = "";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          (window as Window & { __copiedText?: string }).__copiedText = value;
+        },
+      },
+    });
+  });
+
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  await expect(page.locator('section[aria-labelledby="on-this-site-heading"]')).toHaveCount(0);
+  await expect(page.locator('section[aria-labelledby="engineering-card-heading"]')).toHaveCount(1);
+
+  const card = page.locator("[data-business-card]");
+  const stage = card.locator("[data-card-stage]");
+  const tilt = card.locator("[data-card-tilt]");
+  const frontFace = card.locator('[data-card-face="front"]');
+  const backFace = card.locator('[data-card-face="back"]');
+  const flipBtn = card.locator("[data-card-flip]");
+  const copyBtn = card.locator("[data-copy-email]");
+  const copyStatus = card.locator("[data-copy-status]");
+
+  await expect(card).toHaveAttribute("data-card-state", "ready");
+  await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(card).toHaveAttribute("data-reduced-motion", "false");
+  await expect(flipBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(frontFace).toHaveJSProperty("inert", false);
+  await expect(backFace).toHaveJSProperty("inert", true);
+  await expect(backFace).toHaveAttribute("aria-hidden", "true");
+
+  // Privacy & truth checks on card copy
+  const cardText = (await card.textContent()) ?? "";
+  expect(cardText).not.toContain("+971");
+  expect(cardText).not.toContain("3.28");
+
+  // Verify front links and >= 44px touch targets
+  const frontEmailLink = frontFace.locator(`a[href="${PUBLIC_EMAIL_HREF}"]`);
+  await expect(frontEmailLink).toHaveCount(1);
+  await expect(frontEmailLink).not.toHaveAttribute("target", "_blank");
+  await expect(frontFace.locator('a[href="https://github.com/NoodleSoce"]')).toHaveCount(1);
+  await expect(frontFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
+  await expect(frontFace.locator('a[href="/about"]')).toHaveCount(1);
+
+  const frontTargets = await card.evaluate((el) =>
+    Array.from(
+      el.querySelectorAll(
+        '[data-card-face="front"] a, [data-card-face="front"] button, [data-card-flip]',
+      ),
+    ).map((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        text: (node.textContent ?? "").trim().replace(/\s+/g, " "),
+        width: rect.width,
+        height: rect.height,
+      };
+    }),
+  );
+  for (const target of frontTargets) {
+    expect(target.width, `Front target "${target.text}" width < 44px`).toBeGreaterThanOrEqual(44);
+    expect(target.height, `Front target "${target.text}" height < 44px`).toBeGreaterThanOrEqual(44);
+  }
+
+  // Copy Email works without flipping the card and updates polite aria-live status
+  await copyBtn.click();
+  await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(copyBtn.locator("[data-copy-label]")).toHaveText("Copied");
+  await expect(copyStatus).toHaveAttribute("aria-live", "polite");
+  await expect(copyStatus).toContainText("Copied");
+  await expect(copyStatus).toContainText("omarmaherh@tutamail.com");
+  expect(
+    await page.evaluate(() => (window as Window & { __copiedText?: string }).__copiedText),
+  ).toBe("omarmaherh@tutamail.com");
+
+  // Pointer tilt updates CSS custom properties within +-8deg and resets on pointerleave
+  const stageBox = await stage.boundingBox();
+  expect(stageBox).not.toBeNull();
+  if (stageBox) {
+    await page.mouse.move(stageBox.x + stageBox.width * 0.85, stageBox.y + stageBox.height * 0.2);
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    const activeTilt = await tilt.evaluate((el) => ({
+      x: el.style.getPropertyValue("--tilt-x"),
+      y: el.style.getPropertyValue("--tilt-y"),
+    }));
+    expect(Math.abs(Number.parseFloat(activeTilt.x))).toBeGreaterThan(0);
+    expect(Math.abs(Number.parseFloat(activeTilt.x))).toBeLessThanOrEqual(8);
+    expect(Math.abs(Number.parseFloat(activeTilt.y))).toBeGreaterThan(0);
+    expect(Math.abs(Number.parseFloat(activeTilt.y))).toBeLessThanOrEqual(8);
+
+    await page.mouse.move(2, 2);
+    await expect(card).toHaveAttribute("data-pointer-active", "false");
+    const resetTilt = await tilt.evaluate((el) => ({
+      x: el.style.getPropertyValue("--tilt-x"),
+      y: el.style.getPropertyValue("--tilt-y"),
+    }));
+    expect(resetTilt).toEqual({ x: "0deg", y: "0deg" });
+  }
+
+  // Click Flip Card button -> back face becomes active, front face becomes inert
+  await flipBtn.click();
+  await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(flipBtn).toHaveAttribute("aria-pressed", "true");
+  await expect(frontFace).toHaveJSProperty("inert", true);
+  await expect(frontFace).toHaveAttribute("aria-hidden", "true");
+  await expect(backFace).toHaveJSProperty("inert", false);
+  await expect(backFace).toBeVisible();
+  await expect(backFace.locator('a[href="/projects"]')).toHaveCount(1);
+  await expect(backFace.locator('a[href="/labs"]')).toHaveCount(1);
+  await expect(backFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
+
+  // Hidden-face focus isolation: Tabbing through the flipped card never lands inside inert front face
+  const firstBackLink = backFace.locator("a").first();
+  await firstBackLink.focus();
+  for (let i = 0; i < 6; i++) {
+    const insideHiddenFront = await page.evaluate(() => {
+      const front = document.querySelector('[data-card-face="front"]');
+      return front ? front.contains(document.activeElement) : false;
+    });
+    expect(insideHiddenFront).toBe(false);
+    await page.keyboard.press("Tab");
+  }
+
+  // Keyboard flip with Enter and Space on the dedicated Flip Card button
+  await flipBtn.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(flipBtn).toHaveAttribute("aria-pressed", "false");
+  await expect(frontFace).toHaveJSProperty("inert", false);
+  await expect(backFace).toHaveJSProperty("inert", true);
+  await expect(flipBtn).toBeFocused();
+
+  // Tabbing through the front face never lands inside inert back face
+  await frontEmailLink.focus();
+  for (let i = 0; i < 8; i++) {
+    const insideHiddenBack = await page.evaluate(() => {
+      const back = document.querySelector('[data-card-face="back"]');
+      return back ? back.contains(document.activeElement) : false;
+    });
+    expect(insideHiddenBack).toBe(false);
+    await page.keyboard.press("Tab");
+  }
+
+  await flipBtn.focus();
+  await page.keyboard.press("Space");
+  await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(flipBtn).toHaveAttribute("aria-pressed", "true");
+
+  // Wait for flip animation, then clicking non-interactive card surface flips back to front
+  await card.evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+  });
+  await backFace.locator("h3").click();
+  await expect(card).toHaveAttribute("data-flipped", "false");
+
+  // Reduced motion disables tilt/glare and performs instant swap without rAF tilt updates
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card).toHaveAttribute("data-reduced-motion", "true");
+  const reducedBox = await stage.boundingBox();
+  if (reducedBox) {
+    await page.mouse.move(
+      reducedBox.x + reducedBox.width * 0.8,
+      reducedBox.y + reducedBox.height * 0.2,
+    );
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    await expect(card).toHaveAttribute("data-pointer-active", "false");
+    const tiltValues = await tilt.evaluate((el) => ({
+      x: el.style.getPropertyValue("--tilt-x"),
+      y: el.style.getPropertyValue("--tilt-y"),
+    }));
+    expect(tiltValues).toEqual({ x: "0deg", y: "0deg" });
+  }
+
+  await flipBtn.click();
+  await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(backFace).toBeVisible();
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("business card Copy Email degrades gracefully when Clipboard API is unavailable", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error("Clipboard blocked");
+        },
+      },
+    });
+  });
+
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const card = page.locator("[data-business-card]");
+  const copyBtn = card.locator("[data-copy-email]");
+  const copyStatus = card.locator("[data-copy-status]");
+
+  await expect(card).toHaveAttribute("data-card-state", "ready");
+  await copyBtn.click();
+  await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(copyStatus).toContainText("omarmaherh@tutamail.com");
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("homepage 3D business card passes axe with zero violations and zero overflow on both faces in Light and Dark at 1440px and 390px", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const consoleErrors: string[] = [];
+      const consoleCspMessages: string[] = [];
+      const pageErrors: string[] = [];
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+
+      const onConsole = (msg: ConsoleMessage) => {
+        const text = msg.text();
+        if (msg.type() === "error") consoleErrors.push(text);
+        if (/content security policy|\bcsp\b/i.test(text)) {
+          consoleCspMessages.push(`[${msg.type()}] ${text}`);
+        }
+      };
+      const onPageError = (error: Error) => {
+        pageErrors.push(error.message);
+      };
+      page.on("console", onConsole);
+      page.on("pageerror", onPageError);
+
+      try {
+        await page.goto("/", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
+          "data-state",
+          "ready",
+        );
+
+        const card = page.locator("[data-business-card]");
+        const backFace = card.locator('[data-card-face="back"]');
+        const flipBtn = card.locator("[data-card-flip]");
+        await expect(card).toHaveAttribute("data-card-state", "ready");
+
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        });
+
+        // Front face overflow & axe check
+        const frontOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(
+          frontOverflow,
+          `Horizontal overflow on front face at ${viewport.width}x${viewport.height} (${theme})`,
+        ).toBe(false);
+
+        const frontAxe = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(
+          frontAxe.violations,
+          `Front face axe violations (${viewport.name}, ${theme}):\n${JSON.stringify(
+            frontAxe.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              nodes: v.nodes.length,
+              help: v.help,
+            })),
+            null,
+            2,
+          )}`,
+        ).toEqual([]);
+
+        // Flip to back face and wait deterministically for flip animation & visibility
+        await flipBtn.click();
+        await expect(card).toHaveAttribute("data-flipped", "true");
+        await expect(backFace).toBeVisible();
+        await card.evaluate(async (el) => {
+          await Promise.all(
+            el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})),
+          );
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        });
+
+        // Back face overflow & axe check
+        const backOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(
+          backOverflow,
+          `Horizontal overflow on back face at ${viewport.width}x${viewport.height} (${theme})`,
+        ).toBe(false);
+
+        const backAxe = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(
+          backAxe.violations,
+          `Back face axe violations (${viewport.name}, ${theme}):\n${JSON.stringify(
+            backAxe.violations.map((v) => ({
+              id: v.id,
+              impact: v.impact,
+              nodes: v.nodes.length,
+              help: v.help,
+            })),
+            null,
+            2,
+          )}`,
+        ).toEqual([]);
+
+        const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+        expect(consoleErrors).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        expect(consoleCspMessages).toEqual([]);
+        expect(domCspViolations).toEqual([]);
       } finally {
         page.off("console", onConsole);
         page.off("pageerror", onPageError);
