@@ -204,88 +204,6 @@ function drawEsdGridAndRulers(
   ctx.restore();
 }
 
-function drawStainlessRuler(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  palette: WorkbenchPalette,
-): void {
-  const unit = Math.max(0.6, Math.min(1.1, Math.min(width / 1440, height / 900)));
-  const cam = createTopDownCamera(width, height, 0, 0);
-  const frame: LocalFrame = {
-    originX: width * 0.5,
-    originY: height * 0.095,
-    angle: (-0.7 * Math.PI) / 180,
-    scale: unit,
-    liftZ: 0,
-  };
-
-  const rulerW = 340;
-  const rulerH = 34;
-
-  drawExtrudedBox(ctx, cam, frame, 0, 0, rulerW, rulerH, 0, 4.5, {
-    top: palette.metalTop,
-    side: palette.metalSide,
-    sideLit: palette.metalHighlight,
-    stroke: palette.metalSide,
-    lineWidth: 1,
-    radius: 2.5,
-    shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
-    castShadow: true,
-  });
-
-  withTopPlane(ctx, cam, frame, 4.5, () => {
-    // Subtle brushed steel longitudinal highlight strip
-    ctx.fillStyle = palette.metalHighlight;
-    ctx.globalAlpha = 0.35;
-    ctx.fillRect(-rulerW * 0.5 + 2, -rulerH * 0.5 + 3, rulerW - 4, 6);
-    ctx.globalAlpha = 1;
-
-    // Hanging hole on the right end
-    ctx.beginPath();
-    ctx.arc(rulerW * 0.5 - 15, 0, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = palette.matBg;
-    ctx.fill();
-    ctx.strokeStyle = palette.metalSide;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Etched metric mm & cm graduations along bottom edge
-    const startX = -rulerW * 0.5 + 14;
-    const totalMm = 150;
-    const pxPerMm = (rulerW - 44) / totalMm;
-    ctx.strokeStyle = palette.inkPrimary;
-    ctx.fillStyle = palette.inkPrimary;
-    ctx.lineWidth = 0.85;
-    ctx.font = '500 7.5px "IBM Plex Mono", ui-monospace, monospace';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "bottom";
-
-    for (let mm = 0; mm <= totalMm; mm += 1) {
-      const x = startX + mm * pxPerMm;
-      const isCm = mm % 10 === 0;
-      const isHalfCm = mm % 5 === 0;
-      const tickLen = isCm ? 11 : isHalfCm ? 7.5 : 4.2;
-
-      ctx.beginPath();
-      ctx.moveTo(x, rulerH * 0.5);
-      ctx.lineTo(x, rulerH * 0.5 - tickLen);
-      ctx.stroke();
-
-      if (isCm && mm % 20 === 0) {
-        ctx.fillText(String(mm / 10), x, rulerH * 0.5 - 12);
-      }
-    }
-
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = palette.inkSecondary;
-    ctx.font = '600 7px "IBM Plex Mono", ui-monospace, monospace';
-    ctx.fillText("STAINLESS · 150 MM", startX + 2, -rulerH * 0.5 + 5);
-  });
-}
-
 function drawXl830lMultimeter(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -505,7 +423,6 @@ export function renderStaticMatLayer(
   palette: WorkbenchPalette,
 ): void {
   drawEsdGridAndRulers(ctx, width, height, palette);
-  drawStainlessRuler(ctx, width, height, palette);
   drawXl830lMultimeter(ctx, width, height, palette);
   drawEsdGroundSnap(ctx, width, height, palette);
 }
