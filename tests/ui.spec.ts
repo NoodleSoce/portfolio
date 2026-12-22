@@ -601,15 +601,25 @@ test("project page /projects/robot-car embeds RobotCarBench cleanly across viewp
   }
 });
 
-test("homepage 3D business card supports flip, keyboard flip, inert focus isolation, Copy Email, tilt, and reduced motion", async ({
+test("homepage 3D business card supports top-right flip, drag-to-flip physics, keyboard flip, inert focus isolation, Copy Email, idle tilt, and reduced motion", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
+  const consoleCspMessages: string[] = [];
   const pageErrors: string[] = [];
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+
     (window as Window & { __copiedText?: string }).__copiedText = "";
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -622,7 +632,11 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
   });
 
   page.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
+    const text = msg.text();
+    if (msg.type() === "error") consoleErrors.push(text);
+    if (/content security policy|\bcsp\b/i.test(text)) {
+      consoleCspMessages.push(`[${msg.type()}] ${text}`);
+    }
   });
   page.on("pageerror", (error) => {
     pageErrors.push(error.message);
@@ -635,7 +649,7 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
 
   const card = page.locator("[data-business-card]");
   const stage = card.locator("[data-card-stage]");
-  const tilt = card.locator("[data-card-tilt]");
+  const rotator = card.locator("[data-card-rotator]");
   const frontFace = card.locator('[data-card-face="front"]');
   const backFace = card.locator('[data-card-face="back"]');
   const flipBtn = card.locator("[data-card-flip]");
@@ -643,17 +657,49 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
   const copyStatus = card.locator("[data-copy-status]");
 
   await expect(card).toHaveAttribute("data-card-state", "ready");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(card).toHaveAttribute("data-dragging", "false");
   await expect(card).toHaveAttribute("data-reduced-motion", "false");
   await expect(flipBtn).toHaveAttribute("aria-pressed", "false");
   await expect(frontFace).toHaveJSProperty("inert", false);
   await expect(backFace).toHaveJSProperty("inert", true);
   await expect(backFace).toHaveAttribute("aria-hidden", "true");
 
-  // Privacy & truth checks on card copy
+  // Bottom control bar is gone; Flip button is positioned in the top-right header above the 3D stage
+  await expect(card.locator("[data-card-side-label]")).toHaveCount(0);
+  await expect(card.locator(".bc-edge")).toHaveCount(4);
+  const [flipBox, stageBoxForLayout, headingBox] = await Promise.all([
+    flipBtn.boundingBox(),
+    stage.boundingBox(),
+    page.locator("#engineering-card-heading").boundingBox(),
+  ]);
+  expect(flipBox).not.toBeNull();
+  expect(stageBoxForLayout).not.toBeNull();
+  expect(headingBox).not.toBeNull();
+  if (flipBox && stageBoxForLayout && headingBox) {
+    expect(flipBox.y + flipBox.height).toBeLessThanOrEqual(stageBoxForLayout.y + 1);
+    expect(flipBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+    expect(stageBoxForLayout.width).toBeGreaterThanOrEqual(900);
+  }
+
+  // Zero blank mid-flip: both faces stay visibility: visible in 3D mode (hardware backface-visibility handles swap)
+  const faceVisibility = await card.evaluate((el) => {
+    const front = el.querySelector('[data-card-face="front"]');
+    const back = el.querySelector('[data-card-face="back"]');
+    return {
+      frontVis: front ? getComputedStyle(front).visibility : "",
+      backVis: back ? getComputedStyle(back).visibility : "",
+    };
+  });
+  expect(faceVisibility).toEqual({ frontVis: "visible", backVis: "visible" });
+
+  // Privacy & truth checks on card copy, including register-level C firmware wording
   const cardText = (await card.textContent()) ?? "";
   expect(cardText).not.toContain("+971");
   expect(cardText).not.toContain("3.28");
+  expect(cardText).toContain("register-level C firmware");
+  expect(cardText).not.toContain("deterministic C firmware");
 
   // Verify front links and >= 44px touch targets
   const frontEmailLink = frontFace.locator(`a[href="${PUBLIC_EMAIL_HREF}"]`);
@@ -693,43 +739,98 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
     await page.evaluate(() => (window as Window & { __copiedText?: string }).__copiedText),
   ).toBe("omarmaherh@tutamail.com");
 
-  // Pointer tilt updates CSS custom properties within +-8deg and resets on pointerleave
+  // Idle hover tilt stays within +-5deg and settles smoothly back to 0deg on pointerleave
+  await stage.scrollIntoViewIfNeeded();
   const stageBox = await stage.boundingBox();
   expect(stageBox).not.toBeNull();
   if (stageBox) {
     await page.mouse.move(stageBox.x + stageBox.width * 0.85, stageBox.y + stageBox.height * 0.2);
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-    );
-    const activeTilt = await tilt.evaluate((el) => ({
-      x: el.style.getPropertyValue("--tilt-x"),
-      y: el.style.getPropertyValue("--tilt-y"),
+    await expect(card).toHaveAttribute("data-pointer-active", "true");
+    await expect(card).toHaveAttribute("data-card-settled", "true");
+    const activeTilt = await rotator.evaluate((el) => ({
+      rx: Number.parseFloat(el.style.getPropertyValue("--card-rx")),
+      ry: Number.parseFloat(el.style.getPropertyValue("--card-ry")),
     }));
-    expect(Math.abs(Number.parseFloat(activeTilt.x))).toBeGreaterThan(0);
-    expect(Math.abs(Number.parseFloat(activeTilt.x))).toBeLessThanOrEqual(8);
-    expect(Math.abs(Number.parseFloat(activeTilt.y))).toBeGreaterThan(0);
-    expect(Math.abs(Number.parseFloat(activeTilt.y))).toBeLessThanOrEqual(8);
+    expect(Math.abs(activeTilt.rx)).toBeGreaterThan(0.5);
+    expect(Math.abs(activeTilt.rx)).toBeLessThanOrEqual(5.1);
+    expect(Math.abs(activeTilt.ry)).toBeGreaterThan(0.5);
+    expect(Math.abs(activeTilt.ry)).toBeLessThanOrEqual(5.1);
 
     await page.mouse.move(2, 2);
     await expect(card).toHaveAttribute("data-pointer-active", "false");
-    const resetTilt = await tilt.evaluate((el) => ({
-      x: el.style.getPropertyValue("--tilt-x"),
-      y: el.style.getPropertyValue("--tilt-y"),
+    await expect(card).toHaveAttribute("data-card-settled", "true");
+    const resetTilt = await rotator.evaluate((el) => ({
+      rx: Number.parseFloat(el.style.getPropertyValue("--card-rx")),
+      ry: Number.parseFloat(el.style.getPropertyValue("--card-ry")),
     }));
-    expect(resetTilt).toEqual({ x: "0deg", y: "0deg" });
+    expect(resetTilt).toEqual({ rx: 0, ry: 0 });
+  }
+
+  // Pointer drag across non-interactive card surface flips cleanly to back face and swaps inert
+  const dragBox = await stage.boundingBox();
+  expect(dragBox).not.toBeNull();
+  if (dragBox) {
+    const startX = dragBox.x + dragBox.width * 0.25;
+    const endX = dragBox.x + dragBox.width * 0.72;
+    const midY = dragBox.y + dragBox.height * 0.35;
+
+    await page.mouse.move(startX, midY);
+    await page.mouse.down();
+    await page.mouse.move(endX, midY, { steps: 12 });
+    await expect(card).toHaveAttribute("data-dragging", "true");
+    await page.mouse.up();
+
+    await expect(card).toHaveAttribute("data-dragging", "false");
+    await expect(card).toHaveAttribute("data-flipped", "true");
+    await expect(card).toHaveAttribute("data-card-settled", "true");
+    await expect(flipBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(frontFace).toHaveJSProperty("inert", true);
+    await expect(frontFace).toHaveAttribute("aria-hidden", "true");
+    await expect(backFace).toHaveJSProperty("inert", false);
+    await expect(backFace).toBeVisible();
+    await expect(backFace.locator('a[href="/projects"]')).toHaveCount(1);
+    await expect(backFace.locator('a[href="/labs"]')).toHaveCount(1);
+    await expect(backFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
+
+    // Dragging back to front restores front face cleanly and interactive Copy Email still works
+    await page.mouse.move(endX, midY);
+    await page.mouse.down();
+    await page.mouse.move(startX, midY, { steps: 12 });
+    await expect(card).toHaveAttribute("data-dragging", "true");
+    await page.mouse.up();
+
+    await expect(card).toHaveAttribute("data-dragging", "false");
+    await expect(card).toHaveAttribute("data-flipped", "false");
+    await expect(card).toHaveAttribute("data-card-settled", "true");
+    await expect(frontFace).toHaveJSProperty("inert", false);
+    await expect(backFace).toHaveJSProperty("inert", true);
+
+    await copyBtn.click();
+    await expect(card).toHaveAttribute("data-flipped", "false");
+    await expect(copyBtn.locator("[data-copy-label]")).toHaveText("Copied");
+
+    // Pressing on an interactive link inside the card never starts a 3D drag
+    const aboutLink = frontFace.locator('a[href="/about"]');
+    const aboutBox = await aboutLink.boundingBox();
+    expect(aboutBox).not.toBeNull();
+    if (aboutBox) {
+      await page.mouse.move(aboutBox.x + 12, aboutBox.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(aboutBox.x + 80, aboutBox.y + 12, { steps: 4 });
+      await expect(card).toHaveAttribute("data-dragging", "false");
+      await page.mouse.up();
+      await expect(card).toHaveAttribute("data-flipped", "false");
+    }
   }
 
   // Click Flip Card button -> back face becomes active, front face becomes inert
   await flipBtn.click();
   await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   await expect(flipBtn).toHaveAttribute("aria-pressed", "true");
   await expect(frontFace).toHaveJSProperty("inert", true);
   await expect(frontFace).toHaveAttribute("aria-hidden", "true");
   await expect(backFace).toHaveJSProperty("inert", false);
-  await expect(backFace).toBeVisible();
-  await expect(backFace.locator('a[href="/projects"]')).toHaveCount(1);
-  await expect(backFace.locator('a[href="/labs"]')).toHaveCount(1);
-  await expect(backFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
 
   // Hidden-face focus isolation: Tabbing through the flipped card never lands inside inert front face
   const firstBackLink = backFace.locator("a").first();
@@ -743,10 +844,11 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
     await page.keyboard.press("Tab");
   }
 
-  // Keyboard flip with Enter and Space on the dedicated Flip Card button
+  // Keyboard flip with Enter and Space on the top-right Flip Card button
   await flipBtn.focus();
   await page.keyboard.press("Enter");
   await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   await expect(flipBtn).toHaveAttribute("aria-pressed", "false");
   await expect(frontFace).toHaveJSProperty("inert", false);
   await expect(backFace).toHaveJSProperty("inert", true);
@@ -766,18 +868,18 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
   await flipBtn.focus();
   await page.keyboard.press("Space");
   await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   await expect(flipBtn).toHaveAttribute("aria-pressed", "true");
 
-  // Wait for flip animation, then clicking non-interactive card surface flips back to front
-  await card.evaluate(async (el) => {
-    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
-  });
+  // Short click on non-interactive back surface flips back to front
   await backFace.locator("h3").click();
   await expect(card).toHaveAttribute("data-flipped", "false");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
 
-  // Reduced motion disables tilt/glare and performs instant swap without rAF tilt updates
+  // Reduced motion disables hover tilt, drag rotation, and performs instant clean swap
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(card).toHaveAttribute("data-reduced-motion", "true");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   const reducedBox = await stage.boundingBox();
   if (reducedBox) {
     await page.mouse.move(
@@ -788,19 +890,32 @@ test("homepage 3D business card supports flip, keyboard flip, inert focus isolat
       () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
     await expect(card).toHaveAttribute("data-pointer-active", "false");
-    const tiltValues = await tilt.evaluate((el) => ({
-      x: el.style.getPropertyValue("--tilt-x"),
-      y: el.style.getPropertyValue("--tilt-y"),
+    const tiltValues = await rotator.evaluate((el) => ({
+      rx: el.style.getPropertyValue("--card-rx"),
+      ry: el.style.getPropertyValue("--card-ry"),
     }));
-    expect(tiltValues).toEqual({ x: "0deg", y: "0deg" });
+    expect(tiltValues).toEqual({ rx: "0deg", ry: "0deg" });
+
+    // Dragging under reduced motion does not activate 3D drag state
+    await page.mouse.move(reducedBox.x + reducedBox.width * 0.25, reducedBox.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(reducedBox.x + reducedBox.width * 0.75, reducedBox.y + 80, {
+      steps: 6,
+    });
+    await expect(card).toHaveAttribute("data-dragging", "false");
+    await page.mouse.up();
   }
 
   await flipBtn.click();
   await expect(card).toHaveAttribute("data-flipped", "true");
+  await expect(card).toHaveAttribute("data-card-settled", "true");
   await expect(backFace).toBeVisible();
 
+  const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
+  expect(consoleCspMessages).toEqual([]);
+  expect(domCspViolations).toEqual([]);
 });
 
 test("business card Copy Email degrades gracefully when Clipboard API is unavailable", async ({
@@ -920,16 +1035,42 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
           )}`,
         ).toEqual([]);
 
-        // Flip to back face and wait deterministically for flip animation & visibility
+        // Flip to back face and wait deterministically for spring settle & paint frame
         await flipBtn.click();
         await expect(card).toHaveAttribute("data-flipped", "true");
+        await expect(card).toHaveAttribute("data-card-settled", "true");
         await expect(backFace).toBeVisible();
-        await card.evaluate(async (el) => {
-          await Promise.all(
-            el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})),
-          );
-          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        await page.evaluate(
+          () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+        );
+
+        // Verify back face honors Light mode (light paper cardstock) vs Dark mode (anodized carbon)
+        const backLuma = await backFace.evaluate((el) => {
+          const bg = getComputedStyle(el).backgroundColor;
+          const canvas = document.createElement("canvas");
+          canvas.width = 1;
+          canvas.height = 1;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return null;
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+          return { bg, avg: (r + g + b) / 3 };
         });
+        expect(backLuma).not.toBeNull();
+        if (backLuma) {
+          if (theme === "light") {
+            expect(
+              backLuma.avg,
+              `Expected light back surface in light theme, got ${backLuma.bg}`,
+            ).toBeGreaterThan(200);
+          } else {
+            expect(
+              backLuma.avg,
+              `Expected dark back surface in dark theme, got ${backLuma.bg}`,
+            ).toBeLessThan(60);
+          }
+        }
 
         // Back face overflow & axe check
         const backOverflow = await page.evaluate(

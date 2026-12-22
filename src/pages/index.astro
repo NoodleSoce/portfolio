@@ -169,20 +169,23 @@ const selectedProjects = SHELF_ORDER.map((id) => projectsById.get(id)).filter(
     id="engineering-card"
     aria-labelledby="engineering-card-heading"
     data-home-section="business-card"
-    class="drafting-rule-grid flex min-h-[calc(100svh-var(--nav-height))] items-center"
+    class="drafting-rule-grid flex min-h-[calc(100svh-var(--nav-height))] scroll-mt-nav items-center"
   >
     <div class="bench-container py-12 lg:py-16">
-      <div class="mx-auto mb-6 max-w-[46rem] space-y-1.5">
-        <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">Contact &amp; Spec</p>
-        <h2 id="engineering-card-heading" class="text-2xl font-semibold leading-tight">
-          Engineering Business Card
-        </h2>
-        <p class="text-sm leading-relaxed text-ink-secondary">
-          Direct contact links on the front, technical focus areas and quick routes on the back.
-        </p>
-      </div>
-
-      <BusinessCard3D />
+      <BusinessCard3D>
+        <div slot="header" class="max-w-[38rem] space-y-1.5">
+          <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">
+            Contact &amp; Spec
+          </p>
+          <h2 id="engineering-card-heading" class="text-2xl font-semibold leading-tight">
+            Engineering Business Card
+          </h2>
+          <p class="text-sm leading-relaxed text-ink-secondary">
+            Direct contact links on the front, technical focus on the back. Drag to spin in 3D or
+            flip.
+          </p>
+        </div>
+      </BusinessCard3D>
     </div>
   </section>
 </BaseLayout>
