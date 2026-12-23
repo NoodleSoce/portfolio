@@ -1,0 +1,76 @@
+---
+import { DOMAIN_LABELS, getDomainAccentStyle, type ProjectDomain } from "@data/domains";
+
+export interface ProjectPagerItem {
+  readonly slug: string;
+  readonly title: string;
+  readonly domain: ProjectDomain;
+  readonly accentHue?: number | undefined;
+}
+
+interface Props {
+  prev?: ProjectPagerItem | undefined;
+  next?: ProjectPagerItem | undefined;
+}
+
+const { prev, next } = Astro.props;
+---
+
+{(prev || next) && (
+  <nav
+    aria-label="Project navigation"
+    class="datasheet-pager mt-lg border-t border-border-subtle pt-md"
+  >
+    <div class="grid gap-4 sm:grid-cols-2">
+      {prev ? (
+        <a
+          href={`/projects/${prev.slug}`}
+          class="domain-scope group flex min-h-11 flex-col justify-between gap-2 rounded-md border border-border-subtle bg-elevated p-4 no-underline transition-colors hover:border-accent sm:p-5"
+          style={getDomainAccentStyle(prev.domain, prev.accentHue)}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+            <span class="text-ink-secondary">
+              <span aria-hidden="true">&larr;</span> Previous
+            </span>
+            <span class="inline-flex items-center gap-1.5 uppercase tracking-wider text-accent-text">
+              <span
+                aria-hidden="true"
+                class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
+              ></span>
+              <span>{DOMAIN_LABELS[prev.domain]}</span>
+            </span>
+          </div>
+          <span class="text-sm font-semibold leading-snug text-ink-primary transition-colors group-hover:text-accent-text">
+            {prev.title}
+          </span>
+        </a>
+      ) : (
+        <div class="hidden sm:block" aria-hidden="true"></div>
+      )}
+
+      {next && (
+        <a
+          href={`/projects/${next.slug}`}
+          class="domain-scope group flex min-h-11 flex-col justify-between gap-2 rounded-md border border-border-subtle bg-elevated p-4 text-left no-underline transition-colors hover:border-accent sm:col-start-2 sm:p-5 sm:text-right"
+          style={getDomainAccentStyle(next.domain, next.accentHue)}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs sm:flex-row-reverse">
+            <span class="text-ink-secondary">
+              Next <span aria-hidden="true">&rarr;</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 uppercase tracking-wider text-accent-text">
+              <span
+                aria-hidden="true"
+                class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
+              ></span>
+              <span>{DOMAIN_LABELS[next.domain]}</span>
+            </span>
+          </div>
+          <span class="text-sm font-semibold leading-snug text-ink-primary transition-colors group-hover:text-accent-text">
+            {next.title}
+          </span>
+        </a>
+      )}
+    </div>
+  </nav>
+)}

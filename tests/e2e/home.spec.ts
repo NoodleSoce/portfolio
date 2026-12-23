@@ -79,6 +79,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     // Bottom control bar is gone; Flip button is positioned above the scaled 3D stage in the right column
     await expect(card.locator("[data-card-side-label]")).toHaveCount(0);
     await expect(card.locator(".bc-edge")).toHaveCount(4);
+    await expect(card.locator(".bc-corner-seg")).toHaveCount(16);
     const specBlock = page.locator("[data-availability-spec]");
     await expect(specBlock).toBeVisible();
 
@@ -947,15 +948,10 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       expect(canvasMetrics.bufW).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssW * 2) + 2);
       expect(canvasMetrics.bufH).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssH * 2) + 2);
 
-      // Perimeter prop hotspots and Hero theme toggle never overlap centered identity block, nameplate, or bottom scroll cue
+      // Perimeter prop hotspots never overlap centered identity block or bottom scroll cue; only 1 ThemeToggle exists (in Navbar)
       const overlapCheck = await hero.evaluate((root) => {
         const centerRect = root.querySelector("[data-wb-center]")?.getBoundingClientRect();
         const cueRect = root.querySelector("[data-wb-scroll-cue]")?.getBoundingClientRect();
-        const engravingRect = root.querySelector(".wb-engraving-text")?.getBoundingClientRect();
-        const themeToggleEl = root.querySelector<HTMLElement>(
-          "[data-wb-theme-slot] [data-theme-toggle]",
-        );
-        const themeToggleRect = themeToggleEl?.getBoundingClientRect();
         const hotspots = Array.from(root.querySelectorAll<HTMLElement>("[data-wb-hotspot]")).map(
           (el) => ({
             id: el.dataset.wbProp ?? "",
@@ -968,16 +964,19 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
         const allToggles = Array.from(
           document.querySelectorAll<HTMLElement>("[data-theme-toggle]"),
         );
-        const toggleIds = allToggles.map((el) => el.id).filter(Boolean);
+        const navToggle = document.querySelector<HTMLElement>(
+          "header[data-site-header] [data-theme-toggle]",
+        );
+        const navToggleRect = navToggle?.getBoundingClientRect();
 
         return {
           hasCenter: Boolean(centerRect),
           hasCue: Boolean(cueRect),
-          hasThemeToggle: Boolean(themeToggleRect),
+          hasHeroThemeSlot: Boolean(root.querySelector("[data-wb-theme-slot]")),
           toggleCount: allToggles.length,
-          duplicateToggleIds: toggleIds.length !== new Set(toggleIds).size,
-          toggleW: themeToggleRect?.width ?? 0,
-          toggleH: themeToggleRect?.height ?? 0,
+          toggleInHeader: Boolean(navToggle && allToggles.length === 1),
+          toggleW: navToggleRect?.width ?? 0,
+          toggleH: navToggleRect?.height ?? 0,
           hotspotCount: hotspots.length,
           overlapsCenter: centerRect
             ? hotspots.filter((h) => intersects(h.rect, centerRect)).map((h) => h.id)
@@ -985,28 +984,18 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
           overlapsCue: cueRect
             ? hotspots.filter((h) => intersects(h.rect, cueRect)).map((h) => h.id)
             : ["missing-cue"],
-          toggleOverlapsHotspots: themeToggleRect
-            ? hotspots.filter((h) => intersects(h.rect, themeToggleRect)).map((h) => h.id)
-            : ["missing-toggle"],
-          toggleOverlapsCenter:
-            themeToggleRect && centerRect ? intersects(themeToggleRect, centerRect) : true,
-          toggleOverlapsEngraving:
-            themeToggleRect && engravingRect ? intersects(themeToggleRect, engravingRect) : true,
         };
       });
       expect(overlapCheck.hasCenter).toBe(true);
       expect(overlapCheck.hasCue).toBe(true);
-      expect(overlapCheck.hasThemeToggle).toBe(true);
-      expect(overlapCheck.toggleCount).toBe(2);
-      expect(overlapCheck.duplicateToggleIds).toBe(false);
+      expect(overlapCheck.hasHeroThemeSlot).toBe(false);
+      expect(overlapCheck.toggleCount).toBe(1);
+      expect(overlapCheck.toggleInHeader).toBe(true);
       expect(overlapCheck.toggleW).toBeGreaterThanOrEqual(44);
       expect(overlapCheck.toggleH).toBeGreaterThanOrEqual(44);
       expect(overlapCheck.hotspotCount).toBe(4);
       expect(overlapCheck.overlapsCenter).toEqual([]);
       expect(overlapCheck.overlapsCue).toEqual([]);
-      expect(overlapCheck.toggleOverlapsHotspots).toEqual([]);
-      expect(overlapCheck.toggleOverlapsCenter).toBe(false);
-      expect(overlapCheck.toggleOverlapsEngraving).toBe(false);
 
       // Engraved mat nameplate is aria-hidden, non-interactive, and invisible at rest
       const engraving = hero.locator("[data-wb-engraving]");
@@ -1067,31 +1056,44 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
         expect(engravingBox.y + engravingBox.height).toBeLessThan(cvDetailBox.y);
       }
 
-      // Clicking Hero theme toggle while inspecting syncs Navbar toggle + localStorage and keeps inspector open
-      const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
+      // Clicking Navbar theme toggle while inspecting updates theme, icon, aria-pressed, and localStorage while keeping stable aria-label and inspector open
       const navToggle = page.locator("header[data-site-header] [data-theme-toggle]");
+      const sunIcon = navToggle.locator('[data-theme-icon="sun"]');
+      const moonIcon = navToggle.locator('[data-theme-icon="moon"]');
       const flippedTheme = theme === "light" ? "dark" : "light";
       const flippedLabel = flippedTheme === "dark" ? "CARBON" : "PAPER";
       const origLabel = theme === "dark" ? "CARBON" : "PAPER";
 
-      await heroToggle.click();
+      await navToggle.click();
       await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
       await expect(page.locator("html")).toHaveAttribute("data-theme", flippedTheme);
-      await expect(heroToggle).toHaveAttribute("aria-pressed", String(flippedTheme === "dark"));
+      await expect(navToggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
       await expect(navToggle).toHaveAttribute("aria-pressed", String(flippedTheme === "dark"));
-      await expect(heroToggle.locator("[data-theme-label]")).toHaveText(flippedLabel);
       await expect(navToggle.locator("[data-theme-label]")).toHaveText(flippedLabel);
+      if (flippedTheme === "dark") {
+        await expect(moonIcon).toBeVisible();
+        await expect(sunIcon).toBeHidden();
+      } else {
+        await expect(sunIcon).toBeVisible();
+        await expect(moonIcon).toBeHidden();
+      }
       expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe(
         flippedTheme,
       );
 
-      await heroToggle.click();
+      await navToggle.click();
       await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(heroToggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
+      await expect(navToggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
       await expect(navToggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
-      await expect(heroToggle.locator("[data-theme-label]")).toHaveText(origLabel);
       await expect(navToggle.locator("[data-theme-label]")).toHaveText(origLabel);
+      if (theme === "dark") {
+        await expect(moonIcon).toBeVisible();
+        await expect(sunIcon).toBeHidden();
+      } else {
+        await expect(sunIcon).toBeVisible();
+        await expect(moonIcon).toBeHidden();
+      }
       expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe(theme);
       // Clear persisted override so the next theme loop iteration follows emulated colorScheme
       await page.evaluate(() => localStorage.removeItem("drafting-bench-theme"));
@@ -1137,29 +1139,11 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
       await expect(engraving).toHaveCSS("opacity", "0");
 
-      // Compact desktop (1024x768): Hero theme toggle stays cleanly clear of prop 02 / STM32L476RG
+      // Compact desktop (1024x768): hero stays clean without redundant hero theme slot
       await page.setViewportSize({ width: 1024, height: 768 });
       await waitForAnimationFrame(page);
-      const compactClearance = await hero.evaluate((root) => {
-        const toggleRect = root
-          .querySelector<HTMLElement>("[data-wb-theme-slot] [data-theme-toggle]")
-          ?.getBoundingClientRect();
-        const prop02Rect = root
-          .querySelector<HTMLElement>('[data-wb-hotspot][data-wb-prop="stm32-env-monitor"]')
-          ?.getBoundingClientRect();
-        if (!toggleRect || !prop02Rect) return null;
-        return {
-          intersects: !(
-            toggleRect.right <= prop02Rect.left ||
-            toggleRect.left >= prop02Rect.right ||
-            toggleRect.bottom <= prop02Rect.top ||
-            toggleRect.top >= prop02Rect.bottom
-          ),
-          verticalGap: prop02Rect.top - toggleRect.bottom,
-        };
-      });
-      expect(compactClearance).not.toBeNull();
-      expect(compactClearance?.intersects).toBe(false);
+      await expect(hero.locator("[data-wb-theme-slot]")).toHaveCount(0);
+      await expect(page.locator("[data-theme-toggle]")).toHaveCount(1);
       await page.setViewportSize({ width: 1440, height: 900 });
 
       await monitor.assertClean();
@@ -1181,30 +1165,9 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
     await expect(hero.locator("[data-wb-canvas]")).toBeHidden();
     await expect(hero.locator("[data-wb-engraving]")).toBeHidden();
 
-    // Mobile Hero theme toggle meets 44px target and stays clear of centered hero identity
-    const mobileToggleCheck = await hero.evaluate((root) => {
-      const toggleRect = root
-        .querySelector<HTMLElement>("[data-wb-theme-slot] [data-theme-toggle]")
-        ?.getBoundingClientRect();
-      const centerRect = root
-        .querySelector<HTMLElement>("[data-wb-center]")
-        ?.getBoundingClientRect();
-      if (!toggleRect || !centerRect) return null;
-      return {
-        w: toggleRect.width,
-        h: toggleRect.height,
-        overlapsCenter: !(
-          toggleRect.right <= centerRect.left ||
-          toggleRect.left >= centerRect.right ||
-          toggleRect.bottom <= centerRect.top ||
-          toggleRect.top >= centerRect.bottom
-        ),
-      };
-    });
-    expect(mobileToggleCheck).not.toBeNull();
-    expect(mobileToggleCheck?.w ?? 0).toBeGreaterThanOrEqual(44);
-    expect(mobileToggleCheck?.h ?? 0).toBeGreaterThanOrEqual(44);
-    expect(mobileToggleCheck?.overlapsCenter).toBe(false);
+    // Only the Navbar ThemeToggle renders on mobile too
+    await expect(hero.locator("[data-wb-theme-slot]")).toHaveCount(0);
+    await expect(page.locator("[data-theme-toggle]")).toHaveCount(1);
 
     const mobileCards = hero.locator("[data-wb-mobile-card]");
     await expect(mobileCards).toHaveCount(4);
@@ -1223,29 +1186,12 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
 
     await expectNoHorizontalOverflow(page);
 
-    // Tap card to inspect, check links, zero toggle overlap & axe, dismiss with Close
+    // Tap card to inspect, check links & axe, dismiss with Close
     await hero.locator('[data-wb-mobile-card][data-wb-prop="stm32-env-monitor"]').click();
     await expect(hero.locator('[data-wb-detail="stm32-env-monitor"]')).toBeVisible();
     await expect(
       hero.locator('[data-wb-detail="stm32-env-monitor"] a[href="/labs/stm32-env-monitor"]'),
     ).toBeVisible();
-
-    const mobileInspectToggleOverlap = await hero.evaluate((root) => {
-      const toggleRect = root
-        .querySelector<HTMLElement>("[data-wb-theme-slot] [data-theme-toggle]")
-        ?.getBoundingClientRect();
-      const centerRect = root
-        .querySelector<HTMLElement>("[data-wb-center]")
-        ?.getBoundingClientRect();
-      if (!toggleRect || !centerRect) return true;
-      return !(
-        toggleRect.right <= centerRect.left ||
-        toggleRect.left >= centerRect.right ||
-        toggleRect.bottom <= centerRect.top ||
-        toggleRect.top >= centerRect.bottom
-      );
-    });
-    expect(mobileInspectToggleOverlap).toBe(false);
 
     await expectNoHorizontalOverflow(page);
 
@@ -1366,6 +1312,8 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
 
     const desktopSnapOn = await page.evaluate(() => ({
       type: getComputedStyle(document.documentElement).scrollSnapType,
+      footerSnapAlign: getComputedStyle(document.querySelector("footer") as HTMLElement)
+        .scrollSnapAlign,
       sectionStops: Array.from(document.querySelectorAll(".home-snap-section")).map((el) => ({
         id: el.id || el.getAttribute("data-home-section") || "",
         align: getComputedStyle(el).scrollSnapAlign,
@@ -1374,6 +1322,7 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     }));
     expect(desktopSnapOn.type).toContain("mandatory");
     expect(desktopSnapOn.type).toMatch(/^y\b/);
+    expect(desktopSnapOn.footerSnapAlign).toBe("none");
     expect(desktopSnapOn.sectionStops.length).toBeGreaterThanOrEqual(3);
     for (const sec of desktopSnapOn.sectionStops) {
       expect(sec.align, `Expected scroll-snap-align: start on ${sec.id}`).toBe("start");
@@ -1414,39 +1363,80 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
       expect(Math.abs(actualCenterY - expectedCenterY)).toBeLessThanOrEqual(4);
     }
 
-    // Header ThemeToggle stays synced with Hero toggle
+    // Single Navbar ThemeToggle updates theme, stable aria-label, aria-pressed, text label, and sun/moon icon
+    await expect(page.locator("[data-theme-toggle]")).toHaveCount(1);
     const toggle = header.locator("[data-theme-toggle]");
-    const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(heroToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(heroToggle.locator("[data-theme-label]")).toHaveText("CARBON");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle.locator("[data-theme-label]")).toHaveText("CARBON");
+    await expect(toggle.locator('[data-theme-icon="moon"]')).toBeVisible();
+    await expect(toggle.locator('[data-theme-icon="sun"]')).toBeHidden();
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(heroToggle).toHaveAttribute("aria-pressed", "false");
-    await expect(heroToggle.locator("[data-theme-label]")).toHaveText("PAPER");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle.locator("[data-theme-label]")).toHaveText("PAPER");
+    await expect(toggle.locator('[data-theme-icon="sun"]')).toBeVisible();
+    await expect(toggle.locator('[data-theme-icon="moon"]')).toBeHidden();
 
-    // Scroll to Section 3: heading, spec block, and scaled card fit cleanly inside viewport below sticky navbar
+    // Scroll to Section 3: heading, spec block, scaled card, AND footer fit cleanly together in the 1440x900 snap viewport below sticky navbar
     await page.evaluate(() => {
       document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
     });
-    const [headerBox3, cardHeadingBox, cardSpecBox, cardStageBox] = await Promise.all([
+    const footer = page.locator("footer");
+    const [headerBox3, cardHeadingBox, cardSpecBox, cardStageBox, footerBox3] = await Promise.all([
       header.boundingBox(),
       page.locator("#engineering-card-heading").boundingBox(),
       page.locator("[data-availability-spec]").boundingBox(),
       page.locator("[data-card-stage]").boundingBox(),
+      footer.boundingBox(),
     ]);
     expect(headerBox3).not.toBeNull();
     expect(cardHeadingBox).not.toBeNull();
     expect(cardSpecBox).not.toBeNull();
     expect(cardStageBox).not.toBeNull();
-    if (headerBox3 && cardHeadingBox && cardSpecBox && cardStageBox) {
+    expect(footerBox3).not.toBeNull();
+    if (headerBox3 && cardHeadingBox && cardSpecBox && cardStageBox && footerBox3) {
       const headerBottom = headerBox3.y + headerBox3.height;
       expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
       expect(cardStageBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
-      expect(cardSpecBox.y + cardSpecBox.height).toBeLessThanOrEqual(905);
-      expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(905);
+      expect(cardSpecBox.y + cardSpecBox.height).toBeLessThanOrEqual(footerBox3.y + 1);
+      expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(footerBox3.y + 1);
+      expect(footerBox3.y).toBeGreaterThanOrEqual(headerBottom);
+      expect(footerBox3.y + footerBox3.height).toBeLessThanOrEqual(901);
     }
+
+    // Also verify unified final snap viewport at 1440x700 (shortest snapped desktop height)
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await waitForAnimationFrame(page);
+    await page.evaluate(() => {
+      document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
+    });
+    await waitForAnimationFrame(page);
+    const [headerBox700, cardHeading700, cardSpec700, cardStage700, footerBox700] =
+      await Promise.all([
+        header.boundingBox(),
+        page.locator("#engineering-card-heading").boundingBox(),
+        page.locator("[data-availability-spec]").boundingBox(),
+        page.locator("[data-card-stage]").boundingBox(),
+        footer.boundingBox(),
+      ]);
+    expect(headerBox700).not.toBeNull();
+    expect(cardHeading700).not.toBeNull();
+    expect(cardSpec700).not.toBeNull();
+    expect(cardStage700).not.toBeNull();
+    expect(footerBox700).not.toBeNull();
+    if (headerBox700 && cardHeading700 && cardSpec700 && cardStage700 && footerBox700) {
+      const headerBottom = headerBox700.y + headerBox700.height;
+      expect(cardHeading700.y).toBeGreaterThanOrEqual(headerBottom + 4);
+      expect(cardStage700.y).toBeGreaterThanOrEqual(headerBottom + 4);
+      expect(cardSpec700.y + cardSpec700.height).toBeLessThanOrEqual(footerBox700.y + 1);
+      expect(cardStage700.y + cardStage700.height).toBeLessThanOrEqual(footerBox700.y + 1);
+      expect(footerBox700.y + footerBox700.height).toBeLessThanOrEqual(701);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     // Reduced motion forces Snap OFF (inactive & disabled) even when localStorage has "on"
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1838,9 +1828,9 @@ test("WorkbenchHero desktop (1440x900) renders Light/Dark canvas with zero shado
       expect(await measureIdleRafDelta()).toBe(0);
 
       // Theme toggle repaints canvas cleanly and returns to 0 FPS
-      const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
+      const navToggle = page.locator("header[data-site-header] [data-theme-toggle]");
       const flippedTheme = theme === "light" ? "dark" : "light";
-      await heroToggle.click();
+      await navToggle.click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", flippedTheme);
       await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
       await expect
@@ -1852,7 +1842,7 @@ test("WorkbenchHero desktop (1440x900) renders Light/Dark canvas with zero shado
       expect(await measureIdleRafDelta()).toBe(0);
 
       // Restore theme override so next iteration honors emulated colorScheme
-      await heroToggle.click();
+      await navToggle.click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
       await page.evaluate(() => localStorage.removeItem("drafting-bench-theme"));

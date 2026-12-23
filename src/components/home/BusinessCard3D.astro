@@ -33,6 +33,13 @@ const CARD_SUMMARY_ITEMS = [
     detail: "FreeCAD PLA+ build, open-loop Arduino, and modeled Rev 2 sim.",
   },
 ] as const;
+
+const CARD_CORNERS = [
+  { id: "tr", angles: [11.25, 33.75, 56.25, 78.75] },
+  { id: "br", angles: [101.25, 123.75, 146.25, 168.75] },
+  { id: "bl", angles: [191.25, 213.75, 236.25, 258.75] },
+  { id: "tl", angles: [281.25, 303.75, 326.25, 348.75] },
+] as const;
 ---
 
 <div
@@ -80,6 +87,15 @@ const CARD_SUMMARY_ITEMS = [
       <span class="bc-edge bc-edge-bottom" aria-hidden="true"></span>
       <span class="bc-edge bc-edge-left" aria-hidden="true"></span>
       <span class="bc-edge bc-edge-right" aria-hidden="true"></span>
+
+      <!-- Curved corner wall segments to seal rounded-lg corners across full slab depth -->
+      {CARD_CORNERS.map((corner) => (
+        <span class={`bc-corner bc-corner-${corner.id}`} aria-hidden="true">
+          {corner.angles.map((angle) => (
+            <span class="bc-corner-seg" style={`--seg-angle: ${angle}deg`} />
+          ))}
+        </span>
+      ))}
 
       <!-- Front Face: Credential & Direct Links Card -->
       <article
@@ -329,7 +345,7 @@ mountBusinessCards();
 <style>
 .bc-root {
   --card-depth: 6px;
-  --card-edge-inset: 4px;
+  --card-edge-inset: calc(var(--radius-lg) - 0.5px);
 
   --card-front-bg: var(--bg-elevated);
   --card-front-sheen: light-dark(
@@ -527,6 +543,58 @@ mountBusinessCards();
   transform: rotateX(-90deg);
 }
 
+/* Curved rounded-lg corner fillets */
+.bc-corner {
+  position: absolute;
+  width: calc(var(--radius-lg) * 2);
+  height: calc(var(--radius-lg) * 2);
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+.bc-corner-tr {
+  top: 0;
+  right: 0;
+}
+
+.bc-corner-br {
+  right: 0;
+  bottom: 0;
+}
+
+.bc-corner-bl {
+  bottom: 0;
+  left: 0;
+}
+
+.bc-corner-tl {
+  top: 0;
+  left: 0;
+}
+
+.bc-corner-seg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.65px;
+  height: var(--card-depth);
+  margin-top: calc(var(--card-depth) / -2);
+  margin-left: -1.325px;
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-image: linear-gradient(
+    to bottom,
+    var(--card-edge-outer) 0%,
+    var(--card-edge-mid) 34%,
+    var(--card-edge-core) 44%,
+    var(--card-edge-core) 56%,
+    var(--card-edge-mid) 66%,
+    var(--card-edge-outer) 100%
+  );
+  transform: rotateZ(var(--seg-angle)) translateY(calc(var(--radius-lg) * -0.975)) rotateX(90deg);
+}
+
 .bc-face {
   grid-area: 1 / 1;
   min-width: 0;
@@ -685,6 +753,7 @@ mountBusinessCards();
   }
 
   .bc-edge,
+  .bc-corner,
   .bc-sheen {
     display: none;
   }

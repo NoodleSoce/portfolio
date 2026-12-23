@@ -1,73 +1,48 @@
 ---
-interface Props {
-  variant?: "default" | "mat";
-}
-
-const { variant = "default" } = Astro.props;
-const isMat = variant === "mat";
 ---
 
 <button
   type="button"
   data-theme-toggle
-  data-theme-variant={variant}
+  aria-label="Dark theme: Paper or Carbon"
   aria-pressed="false"
-  class:list={[
-    "theme-toggle-btn inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm border font-mono text-xs font-medium tracking-wider transition-colors",
-    isMat
-      ? "theme-toggle-mat gap-1.5 px-2.5"
-      : "gap-2 border-border-subtle bg-surface px-3 text-ink-primary hover:border-border-strong hover:bg-elevated",
-  ]}
+  class="theme-toggle-btn inline-flex min-h-11 min-w-[6.25rem] items-center justify-center gap-2 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium tracking-wider text-ink-primary transition-colors hover:border-border-strong hover:bg-elevated"
 >
-  <span
+  <svg
+    class="theme-icon-sun size-3.5 shrink-0 text-accent-text"
+    data-theme-icon="sun"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
     aria-hidden="true"
-    class:list={[
-      "theme-toggle-dot inline-block shrink-0 rounded-full",
-      isMat ? "size-1.5" : "size-2 bg-accent",
-    ]}
-  ></span>
-  <span class="sr-only">Theme: </span>
+    focusable="false"
+  >
+    <circle cx="8" cy="8" r="3"></circle>
+    <path
+      d="M8 1.5v1.75M8 12.75v1.75M1.5 8h1.75M12.75 8h1.75M3.4 3.4l1.24 1.24M11.36 11.36l1.24 1.24M12.6 3.4l-1.24 1.24M4.64 11.36L3.4 12.6"
+    ></path>
+  </svg>
+  <svg
+    class="theme-icon-moon size-3.5 shrink-0 text-accent-text"
+    data-theme-icon="moon"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"></path>
+  </svg>
   <span data-theme-label>PAPER</span>
 </button>
 
 <style>
 .theme-toggle-btn {
   cursor: pointer;
-}
-
-.theme-toggle-mat {
-  border-color: light-dark(
-    color-mix(in oklab, var(--border-strong) 42%, var(--wb-mat-bg, var(--bg-surface))),
-    color-mix(in oklab, var(--border-strong) 40%, var(--wb-mat-bg, var(--bg-surface)))
-  );
-  background-color: light-dark(
-    color-mix(in oklab, var(--wb-mat-bg, var(--bg-surface)) 86%, var(--bg-canvas)),
-    color-mix(in oklab, var(--wb-mat-bg, var(--bg-surface)) 88%, var(--bg-canvas))
-  );
-  color: var(--text-secondary);
-}
-
-.theme-toggle-mat .theme-toggle-dot {
-  background-color: color-mix(in oklab, var(--accent-primary) 72%, var(--text-muted));
-  transition: background-color 150ms ease;
-}
-
-.theme-toggle-mat:hover,
-.theme-toggle-mat:focus-visible {
-  border-color: var(--border-strong);
-  background-color: var(--bg-elevated);
-  color: var(--text-primary);
-}
-
-.theme-toggle-mat:hover .theme-toggle-dot,
-.theme-toggle-mat:focus-visible .theme-toggle-dot {
-  background-color: var(--accent-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-toggle-mat,
-  .theme-toggle-mat .theme-toggle-dot {
-    transition: none;
-  }
 }
 </style>

@@ -143,3 +143,64 @@ test("project page /projects/robot-car embeds RobotCarBench cleanly across viewp
     }
   }
 });
+
+test("labs routes share unified h1 scale/padding and carry per-domain accent tokens", async ({
+  page,
+}) => {
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    // /labs cards each carry their domain accent scope
+    await page.goto("/labs", { waitUntil: "networkidle" });
+    const labCardHues = await page.locator("article.domain-scope").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        href: node.querySelector("a")?.getAttribute("href") ?? "",
+        hue: getComputedStyle(node).getPropertyValue("--domain-hue").trim(),
+      })),
+    );
+    expect(labCardHues).toEqual([
+      { href: "/labs/stm32-env-monitor", hue: "178" },
+      { href: "/labs/robot-car-sim", hue: "38" },
+    ]);
+
+    const measureHeaderMetrics = async (route: string) => {
+      await page.goto(route, { waitUntil: "networkidle" });
+      return page.evaluate(() => {
+        const h1 = document.querySelector("h1");
+        const container = h1?.closest(".bench-container");
+        const scopedRoot = h1?.closest(".domain-scope");
+        const h1Style = h1 ? getComputedStyle(h1) : null;
+        const containerStyle = container ? getComputedStyle(container) : null;
+        return {
+          domainHue: scopedRoot
+            ? getComputedStyle(scopedRoot).getPropertyValue("--domain-hue").trim()
+            : "",
+          h1FontSize: h1Style?.fontSize ?? "",
+          h1LineHeight: h1Style?.lineHeight ?? "",
+          h1FontWeight: h1Style?.fontWeight ?? "",
+          padTop: containerStyle?.paddingTop ?? "",
+          padBottom: containerStyle?.paddingBottom ?? "",
+          padLeft: containerStyle?.paddingLeft ?? "",
+          padRight: containerStyle?.paddingRight ?? "",
+        };
+      });
+    };
+
+    const indexMetrics = await measureHeaderMetrics("/labs");
+    const stm32Metrics = await measureHeaderMetrics("/labs/stm32-env-monitor");
+    const robotMetrics = await measureHeaderMetrics("/labs/robot-car-sim");
+
+    expect(stm32Metrics.domainHue).toBe("178");
+    expect(robotMetrics.domainHue).toBe("38");
+
+    for (const metrics of [stm32Metrics, robotMetrics]) {
+      expect(metrics.h1FontSize).toBe(indexMetrics.h1FontSize);
+      expect(metrics.h1LineHeight).toBe(indexMetrics.h1LineHeight);
+      expect(metrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
+      expect(metrics.padTop).toBe(indexMetrics.padTop);
+      expect(metrics.padBottom).toBe(indexMetrics.padBottom);
+      expect(metrics.padLeft).toBe(indexMetrics.padLeft);
+      expect(metrics.padRight).toBe(indexMetrics.padRight);
+    }
+  }
+});

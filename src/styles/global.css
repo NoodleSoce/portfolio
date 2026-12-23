@@ -2,6 +2,7 @@
 @import "./tokens.css";
 
 :root {
+  --footer-height: 7rem;
   --astro-code-foreground: var(--text-primary);
   --astro-code-background: var(--bg-surface);
   --astro-code-token-constant: light-dark(oklch(0.45 0.14 295), oklch(0.79 0.11 295));
@@ -162,6 +163,36 @@
   top: 1rem;
 }
 
+.theme-icon-sun {
+  display: block;
+}
+
+.theme-icon-moon {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-icon-moon {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-icon-sun {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .theme-icon-moon {
+    display: block;
+  }
+}
+
+#engineering-card {
+  scroll-margin-top: var(--nav-height);
+}
+
 .home-section-nav-pad {
   padding-top: calc(var(--nav-height) + 1.75rem);
   padding-bottom: 3rem;
@@ -193,12 +224,9 @@
     scroll-snap-stop: always;
   }
 
-  html.home-snap #workbench-hero {
+  html.home-snap #workbench-hero,
+  html.home-snap #engineering-card {
     scroll-margin-top: var(--nav-height);
-  }
-
-  html.home-snap footer {
-    scroll-snap-align: end;
   }
 }
 

@@ -1,18 +1,23 @@
 ---
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import { getDomainAccentStyle } from "@data/domains";
+import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
+
+const lab = LABS.find((entry) => entry.id === "lab-stm32-env-monitor");
+const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
 ---
 
 <BaseLayout
   title={`STM32 Environmental Monitor — Labs — ${SITE.name}`}
   description="Interactive Rust-WASM behavioral model of the COE 241L STM32L476RG environmental monitor. Test sensor thresholds, button modes, LCD readouts, and Delay(500) vs 16 ms polling."
 >
-  <section class="drafting-rule-grid border-b border-border-subtle">
-    <div class="bench-container py-md">
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="domain-scope" style={scopeStyle}>
+    <section class="drafting-rule-grid border-b border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <ButtonLink href="/labs" variant="ghost">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
@@ -24,101 +29,103 @@ import BaseLayout from "@layouts/BaseLayout.astro";
           </ButtonLink>
         </div>
 
-        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-          {"LAB // COE 241L · STM32L476RG"}
-        </p>
+        <div class="max-w-3xl space-y-3">
+          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+            {"LAB // COE 241L · STM32L476RG"}
+          </p>
 
-        <h1 class="max-w-3xl text-2xl font-semibold leading-[1.12]">
-          STM32 Indoor Environmental Monitoring Unit
-        </h1>
+          <h1 class="text-2xl font-semibold leading-[1.12]">
+            STM32 Indoor Environmental Monitoring Unit
+          </h1>
 
-        <p class="max-w-3xl text-base text-ink-secondary">
-          Move the temperature, light, and humidity sliders or press the virtual buttons to see how
-          the STM32L476RG monitor updates its 16&times;2 LCD, alert LEDs, and buzzer. This
-          hand-ported Rust-WASM behavioral model reproduces the 30.0% humidity rounding quirk and
-          lets you compare the original{" "}
-          <code class="text-sm">Delay(500)</code> loop against a simulated 16 ms polling mode.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="bench-container py-md">
-      <Stm32EnvBench idPrefix="lab-stm32" />
-    </div>
-  </section>
-
-  <section class="border-t border-border-subtle">
-    <div class="bench-container py-lg">
-      <div class="space-y-4">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-          {"ARCHITECTURE // HARDWARE SUMMARY"}
-        </p>
-        <h2 class="text-xl font-semibold">Hardware Target &amp; Signal Chain</h2>
-
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              MCU &amp; Pin Setup
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              Targets STM32L476RG registers (<code class="text-xs">RCC-&gt;AHB2ENR |= 5UL</code>),
-              with Proteus simulation running on an STM32F401VE via{" "}
-              <code class="text-xs">proteus_l476_compat.h</code>.{" "}
-              <code class="text-xs">PC0–PC2</code> are analog sensor inputs, and{" "}
-              <code class="text-xs">PC11–PC13</code> are active-low floating button inputs with 4.7
-              k&Omega; pull-ups and 470 &Omega; series resistors (
-              <code class="text-xs">PC11</code> stays held closed to run).{" "}
-              <code class="text-xs">PA4–PA7</code> and{" "}
-              <code class="text-xs">PA9</code> drive the LEDs and buzzer as digital outputs.
-            </p>
-          </div>
-
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              Sequential 12-Bit ADC1
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              Reads three sensors one after another on 12-bit ADC1 with a 3.3 V reference: TC1047A
-              temperature (<code class="text-xs">PC0</code>, 100 &Omega;{" "}
-              <code class="text-xs">R24</code>), inverted APDS-9002 light (
-              <code class="text-xs">PC1</code>, 1 k&Omega; <code class="text-xs">R1</code>{" "}
-              pull-up), and HIH-5030 humidity (<code class="text-xs">PC2</code>). Using{" "}
-              <code class="text-xs">(adc / 4096.0) * 3.3</code> reproduces the 30.0% RH edge case,
-              where code 1402 evaluates to 29.998% and flags Low.
-            </p>
-          </div>
-
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              LCD, LEDs &amp; Buzzer
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              Outputs go to an LM016L 16&times;2 LCD in 4-bit mode (<code class="text-xs"
-                >PA8</code
-              >{" "}
-              RS, <code class="text-xs">PA10</code> E, <code class="text-xs">PB3–PB5</code>,{" "}
-              <code class="text-xs">PB10</code>) and four active-high LEDs on{" "}
-              <code class="text-xs">PA4–PA7</code> (<code class="text-xs">PA6</code> flags a
-              single-fault XOR). <code class="text-xs">PA9</code> switches a 5 V piezo buzzer
-              through a 2N2222 NPN transistor and stays silent on the Light screen.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <ButtonLink href="/labs" variant="outline">
-            <span aria-hidden="true">&larr;</span>
-            <span>All interactive labs</span>
-          </ButtonLink>
-
-          <ButtonLink href="/projects/stm32-env-monitor" variant="accent">
-            <span>Read full project writeup</span>
-            <span aria-hidden="true">&rarr;</span>
-          </ButtonLink>
+          <p class="text-base text-ink-secondary">
+            Move the temperature, light, and humidity sliders or press the virtual buttons to see
+            how the STM32L476RG monitor updates its 16&times;2 LCD, alert LEDs, and buzzer. This
+            hand-ported Rust-WASM behavioral model reproduces the 30.0% humidity rounding quirk and
+            lets you compare the original{" "}
+            <code class="text-sm">Delay(500)</code> loop against a simulated 16 ms polling mode.
+          </p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section>
+      <div class="bench-container py-md">
+        <Stm32EnvBench idPrefix="lab-stm32" />
+      </div>
+    </section>
+
+    <section class="border-t border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="space-y-4">
+          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+            {"ARCHITECTURE // HARDWARE SUMMARY"}
+          </p>
+          <h2 class="text-xl font-semibold">Hardware Target &amp; Signal Chain</h2>
+
+          <div class="grid gap-4 md:grid-cols-3">
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                MCU &amp; Pin Setup
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Targets STM32L476RG registers (<code class="text-xs">RCC-&gt;AHB2ENR |= 5UL</code>),
+                with Proteus simulation running on an STM32F401VE via{" "}
+                <code class="text-xs">proteus_l476_compat.h</code>.{" "}
+                <code class="text-xs">PC0–PC2</code> are analog sensor inputs, and{" "}
+                <code class="text-xs">PC11–PC13</code> are active-low floating button inputs with
+                4.7 k&Omega; pull-ups and 470 &Omega; series resistors (
+                <code class="text-xs">PC11</code> stays held closed to run).{" "}
+                <code class="text-xs">PA4–PA7</code> and{" "}
+                <code class="text-xs">PA9</code> drive the LEDs and buzzer as digital outputs.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Sequential 12-Bit ADC1
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Reads three sensors one after another on 12-bit ADC1 with a 3.3 V reference: TC1047A
+                temperature (<code class="text-xs">PC0</code>, 100 &Omega;{" "}
+                <code class="text-xs">R24</code>), inverted APDS-9002 light (
+                <code class="text-xs">PC1</code>, 1 k&Omega; <code class="text-xs">R1</code>{" "}
+                pull-up), and HIH-5030 humidity (<code class="text-xs">PC2</code>). Using{" "}
+                <code class="text-xs">(adc / 4096.0) * 3.3</code> reproduces the 30.0% RH edge case,
+                where code 1402 evaluates to 29.998% and flags Low.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                LCD, LEDs &amp; Buzzer
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Outputs go to an LM016L 16&times;2 LCD in 4-bit mode (<code class="text-xs"
+                  >PA8</code
+                >{" "}
+                RS, <code class="text-xs">PA10</code> E, <code class="text-xs">PB3–PB5</code>,{" "}
+                <code class="text-xs">PB10</code>) and four active-high LEDs on{" "}
+                <code class="text-xs">PA4–PA7</code> (<code class="text-xs">PA6</code> flags a
+                single-fault XOR). <code class="text-xs">PA9</code> switches a 5 V piezo buzzer
+                through a 2N2222 NPN transistor and stays silent on the Light screen.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <ButtonLink href="/labs" variant="outline">
+              <span aria-hidden="true">&larr;</span>
+              <span>All interactive labs</span>
+            </ButtonLink>
+
+            <ButtonLink href="/projects/stm32-env-monitor" variant="accent">
+              <span>Read full project writeup</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 </BaseLayout>

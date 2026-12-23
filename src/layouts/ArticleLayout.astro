@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import ProjectPager, { type ProjectPagerItem } from "@components/datasheet/ProjectPager.astro";
 import SpecHeader from "@components/datasheet/SpecHeader.astro";
 import TableOfContents from "@components/datasheet/TableOfContents.astro";
 import { getDomainAccentStyle } from "@data/domains";
@@ -11,9 +12,11 @@ import "@styles/prose.css";
 interface Props {
   entry: CollectionEntry<"projects">;
   headings: readonly MarkdownHeading[];
+  prev?: ProjectPagerItem | undefined;
+  next?: ProjectPagerItem | undefined;
 }
 
-const { entry, headings } = Astro.props;
+const { entry, headings, prev, next } = Astro.props;
 const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
   entry.data;
 
@@ -46,6 +49,8 @@ const scopeStyle = getDomainAccentStyle(domain, accentHue);
           <slot />
         </article>
       </div>
+
+      <ProjectPager prev={prev} next={next} />
     </div>
   </div>
 </BaseLayout>

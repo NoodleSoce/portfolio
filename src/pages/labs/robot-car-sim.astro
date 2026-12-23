@@ -1,18 +1,23 @@
 ---
 import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import { getDomainAccentStyle } from "@data/domains";
+import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
+
+const lab = LABS.find((entry) => entry.id === "lab-robot-car-sim");
+const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
 ---
 
 <BaseLayout
   title={`Robot Car Hairpin Simulator — Labs — ${SITE.name}`}
   description="Interactive browser simulator comparing the NGN 110 timed open-loop robot car with a proposed Rev 2 closed-loop controller across grip, weight, steering play, and battery charge."
 >
-  <section class="drafting-rule-grid border-b border-border-subtle">
-    <div class="bench-container py-6 lg:py-8">
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+  <div class="domain-scope" style={scopeStyle}>
+    <section class="drafting-rule-grid border-b border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <ButtonLink href="/labs" variant="ghost">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
@@ -24,91 +29,91 @@ import BaseLayout from "@layouts/BaseLayout.astro";
           </ButtonLink>
         </div>
 
-        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-          {"LAB // NGN 110 · OPEN-LOOP VS PROPOSED REV 2"}
-        </p>
+        <div class="max-w-3xl space-y-3">
+          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+            {"LAB // NGN 110 · OPEN-LOOP VS PROPOSED REV 2"}
+          </p>
 
-        <h1 class="max-w-3xl text-3xl font-semibold leading-[1.12] lg:text-4xl">
-          Robot Car Hairpin Simulator
-        </h1>
+          <h1 class="text-2xl font-semibold leading-[1.12]">Robot Car Hairpin Simulator</h1>
 
-        <p class="max-w-3xl text-base text-ink-secondary">
-          Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions: the
-          ghost car uses the competition&apos;s timed open-loop turn, and the solid car models a
-          proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire grip,
-          weight, steering play, or battery charge to see where fixed timing breaks down.
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="bench-container py-6 lg:py-8">
-      <RobotCarBench idPrefix="lab-robot-car" />
-    </div>
-  </section>
-
-  <section class="border-t border-border-subtle">
-    <div class="bench-container py-8 lg:py-12">
-      <div class="space-y-4">
-        <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-          {"MODEL // ASSUMPTIONS & SCOPE"}
-        </p>
-        <h2 class="text-xl font-semibold lg:text-2xl">
-          What the Simulator Captures (and What It Leaves Out)
-        </h2>
-
-        <div class="grid gap-4 md:grid-cols-3">
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              Vehicle &amp; Battery Model
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              Runs a simplified 240 Hz planar bicycle model of the 35 &times; 25 cm chassis (0.24 m
-              wheelbase) at either the 850 g race setup (4200 mAh 3S pack, 45 m&Omega;) or a 575 g
-              lighter-pack target (75 m&Omega;). It accounts for battery voltage sag, rolling drag,
-              tire grip limits, MG90S servo speed limits, and steering linkage play.
-            </p>
-          </div>
-
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              Open-Loop vs Rev 2 Loop
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              The open-loop car picks one fixed turn window
-              <code class="text-xs">(t1, t2)</code>{" "}
-              per weight under ideal conditions (&mu; = 0.80, full battery, zero drift or play) and
-              keeps it even when the track changes. The proposed Rev 2 car uses a 100 Hz speed PI
-              loop, gyro yaw-hold, and optional IR edge centering with simulated sensor noise and
-              bias.
-            </p>
-          </div>
-
-          <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
-            <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
-              Honest Boundaries
-            </h3>
-            <p class="text-sm leading-relaxed text-ink-secondary">
-              This is a simplified browser model of the race. It leaves out suspension bounce,
-              solid-axle wheel scrub, tape seams, and ESC startup cogging, so treat it as a way to
-              explore failure modes instead of predicting exact lap times.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <ButtonLink href="/labs" variant="outline">
-            <span aria-hidden="true">&larr;</span>
-            <span>All interactive labs</span>
-          </ButtonLink>
-
-          <ButtonLink href="/projects/robot-car" variant="accent">
-            <span>Read NGN 110 build writeup</span>
-            <span aria-hidden="true">&rarr;</span>
-          </ButtonLink>
+          <p class="text-base text-ink-secondary">
+            Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions:
+            the ghost car uses the competition&apos;s timed open-loop turn, and the solid car models
+            a proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire grip,
+            weight, steering play, or battery charge to see where fixed timing breaks down.
+          </p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section>
+      <div class="bench-container py-md">
+        <RobotCarBench idPrefix="lab-robot-car" />
+      </div>
+    </section>
+
+    <section class="border-t border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="space-y-4">
+          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+            {"MODEL // ASSUMPTIONS & SCOPE"}
+          </p>
+          <h2 class="text-xl font-semibold">
+            What the Simulator Captures (and What It Leaves Out)
+          </h2>
+
+          <div class="grid gap-4 md:grid-cols-3">
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Vehicle &amp; Battery Model
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Runs a simplified 240 Hz planar bicycle model of the 35 &times; 25 cm chassis (0.24
+                m wheelbase) at either the 850 g race setup (4200 mAh 3S pack, 45 m&Omega;) or a 575
+                g lighter-pack target (75 m&Omega;). It accounts for battery voltage sag, rolling
+                drag, tire grip limits, MG90S servo speed limits, and steering linkage play.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Open-Loop vs Rev 2 Loop
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                The open-loop car picks one fixed turn window
+                <code class="text-xs">(t1, t2)</code>{" "}
+                per weight under ideal conditions (&mu; = 0.80, full battery, zero drift or play)
+                and keeps it even when the track changes. The proposed Rev 2 car uses a 100 Hz speed
+                PI loop, gyro yaw-hold, and optional IR edge centering with simulated sensor noise
+                and bias.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-md border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Honest Boundaries
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                This is a simplified browser model of the race. It leaves out suspension bounce,
+                solid-axle wheel scrub, tape seams, and ESC startup cogging, so treat it as a way to
+                explore failure modes instead of predicting exact lap times.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <ButtonLink href="/labs" variant="outline">
+              <span aria-hidden="true">&larr;</span>
+              <span>All interactive labs</span>
+            </ButtonLink>
+
+            <ButtonLink href="/projects/robot-car" variant="accent">
+              <span>Read NGN 110 build writeup</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
 </BaseLayout>

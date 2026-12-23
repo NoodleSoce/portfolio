@@ -1,6 +1,5 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import ThemeToggle from "@components/chrome/ThemeToggle.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
@@ -156,11 +155,6 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
     ))}
   </div>
 
-  <!-- Subtle recessed theme toggle inside the top-right ESD mat perimeter (outside stage dismiss listener) -->
-  <div class="wb-hero-theme-slot absolute z-30" data-wb-theme-slot>
-    <ThemeToggle variant="mat" />
-  </div>
-
   <!-- Interactive 90-degree Top-Down Workbench Stage -->
   <div class="wb-stage relative flex flex-1 flex-col justify-between" data-wb-stage>
     <!-- Desktop / Tablet 3D Procedural Canvas (>= 768px only) -->
@@ -214,7 +208,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
 
     <!-- Main Content Layer: Centered Studio Title + Mobile 2x2 Tactile Grid + Inspection Panel -->
     <div
-      class="bench-container relative z-20 flex flex-1 flex-col justify-center pt-[4.5rem] pb-4 md:pointer-events-none md:items-center md:py-0"
+      class="bench-container relative z-20 flex flex-1 flex-col justify-center pt-6 pb-4 md:pointer-events-none md:items-center md:py-0"
     >
       <!-- Open-Mat Centered Identity (zero overlap with perimeter props) -->
       <div
@@ -532,19 +526,6 @@ mountWorkbenchHeroes();
 
 .wb-accent-ink {
   color: var(--wb-accent-ink);
-}
-
-.wb-hero-theme-slot {
-  top: 1rem;
-  right: 1rem;
-}
-
-@media (min-width: 768px) {
-  .wb-hero-theme-slot {
-    /* Track mat.ts perimeter margin (clamp(22px, 2.4vw, 34px)) inside the ruler border & left of corner fiducial */
-    top: calc(clamp(22px, 2.4vw, 34px) + 8px);
-    right: calc(clamp(22px, 2.4vw, 34px) + 24px);
-  }
 }
 
 /* Desktop-only laser-engraved / debossed ESD mat nameplate */

@@ -60,32 +60,49 @@ test("ThemeToggle persists theme in localStorage across reloads with zero consol
     await page.goto("/about", { waitUntil: "networkidle" });
     const toggle = page.locator("[data-theme-toggle]");
     const label = toggle.locator("[data-theme-label]");
+    const sunIcon = toggle.locator('[data-theme-icon="sun"]');
+    const moonIcon = toggle.locator('[data-theme-icon="moon"]');
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(label).toHaveText("PAPER");
+    await expect(sunIcon).toBeVisible();
+    await expect(moonIcon).toBeHidden();
 
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect(label).toHaveText("CARBON");
+    await expect(moonIcon).toBeVisible();
+    await expect(sunIcon).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("dark");
 
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await expect(label).toHaveText("CARBON");
+    await expect(moonIcon).toBeVisible();
+    await expect(sunIcon).toBeHidden();
 
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(label).toHaveText("PAPER");
+    await expect(sunIcon).toBeVisible();
+    await expect(moonIcon).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("light");
 
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
     await expect(label).toHaveText("PAPER");
+    await expect(sunIcon).toBeVisible();
+    await expect(moonIcon).toBeHidden();
 
     await monitor.assertClean();
   } finally {
@@ -353,6 +370,95 @@ test("project datasheets render archival Picture figures, muted video clip, and 
       } finally {
         monitor.detach();
       }
+    }
+  }
+});
+
+test("projects index cards carry domain accents and ProjectPager navigates deterministically across all datasheets", async ({
+  page,
+}) => {
+  const expectedOrder = [
+    {
+      route: "/projects/debian-home-server",
+      prevHref: null,
+      nextHref: "/projects/stm32-env-monitor",
+      nextHue: "178",
+    },
+    {
+      route: "/projects/stm32-env-monitor",
+      prevHref: "/projects/debian-home-server",
+      prevHue: "235",
+      nextHref: "/projects/robot-car",
+      nextHue: "38",
+    },
+    {
+      route: "/projects/robot-car",
+      prevHref: "/projects/stm32-env-monitor",
+      prevHue: "178",
+      nextHref: null,
+    },
+  ] as const;
+
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto("/projects", { waitUntil: "networkidle" });
+
+    const cardHues = await page.locator("article.domain-scope").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        href: node.querySelector("a")?.getAttribute("href") ?? "",
+        hue: getComputedStyle(node).getPropertyValue("--domain-hue").trim(),
+      })),
+    );
+    expect(cardHues).toEqual([
+      { href: "/projects/debian-home-server", hue: "235" },
+      { href: "/projects/stm32-env-monitor", hue: "178" },
+      { href: "/projects/robot-car", hue: "38" },
+    ]);
+
+    for (const item of expectedOrder) {
+      await page.goto(item.route, { waitUntil: "networkidle" });
+      const pager = page.locator('nav[aria-label="Project navigation"]');
+      await expect(pager).toHaveCount(1);
+
+      const links = pager.locator("a");
+      const expectedCount = (item.prevHref ? 1 : 0) + (item.nextHref ? 1 : 0);
+      await expect(links).toHaveCount(expectedCount);
+
+      if (item.prevHref) {
+        const prevLink = pager.locator(`a[href="${item.prevHref}"]`);
+        await expect(prevLink).toBeVisible();
+        await expect(prevLink).toContainText("Previous");
+        const prevHue = await prevLink.evaluate((el) =>
+          getComputedStyle(el).getPropertyValue("--domain-hue").trim(),
+        );
+        expect(prevHue).toBe(item.prevHue);
+      }
+
+      if (item.nextHref) {
+        const nextLink = pager.locator(`a[href="${item.nextHref}"]`);
+        await expect(nextLink).toBeVisible();
+        await expect(nextLink).toContainText("Next");
+        const nextHue = await nextLink.evaluate((el) =>
+          getComputedStyle(el).getPropertyValue("--domain-hue").trim(),
+        );
+        expect(nextHue).toBe(item.nextHue);
+      }
+
+      const sizes = await links.evaluateAll((nodes) =>
+        nodes.map((el) => {
+          const rect = el.getBoundingClientRect();
+          return { w: rect.width, h: rect.height };
+        }),
+      );
+      for (const size of sizes) {
+        expect(size.w).toBeGreaterThanOrEqual(44);
+        expect(size.h).toBeGreaterThanOrEqual(44);
+      }
+
+      await expectNoHorizontalOverflow(
+        page,
+        `Horizontal overflow in ProjectPager on ${item.route} (${viewport.name})`,
+      );
     }
   }
 });
