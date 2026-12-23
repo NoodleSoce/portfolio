@@ -30,6 +30,8 @@ interface CspViolationRecord {
 declare global {
   interface Window {
     __cspViolations?: CspViolationRecord[];
+    __rafCallbackCount?: number;
+    __shadowBlurWrites?: number;
   }
 }
 
@@ -2200,6 +2202,348 @@ test("project page /projects/stm32-env-monitor renders native MathML with zero K
         page.off("pageerror", onPageError);
         page.off("request", onRequest);
       }
+    }
+  }
+});
+
+test("WorkbenchHero mobile (390x844) avoids desktop canvas chunk, passes axe/CSP, and lazily loads on widening >= 768px", async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  const engineChunkPattern = /\/_astro\/engine\.[A-Za-z0-9_-]+\.js$/;
+  const heroEntryPattern = /\/_astro\/WorkbenchHero\..+\.js$/;
+
+  // 1. Mobile (390x844) in both Light & Dark: zero desktop engine chunk requests, clean a11y/CSP
+  for (const theme of THEMES) {
+    const consoleErrors: string[] = [];
+    const consoleCspMessages: string[] = [];
+    const pageErrors: string[] = [];
+    const engineRequests: string[] = [];
+    let heroEntryUrl = "";
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+
+    const onConsole = (msg: ConsoleMessage) => {
+      const text = msg.text();
+      if (msg.type() === "error") consoleErrors.push(text);
+      if (/content security policy|\bcsp\b/i.test(text)) {
+        consoleCspMessages.push(`[${msg.type()}] ${text}`);
+      }
+    };
+    const onPageError = (error: Error) => {
+      pageErrors.push(error.message);
+    };
+    const onRequest = (req: { url: () => string }) => {
+      const url = req.url();
+      if (engineChunkPattern.test(url)) {
+        engineRequests.push(url);
+      }
+      if (heroEntryPattern.test(url)) {
+        heroEntryUrl = url;
+      }
+    };
+
+    page.on("console", onConsole);
+    page.on("pageerror", onPageError);
+    page.on("request", onRequest);
+
+    try {
+      await page.goto("/", { waitUntil: "networkidle" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+      const hero = page.locator("[data-workbench-hero]");
+      await expect(hero).toHaveAttribute("data-wb-state", "ready");
+      await expect(hero).toHaveAttribute("data-wb-mode", "mobile-grid");
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await expect(hero.locator("[data-wb-canvas]")).toBeHidden();
+
+      // Mobile interaction works cleanly without fetching the desktop Canvas engine chunk
+      await hero.locator('[data-wb-mobile-card][data-wb-prop="robot-car"]').click();
+      await expect(hero.locator('[data-wb-detail="robot-car"]')).toBeVisible();
+      await hero.locator('[data-wb-detail="robot-car"] [data-wb-close]').click();
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+
+      expect(
+        engineRequests,
+        `Expected zero desktop workbench engine requests on mobile (${theme})`,
+      ).toEqual([]);
+
+      const loadedScripts = await page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((name) => name.includes("/_astro/") && name.endsWith(".js")),
+      );
+      expect(loadedScripts.some((url) => engineChunkPattern.test(url))).toBe(false);
+
+      const resolvedEntryUrl =
+        heroEntryUrl || loadedScripts.find((url) => heroEntryPattern.test(url)) || "";
+      expect(resolvedEntryUrl).not.toBe("");
+      const entryRes = await request.get(resolvedEntryUrl);
+      expect(entryRes.status()).toBe(200);
+      const entryBytes = (await entryRes.body()).byteLength;
+      expect(entryBytes).toBeGreaterThan(0);
+      expect(entryBytes).toBeLessThan(8000);
+
+      const mobileAxe = await new AxeBuilder({ page })
+        .include('[data-home-section="workbench-hero"]')
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      expect(mobileAxe.violations).toEqual([]);
+
+      const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(consoleCspMessages).toEqual([]);
+      expect(domCspViolations).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+      page.off("request", onRequest);
+    }
+  }
+
+  // 2. Widening viewport past 768px lazily fetches and mounts the desktop Canvas engine once
+  const lazyEngineRequests: string[] = [];
+  const onLazyRequest = (req: { url: () => string }) => {
+    if (engineChunkPattern.test(req.url())) {
+      lazyEngineRequests.push(req.url());
+    }
+  };
+  page.on("request", onLazyRequest);
+  try {
+    const hero = page.locator("[data-workbench-hero]");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+    await expect
+      .poll(() =>
+        hero.locator("[data-wb-canvas]").evaluate((node) => (node as HTMLCanvasElement).width),
+      )
+      .toBeGreaterThanOrEqual(1400);
+    expect(lazyEngineRequests).toHaveLength(1);
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+
+    // Narrowing back below 768px disposes backing buffers; widening again reuses loaded module
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(hero).toHaveAttribute("data-wb-mode", "mobile-grid");
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+    const disposedSize = await hero.locator("[data-wb-canvas]").evaluate((node) => {
+      const c = node as HTMLCanvasElement;
+      return { w: c.width, h: c.height };
+    });
+    expect(disposedSize).toEqual({ w: 0, h: 0 });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+    await expect
+      .poll(() =>
+        hero.locator("[data-wb-canvas]").evaluate((node) => (node as HTMLCanvasElement).width),
+      )
+      .toBeGreaterThanOrEqual(1400);
+    expect(lazyEngineRequests).toHaveLength(1);
+  } finally {
+    page.off("request", onLazyRequest);
+  }
+});
+
+test("WorkbenchHero desktop (1440x900) renders Light/Dark canvas with zero shadowBlur, responds to pointer/keyboard, and settles rAF to 0 FPS", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    window.__rafCallbackCount = 0;
+    window.__shadowBlurWrites = 0;
+
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+
+    const origRaf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback: FrameRequestCallback): number =>
+      origRaf((timestamp) => {
+        window.__rafCallbackCount = (window.__rafCallbackCount ?? 0) + 1;
+        callback(timestamp);
+      });
+
+    const desc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "shadowBlur");
+    if (desc?.set && desc.get) {
+      const origGet = desc.get;
+      const origSet = desc.set;
+      Object.defineProperty(CanvasRenderingContext2D.prototype, "shadowBlur", {
+        configurable: true,
+        enumerable: desc.enumerable ?? true,
+        get() {
+          return origGet.call(this);
+        },
+        set(value: number) {
+          if (Number(value) > 0) {
+            window.__shadowBlurWrites = (window.__shadowBlurWrites ?? 0) + 1;
+          }
+          origSet.call(this, value);
+        },
+      });
+    }
+  });
+
+  const engineChunkPattern = /\/_astro\/engine\.[A-Za-z0-9_-]+\.js$/;
+
+  const measureIdleRafDelta = async (): Promise<number> =>
+    page.evaluate(async () => {
+      const start = window.__rafCallbackCount ?? 0;
+      await new Promise<void>((resolve) => {
+        window.setTimeout(() => resolve(), 250);
+      });
+      return (window.__rafCallbackCount ?? 0) - start;
+    });
+
+  const readCanvasMatLuma = async (): Promise<number> =>
+    page.locator("[data-wb-canvas]").evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || canvas.width === 0 || canvas.height === 0) return -1;
+      // Offset 12px from the center major grid intersection to sample open ESD mat fill
+      const [r = 0, g = 0, b = 0] = ctx.getImageData(
+        Math.floor(canvas.width * 0.5) + 12,
+        Math.floor(canvas.height * 0.5) + 12,
+        1,
+        1,
+      ).data;
+      return (r + g + b) / 3;
+    });
+
+  for (const theme of THEMES) {
+    const consoleErrors: string[] = [];
+    const consoleCspMessages: string[] = [];
+    const pageErrors: string[] = [];
+    const engineRequests: string[] = [];
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+
+    const onConsole = (msg: ConsoleMessage) => {
+      const text = msg.text();
+      if (msg.type() === "error") consoleErrors.push(text);
+      if (/content security policy|\bcsp\b/i.test(text)) {
+        consoleCspMessages.push(`[${msg.type()}] ${text}`);
+      }
+    };
+    const onPageError = (error: Error) => {
+      pageErrors.push(error.message);
+    };
+    const onRequest = (req: { url: () => string }) => {
+      if (engineChunkPattern.test(req.url())) {
+        engineRequests.push(req.url());
+      }
+    };
+
+    page.on("console", onConsole);
+    page.on("pageerror", onPageError);
+    page.on("request", onRequest);
+
+    try {
+      await page.goto("/", { waitUntil: "networkidle" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+      const hero = page.locator("[data-workbench-hero]");
+      await expect(hero).toHaveAttribute("data-wb-state", "ready");
+      await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      const loadedEngineScripts = await page.evaluate(() =>
+        performance
+          .getEntriesByType("resource")
+          .map((entry) => entry.name)
+          .filter((name) => /\/_astro\/engine\.[A-Za-z0-9_-]+\.js$/.test(name)),
+      );
+      expect(engineRequests.length + loadedEngineScripts.length).toBeGreaterThanOrEqual(1);
+
+      // Verify theme-appropriate canvas paint
+      const initialLuma = await readCanvasMatLuma();
+      if (theme === "light") {
+        expect(initialLuma).toBeGreaterThan(180);
+      } else {
+        expect(initialLuma).toBeGreaterThanOrEqual(0);
+        expect(initialLuma).toBeLessThan(70);
+      }
+
+      // Initial idle state runs at 0 FPS (zero rAF callbacks while untouched)
+      expect(await measureIdleRafDelta()).toBe(0);
+
+      // Pointer parallax wakes rAF and settles cleanly back to 0 FPS once stationary
+      const beforePointer = await page.evaluate(() => window.__rafCallbackCount ?? 0);
+      await page.mouse.move(280, 260);
+      await page.mouse.move(1140, 620);
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      const afterPointer = await page.evaluate(() => window.__rafCallbackCount ?? 0);
+      expect(afterPointer).toBeGreaterThan(beforePointer);
+      expect(await measureIdleRafDelta()).toBe(0);
+
+      // Keyboard focus + Enter opens inspection, wakes rAF, and settles back to 0 FPS
+      const beforeKeyboard = await page.evaluate(() => window.__rafCallbackCount ?? 0);
+      const robotHotspot = hero.locator('[data-wb-hotspot][data-wb-prop="robot-car"]');
+      await robotHotspot.focus();
+      await page.keyboard.press("Enter");
+      await expect(hero).toHaveAttribute("data-wb-selected", "robot-car");
+      await expect(hero.locator('[data-wb-detail="robot-car"]')).toBeVisible();
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      const afterKeyboard = await page.evaluate(() => window.__rafCallbackCount ?? 0);
+      expect(afterKeyboard).toBeGreaterThan(beforeKeyboard);
+      expect(await measureIdleRafDelta()).toBe(0);
+
+      // Escape dismisses inspection and settles back to 0 FPS
+      await page.keyboard.press("Escape");
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      expect(await measureIdleRafDelta()).toBe(0);
+
+      // Theme toggle repaints canvas cleanly and returns to 0 FPS
+      const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
+      const flippedTheme = theme === "light" ? "dark" : "light";
+      await heroToggle.click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", flippedTheme);
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await expect
+        .poll(() => readCanvasMatLuma())
+        .toBeGreaterThanOrEqual(flippedTheme === "light" ? 180 : 0);
+      if (flippedTheme === "dark") {
+        await expect.poll(() => readCanvasMatLuma()).toBeLessThan(70);
+      }
+      expect(await measureIdleRafDelta()).toBe(0);
+
+      // Restore theme override so next iteration honors emulated colorScheme
+      await heroToggle.click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await page.evaluate(() => localStorage.removeItem("drafting-bench-theme"));
+
+      // Zero per-frame (or bake-time) ctx.shadowBlur > 0 writes across the entire session
+      const shadowBlurWrites = await page.evaluate(() => window.__shadowBlurWrites ?? -1);
+      expect(shadowBlurWrites).toBe(0);
+
+      const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+      expect(consoleErrors).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(consoleCspMessages).toEqual([]);
+      expect(domCspViolations).toEqual([]);
+    } finally {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+      page.off("request", onRequest);
     }
   }
 });

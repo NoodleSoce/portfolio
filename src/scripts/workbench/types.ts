@@ -64,6 +64,8 @@ export interface PropLayout {
   readonly shortLabel: string;
 }
 
+export type PropLayouts = Readonly<Record<WorkbenchPropId, PropLayout>>;
+
 export interface PropAnimState {
   hover: number;
   select: number;
@@ -72,13 +74,27 @@ export interface PropAnimState {
 export interface WorkbenchRenderState {
   readonly width: number;
   readonly height: number;
-  readonly time: number;
-  readonly parallaxX: number;
-  readonly parallaxY: number;
   readonly hoveredId: WorkbenchPropId | null;
   readonly selectedId: WorkbenchPropId | null;
   readonly reducedMotion: boolean;
   readonly anims: Readonly<Record<WorkbenchPropId, PropAnimState>>;
+}
+
+export interface WorkbenchEngineOptions {
+  readonly root: HTMLElement;
+  readonly stage: HTMLElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly desktopHotspots: readonly HTMLButtonElement[];
+  readonly initialHoveredId: WorkbenchPropId | null;
+  readonly initialSelectedId: WorkbenchPropId | null;
+  readonly initialReducedMotion: boolean;
+}
+
+export interface WorkbenchEngineHandle {
+  setInteractionState(hoveredId: WorkbenchPropId | null, selectedId: WorkbenchPropId | null): void;
+  setReducedMotion(reducedMotion: boolean): void;
+  setDesktop(isDesktop: boolean): void;
+  dispose(): void;
 }
 
 export function isWorkbenchPropId(value: string | undefined): value is WorkbenchPropId {
@@ -90,10 +106,7 @@ export function isWorkbenchPropId(value: string | undefined): value is Workbench
   );
 }
 
-export function computePropLayouts(
-  width: number,
-  height: number,
-): Readonly<Record<WorkbenchPropId, PropLayout>> {
+export function computePropLayouts(width: number, height: number): PropLayouts {
   const unit = Math.max(0.56, Math.min(1.12, Math.min(width / 1440, height / 900)));
 
   const leftX = width * (width < 1024 ? 0.165 : 0.172);

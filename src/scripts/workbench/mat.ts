@@ -3,6 +3,7 @@ import {
   drawExtrudedBox,
   drawExtrudedCylinder,
   type LocalFrame,
+  ShadowSpriteCache,
   traceRoundRect,
   withTopPlane,
 } from "./geometry";
@@ -209,6 +210,7 @@ function drawXl830lMultimeter(
   width: number,
   height: number,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
 ): void {
   if (width < 1080) return;
 
@@ -266,7 +268,7 @@ function drawXl830lMultimeter(
     lineWidth: 1,
     radius: 8,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -367,6 +369,7 @@ function drawEsdGroundSnap(
   width: number,
   height: number,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
 ): void {
   if (width < 1080) return;
 
@@ -404,7 +407,7 @@ function drawEsdGroundSnap(
     side: palette.darkChassisSide,
     stroke: palette.metalSide,
     lineWidth: 0.9,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -422,7 +425,13 @@ export function renderStaticMatLayer(
   height: number,
   palette: WorkbenchPalette,
 ): void {
-  drawEsdGridAndRulers(ctx, width, height, palette);
-  drawXl830lMultimeter(ctx, width, height, palette);
-  drawEsdGroundSnap(ctx, width, height, palette);
+  const matShadows = new ShadowSpriteCache();
+  matShadows.setColors(palette.shadowCast, palette.inkPrimary);
+  try {
+    drawEsdGridAndRulers(ctx, width, height, palette);
+    drawXl830lMultimeter(ctx, width, height, palette, matShadows);
+    drawEsdGroundSnap(ctx, width, height, palette, matShadows);
+  } finally {
+    matShadows.clear();
+  }
 }

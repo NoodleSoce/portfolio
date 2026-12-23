@@ -3,11 +3,18 @@ import {
   drawExtrudedCylinder,
   type LocalFrame,
   projectPoint,
+  type ShadowSpriteCache,
   type TopDownCamera,
   traceRoundRect,
   withTopPlane,
 } from "./geometry";
-import type { PropLayout, WorkbenchPalette, WorkbenchPropId, WorkbenchRenderState } from "./types";
+import type {
+  PropLayout,
+  PropLayouts,
+  WorkbenchPalette,
+  WorkbenchPropId,
+  WorkbenchRenderState,
+} from "./types";
 
 function makeFrame(layout: PropLayout, liftZ: number): LocalFrame {
   return {
@@ -24,6 +31,7 @@ function drawRobotCar3D(
   cam: TopDownCamera,
   layout: PropLayout,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
   liftZ: number,
   steerAngle: number,
 ): void {
@@ -36,7 +44,7 @@ function drawRobotCar3D(
     stroke: palette.metalSide,
     lineWidth: 0.7,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
   drawExtrudedBox(ctx, cam, frame, 60, 0, 7, 124, 4, 8.5, {
@@ -74,7 +82,7 @@ function drawRobotCar3D(
       lineWidth: 1,
       radius: 5,
       shadowAmbient: palette.shadowAmbient,
-      shadowCast: palette.shadowCast,
+      shadowCache,
       castShadow: true,
     });
 
@@ -101,7 +109,7 @@ function drawRobotCar3D(
     lineWidth: 1,
     radius: 10,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -237,8 +245,9 @@ function drawStm32Monitor3D(
   cam: TopDownCamera,
   layout: PropLayout,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
   liftZ: number,
-  time: number,
+  activeStrength: number,
   reducedMotion: boolean,
 ): void {
   const frame = makeFrame(layout, liftZ);
@@ -284,7 +293,7 @@ function drawStm32Monitor3D(
     lineWidth: 1,
     radius: 3.5,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -359,7 +368,7 @@ function drawStm32Monitor3D(
     lineWidth: 1,
     radius: 3,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -384,8 +393,7 @@ function drawStm32Monitor3D(
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText("Temp: 24.50 C", 20, -37);
-    const cursorOn = reducedMotion || Math.floor(time * 1.6) % 2 === 0;
-    ctx.fillText(cursorOn ? "Normal_" : "Normal ", 20, -24);
+    ctx.fillText("Normal_", 20, -24);
   });
 
   // Gold 16-pin header pads along top edge of LCD PCB
@@ -406,7 +414,7 @@ function drawStm32Monitor3D(
     lineWidth: 1,
     radius: 3,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -428,18 +436,19 @@ function drawStm32Monitor3D(
       ctx.fillText(s.label, s.x + 5, 24);
     }
 
-    // PA4-PA7 status/alert LED row (PA4 lit steady/subtle pulse)
-    const ledPulse = reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(time * 2.6);
+    // PA4-PA7 status/alert LED row (PA4 steady lit, intensifies on hover/select)
+    const ledGlow = reducedMotion ? 1 : 0.85 + 0.15 * activeStrength;
     for (let i = 0; i < 4; i += 1) {
       const lx = 14 + i * 16;
       const ly = 44;
       ctx.beginPath();
       ctx.arc(lx, ly, 4.4, 0, Math.PI * 2);
       if (i === 0) {
+        ctx.save();
         ctx.fillStyle = palette.ledGreen;
-        ctx.globalAlpha = ledPulse;
+        ctx.globalAlpha *= ledGlow;
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.restore();
       } else {
         ctx.fillStyle = palette.metalSide;
         ctx.fill();
@@ -485,8 +494,9 @@ function drawEliteBookServer3D(
   cam: TopDownCamera,
   layout: PropLayout,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
   liftZ: number,
-  time: number,
+  activeStrength: number,
   reducedMotion: boolean,
 ): void {
   const frame = makeFrame(layout, liftZ);
@@ -502,13 +512,13 @@ function drawEliteBookServer3D(
     ctx.stroke();
 
     // Subtle braid sheen
+    ctx.save();
     ctx.strokeStyle = palette.metalHighlight;
-    ctx.globalAlpha = 0.25;
+    ctx.globalAlpha *= 0.25;
     ctx.lineWidth = 1.2;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
+    ctx.restore();
   });
 
   // USB-C to RJ-45 Ethernet dongle plugged into right chassis edge
@@ -519,7 +529,7 @@ function drawEliteBookServer3D(
     lineWidth: 0.9,
     radius: 2.5,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -532,18 +542,19 @@ function drawEliteBookServer3D(
     lineWidth: 1.1,
     radius: 9,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
   withTopPlane(ctx, cam, frame, 15.2, () => {
     // Precision chamfered inner lid perimeter line
+    ctx.save();
     traceRoundRect(ctx, -114, -68, 204, 136, 7);
     ctx.strokeStyle = palette.metalHighlight;
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha *= 0.5;
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
     // Subtle diagonal anodized brushed-metal light band
     ctx.save();
@@ -553,7 +564,7 @@ function drawEliteBookServer3D(
     grad.addColorStop(0, "transparent");
     grad.addColorStop(0.45, palette.metalHighlight);
     grad.addColorStop(0.55, "transparent");
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha *= 0.22;
     ctx.fillStyle = grad;
     ctx.fillRect(-118, -72, 212, 144);
     ctx.restore();
@@ -584,28 +595,31 @@ function drawEliteBookServer3D(
     ctx.fillStyle = palette.inkSecondary;
     ctx.fillText("PODMAN QUADLETS · IN PROGRESS", 84, 63);
 
-    // Front-left power & disk LEDs
-    const powerGlow = reducedMotion ? 1 : 0.65 + 0.35 * Math.sin(time * 2.1);
+    // Front-left power & disk LEDs (steady at rest, brighten on hover/select)
+    const powerGlow = reducedMotion ? 1 : 0.86 + 0.14 * activeStrength;
+    ctx.save();
     ctx.beginPath();
     ctx.arc(-96, 60, 2.8, 0, Math.PI * 2);
     ctx.fillStyle = palette.ledGreen;
-    ctx.globalAlpha = powerGlow;
+    ctx.globalAlpha *= powerGlow;
     ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.restore();
 
-    const activityOn = reducedMotion || Math.sin(time * 7.5) > 0.35;
+    const diskGlow = reducedMotion ? 1 : 0.65 + 0.35 * activeStrength;
+    ctx.save();
     ctx.beginPath();
     ctx.arc(-86, 60, 2.3, 0, Math.PI * 2);
-    ctx.fillStyle = activityOn ? palette.ledAmber : palette.metalSide;
+    ctx.fillStyle = palette.ledAmber;
+    ctx.globalAlpha *= diskGlow;
     ctx.fill();
+    ctx.restore();
   });
 
   // Ethernet link LED on the RJ-45 dongle
   withTopPlane(ctx, cam, frame, 11.2, () => {
-    const linkBlink = reducedMotion || Math.sin(time * 5.2) > -0.2;
     ctx.beginPath();
     ctx.arc(122, -14, 2.4, 0, Math.PI * 2);
-    ctx.fillStyle = linkBlink ? palette.ledGreen : palette.darkChassisTop;
+    ctx.fillStyle = palette.ledGreen;
     ctx.fill();
   });
 }
@@ -615,6 +629,7 @@ function drawCvSheet3D(
   cam: TopDownCamera,
   layout: PropLayout,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
   liftZ: number,
 ): void {
   const frame = makeFrame(layout, liftZ);
@@ -631,7 +646,7 @@ function drawCvSheet3D(
     lineWidth: 0.7,
     radius: 1.5,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -643,7 +658,7 @@ function drawCvSheet3D(
     lineWidth: 0.9,
     radius: 1.5,
     shadowAmbient: palette.shadowAmbient,
-    shadowCast: palette.shadowCast,
+    shadowCache,
     castShadow: true,
   });
 
@@ -816,13 +831,15 @@ function drawReticleAndLeader(
 export function renderWorkbenchProps(
   ctx: CanvasRenderingContext2D,
   cam: TopDownCamera,
-  layouts: Readonly<Record<WorkbenchPropId, PropLayout>>,
+  layouts: PropLayouts,
   palette: WorkbenchPalette,
+  shadowCache: ShadowSpriteCache,
   state: WorkbenchRenderState,
 ): void {
   const renderSingle = (id: WorkbenchPropId): void => {
     const layout = layouts[id];
     const anim = state.anims[id];
+    const activeStrength = Math.max(anim.hover, anim.select);
     const liftZ = state.reducedMotion ? 0 : anim.hover * 7 + anim.select * 11;
     const dimmed = state.selectedId !== null && state.selectedId !== id;
 
@@ -833,20 +850,36 @@ export function renderWorkbenchProps(
 
     switch (id) {
       case "robot-car": {
-        const steer = state.reducedMotion
-          ? 0
-          : (anim.hover * 0.14 + anim.select * 0.18) * Math.sin(state.time * 1.4 + 0.8);
-        drawRobotCar3D(ctx, cam, layout, palette, liftZ, steer);
+        const steer = state.reducedMotion ? 0 : anim.hover * 0.12 + anim.select * 0.16;
+        drawRobotCar3D(ctx, cam, layout, palette, shadowCache, liftZ, steer);
         break;
       }
       case "stm32-env-monitor":
-        drawStm32Monitor3D(ctx, cam, layout, palette, liftZ, state.time, state.reducedMotion);
+        drawStm32Monitor3D(
+          ctx,
+          cam,
+          layout,
+          palette,
+          shadowCache,
+          liftZ,
+          activeStrength,
+          state.reducedMotion,
+        );
         break;
       case "debian-home-server":
-        drawEliteBookServer3D(ctx, cam, layout, palette, liftZ, state.time, state.reducedMotion);
+        drawEliteBookServer3D(
+          ctx,
+          cam,
+          layout,
+          palette,
+          shadowCache,
+          liftZ,
+          activeStrength,
+          state.reducedMotion,
+        );
         break;
       case "cv-about":
-        drawCvSheet3D(ctx, cam, layout, palette, liftZ);
+        drawCvSheet3D(ctx, cam, layout, palette, shadowCache, liftZ);
         break;
     }
 
