@@ -11,36 +11,32 @@ const backQuickSections = NAV_LINKS.filter(
 );
 
 const githubHref = githubChannel?.href ?? SITE.githubHref;
-const githubDisplay = githubChannel?.value ?? "github.com/NoodleSoce";
 const portfolioDisplay = SITE.portfolioUrl.replace(/^https?:\/\//, "");
 const cvHref = cvChannel?.href ?? SITE.cvHref;
 const aboutHref = aboutSection?.href ?? "/about";
 const aboutLabel = aboutSection?.label ?? "About";
 
-const FOCUS_AREAS = [
+const CARD_SUMMARY_ITEMS = [
   {
     index: "01",
-    title: "Embedded Systems & Bare-Metal C",
-    detail:
-      "STM32 microcontrollers, direct register I/O, ADC sensing, and register-level C firmware.",
+    title: "STM32L476RG Monitor · COE 241L",
+    detail: "Bare-metal C, 12-bit ADC1, LCD, and Rust-WASM behavioral model.",
   },
   {
     index: "02",
-    title: "Self-Hosted Linux Infrastructure",
-    detail:
-      "Headless Debian, native systemd services, rootless Podman Quadlets, and private remote access.",
+    title: "Debian Home Server · In Progress",
+    detail: "Headless Debian 13.8, systemd core, and rootless Podman Quadlets.",
   },
   {
     index: "03",
-    title: "Autonomous Hardware Prototyping",
-    detail:
-      "3D-printed chassis design, Arduino motor control, and browser-modeled closed-loop dynamics.",
+    title: "Robot Car · NGN 110 (2nd / 700+)",
+    detail: "FreeCAD PLA+ build, open-loop Arduino, and modeled Rev 2 sim.",
   },
 ] as const;
 ---
 
 <div
-  class="bc-root mx-auto w-full max-w-[58rem]"
+  class="bc-root mx-auto w-full max-w-[34rem] lg:mx-0"
   data-business-card
   data-card-state="initializing"
   data-card-settled="true"
@@ -49,16 +45,14 @@ const FOCUS_AREAS = [
   data-pointer-active="false"
   data-reduced-motion="false"
 >
-  <div class="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between">
-    <div class="min-w-0 flex-1">
-      <slot name="header" />
-    </div>
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <p class="font-mono text-xs tracking-wider text-ink-secondary">ID-1 · 1.58:1 · Drag or flip</p>
 
     <button
       type="button"
       data-card-flip
       aria-pressed="false"
-      class="bc-flip-btn inline-flex min-h-11 min-w-[8.5rem] shrink-0 self-end items-center justify-center gap-2 rounded-sm border border-border-strong bg-elevated px-4 font-mono text-xs font-medium text-ink-primary sm:self-auto"
+      class="bc-flip-btn inline-flex min-h-11 min-w-[7.75rem] shrink-0 items-center justify-center gap-2 rounded-sm border border-border-strong bg-elevated px-3.5 font-mono text-xs font-medium text-ink-primary"
     >
       <svg
         class="size-3.5 shrink-0"
@@ -87,18 +81,18 @@ const FOCUS_AREAS = [
       <span class="bc-edge bc-edge-left" aria-hidden="true"></span>
       <span class="bc-edge bc-edge-right" aria-hidden="true"></span>
 
-      <!-- Front Face: Drafting Paper / Anodized Carbon Engineering Card -->
+      <!-- Front Face: Credential & Direct Links Card -->
       <article
-        class="bc-face bc-face-front relative flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-lg p-8 sm:p-10 md:min-h-[29rem] lg:min-h-[31rem]"
+        class="bc-face bc-face-front relative flex flex-col justify-between gap-5 overflow-hidden rounded-lg p-6 sm:aspect-[85.6/54] sm:gap-4 sm:p-7"
         data-card-face="front"
-        aria-label="Business card front: contact details"
+        aria-label="Engineering card front: credential and links"
       >
         <CornerMarks />
         <div class="bc-sheen" aria-hidden="true"></div>
 
-        <div class="relative z-10 flex flex-1 flex-col justify-between gap-7">
+        <div class="relative z-10 flex flex-1 flex-col justify-between gap-4 sm:gap-3">
           <header
-            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border-subtle pb-4 font-mono text-xs"
+            class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border-subtle pb-2.5 font-mono text-xs"
           >
             <div class="flex items-center gap-2">
               <span
@@ -107,70 +101,67 @@ const FOCUS_AREAS = [
               ></span>
               <span class="font-medium tracking-widest text-ink-primary">{SITE.handle}</span>
               <span class="text-ink-muted" aria-hidden="true">/</span>
-              <span class="uppercase tracking-wider text-ink-secondary">Front · Contact</span>
+              <span class="uppercase tracking-wider text-ink-secondary">Credential</span>
             </div>
             <span class="text-ink-secondary">{PROFILE.location}</span>
           </header>
 
-          <div class="space-y-5">
-            <div class="space-y-2">
-              <h3 class="text-3xl font-semibold leading-[1.06] tracking-tight text-ink-primary">
+          <div class="space-y-3">
+            <div class="space-y-1">
+              <h3
+                class="text-[clamp(1.6rem,2.4vw,2rem)] font-semibold leading-[1.08] tracking-tight text-ink-primary"
+              >
                 {SITE.name}
               </h3>
-              <p class="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-                Computer Engineering student at {PROFILE.institution}, UAE.
+              <p class="text-sm leading-snug text-ink-secondary">
+                B.S. Computer Engineering · {PROFILE.institution}
               </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
               <span
-                class="inline-flex items-center gap-2 rounded-sm border border-accent bg-accent-subtle px-3 py-1.5 font-medium text-ink-primary"
+                class="inline-flex items-center gap-1.5 rounded-sm border border-accent bg-accent-subtle px-2.5 py-1 font-medium text-ink-primary"
               >
                 <span
                   aria-hidden="true"
                   class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
                 ></span>
-                <span>Seeking 8-week Summer 2027 Internship (COE 497)</span>
+                <span>{PROFILE.targetRole}</span>
               </span>
               <span
-                class="rounded-sm border border-border-subtle bg-surface px-3 py-1.5 text-ink-secondary"
+                class="rounded-sm border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary"
               >
                 Expected May 2028
               </span>
             </div>
           </div>
 
-          <div class="space-y-3 border-t border-border-subtle pt-5">
-            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
-              <div
-                class="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 rounded-sm border border-border-subtle bg-surface px-4 py-2 font-mono text-xs sm:text-sm"
-              >
-                <span class="shrink-0 text-xs uppercase tracking-wider text-ink-secondary"
-                  >Contact</span
-                >
-                <span class="font-medium text-ink-primary">Email listed on CV PDF</span>
-              </div>
+          <div class="space-y-2.5 border-t border-border-subtle pt-3">
+            <div
+              class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs text-ink-secondary"
+            >
+              <span>STM32/C · Linux · Robotics</span>
+              <span class="break-all">{portfolioDisplay}</span>
+            </div>
 
+            <div class="flex flex-wrap items-center gap-2">
               <a
                 href={cvHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-front-primary inline-flex min-h-11 min-w-[9rem] shrink-0 items-center justify-center gap-2 rounded-sm border border-accent bg-accent-subtle px-4 font-mono text-xs font-medium text-ink-primary no-underline"
+                class="bc-front-primary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm border border-accent bg-accent-subtle px-3 font-mono text-xs font-medium text-ink-primary no-underline"
               >
                 <span>CV PDF</span>
                 <span aria-hidden="true">&#8599;</span>
               </a>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
               <a
                 href={githubHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline"
+                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
               >
                 <span>GitHub</span>
-                <span class="text-ink-secondary">{githubDisplay}</span>
                 <span aria-hidden="true">&#8599;</span>
               </a>
 
@@ -178,16 +169,15 @@ const FOCUS_AREAS = [
                 href={SITE.portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline"
+                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
               >
                 <span>Site</span>
-                <span class="break-all text-ink-secondary">{portfolioDisplay}</span>
                 <span aria-hidden="true">&#8599;</span>
               </a>
 
               <a
                 href={aboutHref}
-                class="bc-front-action inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-subtle bg-surface px-4 font-mono text-xs font-medium text-ink-primary no-underline"
+                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
               >
                 <span>{aboutLabel}</span>
                 <span aria-hidden="true">&rarr;</span>
@@ -197,11 +187,11 @@ const FOCUS_AREAS = [
         </div>
       </article>
 
-      <!-- Back Face: Drafting Paper Spec Cardstock (Light) / Anodized Carbon Spec (Dark) -->
+      <!-- Back Face: Plain-English Build Summary & Contact Note -->
       <article
-        class="bc-face bc-face-back relative flex min-h-[26rem] flex-col justify-between gap-6 overflow-hidden rounded-lg p-8 sm:p-10 md:min-h-[29rem] lg:min-h-[31rem]"
+        class="bc-face bc-face-back relative flex flex-col justify-between gap-4 overflow-hidden rounded-lg p-6 sm:aspect-[85.6/54] sm:gap-3 sm:p-7"
         data-card-face="back"
-        aria-label="Business card back: hardware and technical focus"
+        aria-label="Engineering card back: project summary and contact note"
         inert
         aria-hidden="true"
       >
@@ -244,9 +234,9 @@ const FOCUS_AREAS = [
 
         <div class="bc-sheen" aria-hidden="true"></div>
 
-        <div class="relative z-10 flex flex-1 flex-col justify-between gap-6">
+        <div class="relative z-10 flex flex-1 flex-col justify-between gap-3 sm:gap-2.5">
           <header
-            class="bc-back-divider flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b pb-4 font-mono text-xs"
+            class="bc-back-divider flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b pb-2.5 font-mono text-xs"
           >
             <div class="flex items-center gap-2">
               <span
@@ -255,43 +245,37 @@ const FOCUS_AREAS = [
               ></span>
               <span class="font-medium tracking-widest text-ink-primary">{SITE.handle}</span>
               <span class="text-ink-muted" aria-hidden="true">/</span>
-              <span class="uppercase tracking-wider text-ink-secondary">Back · Spec</span>
+              <h3 class="bc-back-accent font-mono text-xs font-medium uppercase tracking-wider">
+                Back · Summary
+              </h3>
             </div>
-            <span class="text-ink-secondary">{PROFILE.program}</span>
+            <span class="text-ink-secondary">{PROFILE.location}</span>
           </header>
 
-          <div class="space-y-3.5">
-            <h3 class="bc-back-accent font-mono text-xs font-medium uppercase tracking-widest">
-              Technical Focus
-            </h3>
+          <ul class="grid gap-1.5">
+            {CARD_SUMMARY_ITEMS.map((item) => (
+              <li class="bc-back-pad flex items-baseline gap-2.5 rounded-sm px-3 py-1.5">
+                <span class="bc-back-accent shrink-0 font-mono text-xs font-medium tabular-nums">
+                  {item.index}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold leading-snug text-ink-primary">{item.title}</p>
+                  <p class="text-xs leading-snug text-ink-secondary">{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-            <ul class="grid gap-3">
-              {FOCUS_AREAS.map((area) => (
-                <li class="bc-back-pad flex items-start gap-3.5 rounded-sm px-4 py-3">
-                  <span class="bc-back-accent shrink-0 pt-0.5 font-mono text-xs font-medium tabular-nums">
-                    {area.index}
-                  </span>
-                  <div class="min-w-0 space-y-0.5">
-                    <p class="text-sm font-semibold leading-snug text-ink-primary sm:text-base">
-                      {area.title}
-                    </p>
-                    <p class="text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                      {area.detail}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div class="bc-back-divider space-y-2 border-t pt-2.5">
+            <p class="font-mono text-xs leading-snug text-ink-secondary">
+              Direct email contact is included on the 1-page CV PDF.
+            </p>
 
-          <div
-            class="bc-back-divider flex flex-wrap items-center justify-between gap-3 border-t pt-5"
-          >
-            <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               {backQuickSections.map((section) => (
                 <a
                   href={section.href}
-                  class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+                  class="bc-back-link inline-flex min-h-11 items-center gap-1 rounded-sm px-2.5 font-mono text-xs font-medium no-underline"
                 >
                   <span>{section.label}</span>
                   <span aria-hidden="true">&rarr;</span>
@@ -300,7 +284,7 @@ const FOCUS_AREAS = [
 
               <a
                 href={aboutHref}
-                class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+                class="bc-back-link inline-flex min-h-11 items-center gap-1 rounded-sm px-2.5 font-mono text-xs font-medium no-underline"
               >
                 <span>{aboutLabel}</span>
                 <span aria-hidden="true">&rarr;</span>
@@ -310,7 +294,7 @@ const FOCUS_AREAS = [
                 href={githubHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-back-link inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+                class="bc-back-link inline-flex min-h-11 items-center gap-1 rounded-sm px-2.5 font-mono text-xs font-medium no-underline"
               >
                 <span>GitHub</span>
                 <span aria-hidden="true">&#8599;</span>
@@ -320,14 +304,12 @@ const FOCUS_AREAS = [
                 href={cvHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="bc-back-link bc-back-link-accent inline-flex min-h-11 items-center gap-2 rounded-sm px-4 font-mono text-xs font-medium no-underline"
+                class="bc-back-link bc-back-link-accent inline-flex min-h-11 items-center gap-1 rounded-sm px-2.5 font-mono text-xs font-medium no-underline"
               >
                 <span>CV PDF</span>
                 <span aria-hidden="true">&#8599;</span>
               </a>
             </div>
-
-            <span class="font-mono text-xs text-ink-secondary">{PROFILE.location}</span>
           </div>
         </div>
       </article>
@@ -346,7 +328,7 @@ mountBusinessCards();
 
 <style>
 .bc-root {
-  --card-depth: 8px;
+  --card-depth: 6px;
   --card-edge-inset: 4px;
 
   --card-front-bg: var(--bg-elevated);
@@ -432,14 +414,14 @@ mountBusinessCards();
 
 @media (min-width: 48rem) {
   .bc-root {
-    --card-depth: 10px;
+    --card-depth: 8px;
   }
 }
 
 .bc-stage {
   position: relative;
-  perspective: 1800px;
-  padding-bottom: 1.5rem;
+  perspective: 1600px;
+  padding-bottom: 1.25rem;
   touch-action: pan-y;
   cursor: grab;
 }

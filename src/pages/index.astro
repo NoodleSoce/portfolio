@@ -3,7 +3,10 @@ import { getCollection } from "astro:content";
 import BusinessCard3D from "@components/home/BusinessCard3D.astro";
 import WorkbenchHero from "@components/home/WorkbenchHero.astro";
 import WorkSelector from "@components/home/WorkSelector.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
+import { PROFILE } from "@data/profile";
 import { buildWorkSelectorItems } from "@data/projects";
+import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
 const publishedProjects = await getCollection(
@@ -35,20 +38,79 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
     class="home-snap-section home-section-nav-pad drafting-rule-grid flex min-h-dvh items-center"
   >
     <div class="bench-container">
-      <BusinessCard3D>
-        <div slot="header" class="max-w-[38rem] space-y-1.5">
-          <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">
-            Contact &amp; Spec
-          </p>
-          <h2 id="engineering-card-heading" class="text-2xl font-semibold leading-tight">
-            Engineering Business Card
-          </h2>
-          <p class="text-sm leading-relaxed text-ink-secondary">
-            Direct contact links on the front, technical focus on the back. Drag to spin in 3D or
-            flip.
-          </p>
+      <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-12">
+        <div class="min-w-0 space-y-6">
+          <div class="max-w-[34rem] space-y-2">
+            <p class="font-mono text-xs uppercase tracking-widest text-ink-secondary">
+              Credential &amp; Spec
+            </p>
+            <h2 id="engineering-card-heading" class="text-2xl font-semibold leading-tight">
+              Engineering Card &amp; Availability
+            </h2>
+            <p class="text-sm leading-relaxed text-ink-secondary">
+              Current internship target and degree details alongside a 3D credential card. Flip the
+              card for a short summary of each build.
+            </p>
+          </div>
+
+          <aside
+            aria-label="Availability and quick specs"
+            data-availability-spec
+            class="max-w-[36rem] rounded-md border border-border-subtle bg-surface p-5 sm:p-6"
+          >
+            <dl class="divide-y divide-border-subtle">
+              <div class="pb-3.5">
+                <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
+                  Status / Target
+                </dt>
+                <dd
+                  class="mt-1 flex items-start gap-2 text-sm font-medium leading-snug text-ink-primary"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-accent"
+                  ></span>
+                  <span>Seeking 8-week Summer 2027 Internship (COE 497)</span>
+                </dd>
+              </div>
+
+              <div class="py-3.5">
+                <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
+                  Program &amp; Location
+                </dt>
+                <dd class="mt-1 text-sm leading-snug text-ink-primary">
+                  B.S. Computer Engineering · AUS · {PROFILE.location} · Expected May 2028
+                </dd>
+              </div>
+
+              <div class="pt-3.5">
+                <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">Focus</dt>
+                <dd class="mt-1 text-sm leading-snug text-ink-primary">
+                  Embedded Firmware (STM32/C) · Linux Infrastructure · Robotics
+                </dd>
+              </div>
+            </dl>
+
+            <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4">
+              <ButtonLink href={SITE.cvHref} variant="primary" external>
+                <span>Open 1-Page CV</span>
+                <span aria-hidden="true">&#8599;</span>
+              </ButtonLink>
+
+              <ButtonLink href={SITE.githubHref} variant="outline" external>
+                <span>GitHub</span>
+                <span aria-hidden="true">&#8599;</span>
+              </ButtonLink>
+            </div>
+
+            <p class="mt-3 font-mono text-xs leading-relaxed text-ink-secondary">
+              Contact email and GPA are listed on the 1-page CV PDF.
+            </p>
+          </aside>
         </div>
-      </BusinessCard3D>
+
+        <BusinessCard3D />
+      </div>
     </div>
   </section>
 </BaseLayout>

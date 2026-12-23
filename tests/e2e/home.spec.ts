@@ -76,21 +76,34 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(backFace).toHaveJSProperty("inert", true);
     await expect(backFace).toHaveAttribute("aria-hidden", "true");
 
-    // Bottom control bar is gone; Flip button is positioned in the top-right header above the 3D stage
+    // Bottom control bar is gone; Flip button is positioned above the scaled 3D stage in the right column
     await expect(card.locator("[data-card-side-label]")).toHaveCount(0);
     await expect(card.locator(".bc-edge")).toHaveCount(4);
-    const [flipBox, stageBoxForLayout, headingBox] = await Promise.all([
+    const specBlock = page.locator("[data-availability-spec]");
+    await expect(specBlock).toBeVisible();
+
+    const [flipBox, stageBoxForLayout, headingBox, specBox, frontBox] = await Promise.all([
       flipBtn.boundingBox(),
       stage.boundingBox(),
       page.locator("#engineering-card-heading").boundingBox(),
+      specBlock.boundingBox(),
+      frontFace.boundingBox(),
     ]);
     expect(flipBox).not.toBeNull();
     expect(stageBoxForLayout).not.toBeNull();
     expect(headingBox).not.toBeNull();
-    if (flipBox && stageBoxForLayout && headingBox) {
+    expect(specBox).not.toBeNull();
+    expect(frontBox).not.toBeNull();
+    if (flipBox && stageBoxForLayout && headingBox && specBox && frontBox) {
       expect(flipBox.y + flipBox.height).toBeLessThanOrEqual(stageBoxForLayout.y + 1);
       expect(flipBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
-      expect(stageBoxForLayout.width).toBeGreaterThanOrEqual(900);
+      expect(specBox.x + specBox.width).toBeLessThan(stageBoxForLayout.x);
+      // Scaled physical-card footprint (~32-36rem -> 512-576px, upper cap <= 600px) and ~1.58:1 ratio
+      expect(stageBoxForLayout.width).toBeGreaterThanOrEqual(512);
+      expect(stageBoxForLayout.width).toBeLessThanOrEqual(600);
+      const cardAspect = frontBox.width / frontBox.height;
+      expect(cardAspect).toBeGreaterThanOrEqual(1.48);
+      expect(cardAspect).toBeLessThanOrEqual(1.68);
     }
 
     // Zero blank mid-flip: both faces stay visibility: visible in 3D mode (hardware backface-visibility handles swap)
@@ -104,17 +117,29 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     });
     expect(faceVisibility).toEqual({ frontVis: "visible", backVis: "visible" });
 
-    // Privacy & truth checks on card copy, including register-level C firmware wording
-    const cardText = (await card.textContent()) ?? "";
-    expect(cardText).not.toContain("+971");
-    expect(cardText).not.toContain("3.28");
-    expect(cardText).not.toMatch(/tutamail/i);
-    expect(cardText).toContain("Email listed on CV PDF");
-    expect(cardText).toContain("register-level C firmware");
-    expect(cardText).not.toContain("deterministic C firmware");
+    // Privacy & truth checks across the full Section 3 (Availability & Spec + BusinessCard3D)
+    const section3Text = (await page.locator("#engineering-card").textContent()) ?? "";
+    expect(section3Text).not.toContain("+971");
+    expect(section3Text).not.toContain("3.28");
+    expect(section3Text).not.toMatch(/tutamail|linkedin/i);
+    expect(section3Text).not.toMatch(
+      /deterministic C firmware|register-level C firmware|register-accurate|bit-accurate|exact C|Timer IRQ|SUNLU/i,
+    );
+    expect(section3Text).not.toMatch(/delve|tapestry|cutting-edge|seamless|leveraging|testament/i);
+    expect(section3Text).toContain("Seeking 8-week Summer 2027 Internship (COE 497)");
+    expect(section3Text).toContain(
+      "B.S. Computer Engineering · AUS · Dubai, UAE · Expected May 2028",
+    );
+    expect(section3Text).toContain("Embedded Firmware (STM32/C) · Linux Infrastructure · Robotics");
+    expect(section3Text).toContain("Contact email and GPA are listed on the 1-page CV PDF.");
+    expect(section3Text).toContain("Direct email contact is included on the 1-page CV PDF.");
+    expect(section3Text).toContain("behavioral model");
+    expect(section3Text).toContain("In Progress");
+    expect(section3Text).toContain("open-loop");
+    expect(section3Text).toContain("modeled Rev 2");
 
-    // Verify front links, zero email/mailto/copy-email UI, and >= 44px touch targets
-    await expect(card.locator('a[href^="mailto:"]')).toHaveCount(0);
+    // Verify front links, availability links, zero email/mailto/copy-email UI, and >= 44px touch targets
+    await expect(page.locator('#engineering-card a[href^="mailto:"]')).toHaveCount(0);
     await expect(card.locator("[data-copy-email]")).toHaveCount(0);
     await expect(card.locator("[data-copy-status]")).toHaveCount(0);
     const frontGithubLink = frontFace.locator('a[href="https://github.com/NoodleSoce"]');
@@ -124,11 +149,13 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     ).toHaveCount(1);
     await expect(frontFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
     await expect(frontFace.locator('a[href="/about"]')).toHaveCount(1);
+    await expect(specBlock.locator('a[href="/omar-hamdan-cv.pdf"]')).toBeVisible();
+    await expect(specBlock.locator('a[href="https://github.com/NoodleSoce"]')).toBeVisible();
 
-    const frontTargets = await card.evaluate((el) =>
+    const sectionTargets = await page.locator("#engineering-card").evaluate((el) =>
       Array.from(
         el.querySelectorAll(
-          '[data-card-face="front"] a, [data-card-face="front"] button, [data-card-flip]',
+          '[data-availability-spec] a, [data-card-face="front"] a, [data-card-face="front"] button, [data-card-flip]',
         ),
       ).map((node) => {
         const rect = node.getBoundingClientRect();
@@ -139,11 +166,14 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
         };
       }),
     );
-    for (const target of frontTargets) {
-      expect(target.width, `Front target "${target.text}" width < 44px`).toBeGreaterThanOrEqual(44);
-      expect(target.height, `Front target "${target.text}" height < 44px`).toBeGreaterThanOrEqual(
+    for (const target of sectionTargets) {
+      expect(target.width, `Section 3 target "${target.text}" width < 44px`).toBeGreaterThanOrEqual(
         44,
       );
+      expect(
+        target.height,
+        `Section 3 target "${target.text}" height < 44px`,
+      ).toBeGreaterThanOrEqual(44);
     }
 
     // Idle hover tilt stays within +-5deg and settles smoothly back to 0deg on pointerleave
@@ -214,7 +244,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
       await expect(frontFace).toHaveJSProperty("inert", false);
       await expect(backFace).toHaveJSProperty("inert", true);
 
-      // Steep upward drag clamps rotX within 13deg and preserves clearance below the section heading
+      // Steep upward drag clamps rotX within 13deg and preserves clearance from toolbar and left spec column
       const steepBox = await stage.boundingBox();
       expect(steepBox).not.toBeNull();
       if (steepBox) {
@@ -232,14 +262,17 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
         );
         expect(Math.abs(steepRx)).toBeLessThanOrEqual(13.05);
 
-        const [headingRect, rotatorRect] = await Promise.all([
-          page.locator("#engineering-card-heading").boundingBox(),
+        const [flipRect, specRect, rotatorRect] = await Promise.all([
+          flipBtn.boundingBox(),
+          specBlock.boundingBox(),
           rotator.boundingBox(),
         ]);
-        expect(headingRect).not.toBeNull();
+        expect(flipRect).not.toBeNull();
+        expect(specRect).not.toBeNull();
         expect(rotatorRect).not.toBeNull();
-        if (headingRect && rotatorRect) {
-          expect(rotatorRect.y).toBeGreaterThan(headingRect.y + headingRect.height);
+        if (flipRect && specRect && rotatorRect) {
+          expect(rotatorRect.y).toBeGreaterThanOrEqual(flipRect.y + flipRect.height - 2);
+          expect(rotatorRect.x).toBeGreaterThan(specRect.x + specRect.width);
         }
 
         await page.mouse.up();
@@ -332,7 +365,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
       }));
       expect(tiltValues).toEqual({ rx: "0deg", ry: "0deg" });
 
-      // Dragging under reduced motion does not activate 3D drag state
+      // Dragging under reduced motion does not activate 3D drag state or trigger an unintended flip on release
       await page.mouse.move(reducedBox.x + reducedBox.width * 0.25, reducedBox.y + 80);
       await page.mouse.down();
       await page.mouse.move(reducedBox.x + reducedBox.width * 0.75, reducedBox.y + 80, {
@@ -340,6 +373,8 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
       });
       await expect(card).toHaveAttribute("data-dragging", "false");
       await page.mouse.up();
+      await waitForAnimationFrame(page);
+      await expect(card).toHaveAttribute("data-flipped", "false");
     }
 
     await flipBtn.click();
@@ -382,11 +417,66 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         });
 
-        // Front face overflow & axe check
+        // Front face overflow, zero clipping & axe check
         await expectNoHorizontalOverflow(
           page,
           `Horizontal overflow on front face at ${viewport.width}x${viewport.height} (${theme})`,
         );
+
+        // Measure the real content box inside each face (ignoring the decorative overflow-clipped .bc-sheen layer)
+        const measureFaceContentClip = async (faceLocator: typeof backFace) =>
+          faceLocator.evaluate((face) => {
+            const content = face.querySelector<HTMLElement>(":scope > .relative.z-10");
+            const faceRect = face.getBoundingClientRect();
+            const contentRect = content?.getBoundingClientRect();
+            const childrenClip = content
+              ? Array.from(content.querySelectorAll<HTMLElement>("a, button, h3, p, li")).some(
+                  (el) => {
+                    const r = el.getBoundingClientRect();
+                    return (
+                      r.right > faceRect.right + 1 ||
+                      r.left < faceRect.left - 1 ||
+                      r.bottom > faceRect.bottom + 1 ||
+                      r.top < faceRect.top - 1
+                    );
+                  },
+                )
+              : true;
+            return {
+              hasContent: Boolean(content),
+              scrollW: content?.scrollWidth ?? 0,
+              clientW: content?.clientWidth ?? 0,
+              scrollH: content?.scrollHeight ?? 0,
+              clientH: content?.clientHeight ?? 0,
+              contentOverflowsFace: contentRect
+                ? contentRect.right > faceRect.right + 1 || contentRect.bottom > faceRect.bottom + 1
+                : true,
+              childrenClip,
+              faceScrollH: face.scrollHeight,
+              faceClientH: face.clientHeight,
+            };
+          });
+
+        const frontClip = await measureFaceContentClip(card.locator('[data-card-face="front"]'));
+        expect(frontClip.hasContent, `Missing front content (${viewport.name}, ${theme})`).toBe(
+          true,
+        );
+        expect(
+          frontClip.scrollW,
+          `Front content horizontal clip (${viewport.name}, ${theme})`,
+        ).toBeLessThanOrEqual(frontClip.clientW + 1);
+        expect(
+          frontClip.scrollH,
+          `Front content vertical clip (${viewport.name}, ${theme})`,
+        ).toBeLessThanOrEqual(frontClip.clientH + 1);
+        expect(
+          frontClip.contentOverflowsFace,
+          `Front content overflows face bounds (${viewport.name}, ${theme})`,
+        ).toBe(false);
+        expect(
+          frontClip.childrenClip,
+          `Front child clipped outside face (${viewport.name}, ${theme})`,
+        ).toBe(false);
 
         await expectNoAxeViolations(page, {
           label: `Front face axe violations (${viewport.name}, ${theme})`,
@@ -398,6 +488,47 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
         await expect(card).toHaveAttribute("data-card-settled", "true");
         await expect(backFace).toBeVisible();
         await waitForAnimationFrame(page);
+
+        const backClip = await measureFaceContentClip(backFace);
+        expect(backClip.hasContent, `Missing back content (${viewport.name}, ${theme})`).toBe(true);
+        expect(
+          backClip.scrollW,
+          `Back content horizontal clip (${viewport.name}, ${theme})`,
+        ).toBeLessThanOrEqual(backClip.clientW + 1);
+        expect(
+          backClip.scrollH,
+          `Back content vertical clip (${viewport.name}, ${theme})`,
+        ).toBeLessThanOrEqual(backClip.clientH + 1);
+        expect(
+          backClip.contentOverflowsFace,
+          `Back content overflows face bounds (${viewport.name}, ${theme})`,
+        ).toBe(false);
+        expect(
+          backClip.childrenClip,
+          `Back child clipped outside face (${viewport.name}, ${theme})`,
+        ).toBe(false);
+
+        // Verify back face interactive links keep >= 44px hit targets
+        const backTargets = await backFace.evaluate((el) =>
+          Array.from(el.querySelectorAll("a, button")).map((node) => {
+            const rect = node.getBoundingClientRect();
+            return {
+              text: (node.textContent ?? "").trim().replace(/\s+/g, " "),
+              width: rect.width,
+              height: rect.height,
+            };
+          }),
+        );
+        for (const target of backTargets) {
+          expect(
+            target.width,
+            `Back target "${target.text}" width < 44px (${viewport.name}, ${theme})`,
+          ).toBeGreaterThanOrEqual(44);
+          expect(
+            target.height,
+            `Back target "${target.text}" height < 44px (${viewport.name}, ${theme})`,
+          ).toBeGreaterThanOrEqual(44);
+        }
 
         // Verify back face honors Light mode (light paper cardstock) vs Dark mode (anodized carbon)
         const backLuma = await backFace.evaluate((el) => {
@@ -1295,20 +1426,25 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     await expect(heroToggle).toHaveAttribute("aria-pressed", "false");
     await expect(heroToggle.locator("[data-theme-label]")).toHaveText("PAPER");
 
-    // Scroll to Section 3: heading clears sticky navbar and card fits cleanly in viewport
+    // Scroll to Section 3: heading, spec block, and scaled card fit cleanly inside viewport below sticky navbar
     await page.evaluate(() => {
       document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
     });
-    const [headerBox3, cardHeadingBox, cardStageBox] = await Promise.all([
+    const [headerBox3, cardHeadingBox, cardSpecBox, cardStageBox] = await Promise.all([
       header.boundingBox(),
       page.locator("#engineering-card-heading").boundingBox(),
+      page.locator("[data-availability-spec]").boundingBox(),
       page.locator("[data-card-stage]").boundingBox(),
     ]);
     expect(headerBox3).not.toBeNull();
     expect(cardHeadingBox).not.toBeNull();
+    expect(cardSpecBox).not.toBeNull();
     expect(cardStageBox).not.toBeNull();
-    if (headerBox3 && cardHeadingBox && cardStageBox) {
-      expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBox3.y + headerBox3.height + 8);
+    if (headerBox3 && cardHeadingBox && cardSpecBox && cardStageBox) {
+      const headerBottom = headerBox3.y + headerBox3.height;
+      expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
+      expect(cardStageBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
+      expect(cardSpecBox.y + cardSpecBox.height).toBeLessThanOrEqual(905);
       expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(905);
     }
 

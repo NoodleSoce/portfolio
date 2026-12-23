@@ -1,6 +1,6 @@
 import type { CollectionEntry } from "astro:content";
 import robotCarBench from "@assets/media/robot-car-bench.jpeg";
-import stm32ProteusSim from "@assets/media/stm32-proteus-sim..png";
+import stm32ProteusSim from "@assets/media/stm32-proteus-sim.png";
 import type { ImageMetadata } from "astro";
 import { DOMAIN_LABELS, type ProjectDomain } from "./domains";
 import { getLabHref, LABS, type LabGraphicId, type LabId } from "./labs";

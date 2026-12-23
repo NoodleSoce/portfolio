@@ -67,7 +67,18 @@ function initBusinessCard(root: HTMLElement): void {
   let dragTargetX = 0;
   let suppressNextClick = false;
   let suppressResetTimerId = 0;
+  let reducedPointerDown: { x: number; y: number } | null = null;
   const velocitySamples: VelocitySample[] = [];
+
+  const scheduleClickSuppressionReset = (): void => {
+    if (suppressResetTimerId !== 0) {
+      window.clearTimeout(suppressResetTimerId);
+    }
+    suppressResetTimerId = window.setTimeout(() => {
+      suppressResetTimerId = 0;
+      suppressNextClick = false;
+    }, 0);
+  };
 
   let rafId = 0;
   let lastFrameTime = 0;
@@ -153,8 +164,8 @@ function initBusinessCard(root: HTMLElement): void {
     }
     if (announce && flipStatus) {
       flipStatus.textContent = flipped
-        ? "Showing hardware spec back side of business card."
-        : "Showing contact front side of business card.";
+        ? "Showing project summary back side of engineering card."
+        : "Showing credential and links front side of engineering card.";
     }
     if (focusWasInHiddenFace) {
       flipButton.focus();
@@ -307,13 +318,7 @@ function initBusinessCard(root: HTMLElement): void {
     rotX = dragTargetX;
 
     // Clear click suppression after the current event turn so future clicks always work
-    if (suppressResetTimerId !== 0) {
-      window.clearTimeout(suppressResetTimerId);
-    }
-    suppressResetTimerId = window.setTimeout(() => {
-      suppressResetTimerId = 0;
-      suppressNextClick = false;
-    }, 0);
+    scheduleClickSuppressionReset();
 
     const releaseVelY = cancelled ? 0 : computeReleaseVelocity(performance.now());
     velocitySamples.length = 0;
@@ -360,6 +365,7 @@ function initBusinessCard(root: HTMLElement): void {
       stopLoop();
       activePointerId = null;
       dragStarted = false;
+      reducedPointerDown = null;
       root.dataset.dragging = "false";
       root.dataset.pointerActive = "false";
       hoverX = 0;
@@ -382,7 +388,13 @@ function initBusinessCard(root: HTMLElement): void {
 
   stage.addEventListener("pointerdown", (event: PointerEvent) => {
     suppressNextClick = false;
-    if (reducedMotion) return;
+    if (reducedMotion) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest(INTERACTIVE_SELECTOR)) return;
+      reducedPointerDown = { x: event.clientX, y: event.clientY };
+      return;
+    }
     if (event.pointerType === "mouse" && event.button !== 0) return;
 
     const target = event.target;
@@ -467,10 +479,23 @@ function initBusinessCard(root: HTMLElement): void {
   });
 
   stage.addEventListener("pointerup", (event: PointerEvent) => {
+    if (reducedMotion) {
+      if (
+        reducedPointerDown &&
+        Math.hypot(event.clientX - reducedPointerDown.x, event.clientY - reducedPointerDown.y) >
+          DRAG_THRESHOLD_PX
+      ) {
+        suppressNextClick = true;
+        scheduleClickSuppressionReset();
+      }
+      reducedPointerDown = null;
+      return;
+    }
     finishDrag(event, false);
   });
 
   stage.addEventListener("pointercancel", (event: PointerEvent) => {
+    reducedPointerDown = null;
     finishDrag(event, true);
     resetHover();
   });
