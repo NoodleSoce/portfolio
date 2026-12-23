@@ -1,5 +1,8 @@
 set shell := ["bash", "-cu"]
 
+# Fixed Unix timestamp (2026-12-23T00:00:00Z) for deterministic CV PDF output
+cv_creation_timestamp := "1797984000"
+
 default:
     @just --list
 
@@ -21,6 +24,7 @@ verify:
         exit 1; \
     fi
     pnpm knip
+    {{just_executable()}} check-pdf
     pnpm astro build
     @for page in dist/index.html dist/projects/debian-home-server/index.html dist/projects/robot-car/index.html; do \
         if grep -qi "katex" "$page"; then \
@@ -45,24 +49,58 @@ wasm:
     mkdir -p src/assets/wasm
     cp crates/stm32-env-sim/target/wasm32-unknown-unknown/release/stm32_env_sim.wasm src/assets/wasm/stm32_env_sim.wasm
 
-# Compile CV Typst source to public PDF
+# Unpack pinned @fontsource WOFF1 files into deterministic static TTFs for Typst
+[private]
+_extract-cv-fonts dest:
+    @if [[ ! -d node_modules/@fontsource/ibm-plex-sans/files ]] || [[ ! -d node_modules/@fontsource/ibm-plex-mono/files ]]; then \
+        echo "Error: @fontsource IBM Plex packages not found in node_modules. Run 'pnpm install' first." >&2; \
+        exit 1; \
+    fi
+    @node -e 'const fs = require("node:fs"); const path = require("node:path"); const zlib = require("node:zlib"); const outDir = process.argv[1]; fs.mkdirSync(outDir, { recursive: true }); function woffToTtf(buf) { if (buf.readUInt32BE(0) !== 0x774f4646) throw new Error("Invalid WOFF1 header"); const flavor = buf.readUInt32BE(4); const numTables = buf.readUInt16BE(12); const totalSfntSize = buf.readUInt32BE(16); const tables = []; for (let i = 0; i < numTables; i++) { const o = 44 + i * 20; const tag = buf.readUInt32BE(o); const offset = buf.readUInt32BE(o + 4); const compLen = buf.readUInt32BE(o + 8); const origLen = buf.readUInt32BE(o + 12); const origChecksum = buf.readUInt32BE(o + 16); const raw = buf.subarray(offset, offset + compLen); const data = compLen < origLen ? zlib.inflateSync(raw) : raw; if (data.length !== origLen) throw new Error("WOFF table length mismatch"); tables.push({ tag, origLen, origChecksum, data }); } tables.sort((a, b) => a.tag - b.tag); const out = Buffer.alloc(totalSfntSize); let maxPow2 = 1; let entrySelector = 0; while (maxPow2 * 2 <= numTables) { maxPow2 *= 2; entrySelector++; } const searchRange = maxPow2 * 16; out.writeUInt32BE(flavor, 0); out.writeUInt16BE(numTables, 4); out.writeUInt16BE(searchRange, 6); out.writeUInt16BE(entrySelector, 8); out.writeUInt16BE(numTables * 16 - searchRange, 10); let dataOffset = 12 + numTables * 16; tables.forEach((t, i) => { const rec = 12 + i * 16; out.writeUInt32BE(t.tag, rec); out.writeUInt32BE(t.origChecksum, rec + 4); out.writeUInt32BE(dataOffset, rec + 8); out.writeUInt32BE(t.origLen, rec + 12); t.data.copy(out, dataOffset); dataOffset += (t.origLen + 3) & ~3; }); return out; } const variants = [[400, "normal"], [400, "italic"], [500, "normal"], [600, "normal"], [700, "normal"], [700, "italic"]]; for (const fam of ["sans", "mono"]) { for (const [w, st] of variants) { const src = `node_modules/@fontsource/ibm-plex-${fam}/files/ibm-plex-${fam}-latin-${w}-${st}.woff`; const dst = path.join(outDir, `ibm-plex-${fam}-${w}-${st}.ttf`); fs.writeFileSync(dst, woffToTtf(fs.readFileSync(src))); } }' "{{dest}}"
+
+# Compile CV Typst source deterministically to public PDF
 pdf:
     @if [[ ! -f cv/omar-hamdan-cv.typ ]]; then \
         echo "Error: cv/omar-hamdan-cv.typ not found. Create it before running 'just pdf'." >&2; \
         exit 1; \
     fi
-    mkdir -p public
-    typst compile cv/omar-hamdan-cv.typ public/omar-hamdan-cv.pdf
+    @tmp_dir="$(mktemp -d)"; \
+    trap 'rm -rf "$tmp_dir"' EXIT; \
+    {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
+    typst compile \
+        --ignore-system-fonts \
+        --ignore-embedded-fonts \
+        --font-path "$tmp_dir/fonts" \
+        --creation-timestamp "{{cv_creation_timestamp}}" \
+        cv/omar-hamdan-cv.typ \
+        "$tmp_dir/omar-hamdan-cv.pdf"; \
+    mkdir -p public; \
+    cp "$tmp_dir/omar-hamdan-cv.pdf" public/omar-hamdan-cv.pdf
 
-# Compile CV Typst source to a temp file to check it builds (read-only)
+# Compile CV Typst source to a temp file and verify it matches public/omar-hamdan-cv.pdf (read-only)
 check-pdf:
     @if [[ ! -f cv/omar-hamdan-cv.typ ]]; then \
         echo "Error: cv/omar-hamdan-cv.typ not found. Create it before running 'just check-pdf'." >&2; \
         exit 1; \
     fi
+    @if [[ ! -f public/omar-hamdan-cv.pdf ]]; then \
+        echo "Error: public/omar-hamdan-cv.pdf not found. Run 'just pdf' to rebuild it." >&2; \
+        exit 1; \
+    fi
     @tmp_dir="$(mktemp -d)"; \
     trap 'rm -rf "$tmp_dir"' EXIT; \
-    typst compile cv/omar-hamdan-cv.typ "$tmp_dir/omar-hamdan-cv.pdf"
+    {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
+    typst compile \
+        --ignore-system-fonts \
+        --ignore-embedded-fonts \
+        --font-path "$tmp_dir/fonts" \
+        --creation-timestamp "{{cv_creation_timestamp}}" \
+        cv/omar-hamdan-cv.typ \
+        "$tmp_dir/omar-hamdan-cv.pdf"; \
+    if ! cmp -s "$tmp_dir/omar-hamdan-cv.pdf" public/omar-hamdan-cv.pdf; then \
+        echo "Error: public/omar-hamdan-cv.pdf is out of sync with cv/omar-hamdan-cv.typ. Run 'just pdf' to rebuild it." >&2; \
+        exit 1; \
+    fi
 
 # Build and serve locally via global Wrangler (Cloudflare Workers Static Assets)
 preview:
