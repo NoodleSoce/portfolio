@@ -11,6 +11,9 @@ featured: true
 draft: false
 ---
 
+import stm32ProteusSim from "@assets/media/stm32-proteus-sim..png";
+import ArchivalFigure from "@components/datasheet/ArchivalFigure.astro";
+import FirmwareSourceViewer from "@components/datasheet/FirmwareSourceViewer.astro";
 import Stm32SignalChain from "@components/diagrams/Stm32SignalChain.astro";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 
@@ -36,6 +39,13 @@ The interactive simulator below (and at [`/labs/stm32-env-monitor`](/labs/stm32-
 ## Design & Tradeoffs
 
 <Stm32SignalChain />
+
+<ArchivalFigure
+  src={stm32ProteusSim}
+  figLabel="FIG 01"
+  alt="Proteus simulation schematic of the STM32 environmental monitor showing TC1047A temperature, inverted APDS-9002 light, and HIH-5030 humidity sensors, PC11 through PC13 active-low buttons, PA4 through PA7 red LEDs, 2N2222 and 1N4007 piezo buzzer driver on PA9, and the LM016L 16x2 LCD reading Temp: 114.71 F and High."
+  caption="Proteus simulation circuit: TC1047A (PC0), inverted APDS-9002 (PC1), HIH-5030 (PC2), LM016L 16×2 LCD reading 114.71 F / High, PA4–PA7 LEDs, PC11–PC13 active-low buttons, and 2N2222/1N4007 piezo buzzer driver on PA9. Runs the STM32L476RG firmware via the STM32F401VE Proteus compatibility layer."
+/>
 
 Try the controls below. Check the **30.0% Quantization Edge** preset to trigger the rounding quirk, or switch to **16 ms polling (simulated timer)** to feel how much faster the buttons respond than with `Delay(500)`. You can also open the [standalone lab page](/labs/stm32-env-monitor).
 
@@ -238,6 +248,8 @@ else GPIOA->ODR &= ~(1UL << 9);
 
 Delay(500);
 ```
+
+<FirmwareSourceViewer />
 
 ## The Hardest Bug
 

@@ -5,8 +5,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 ## Active Phase & Branch Target
 
 - **Active Phase:** Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish
-- **Status:** **Slice 4A** done; **Slice 4B** is next.
-- **Current Branch:** `feat/phase4a-homepage-ux` (local-only commit; branch Slice 4B from updated `main` once merged).
+- **Status:** **Slice 4B** done; **Slice 4C** is next.
+- **Current Branch:** `feat/phase4b-hardware-media` (local-only commit; branch Slice 4C from updated `main` once merged).
 
 ## 6-Phase Overhaul Checklist
 
@@ -24,7 +24,7 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
   - [x] **Slice 3D:** Split 2,616-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}` with exact Playwright test-count parity (`59 -> 59`: `43` routes/a11y/MathML, `10` home, `3` labs, `3` SEO/privacy), zero dropped assertions, zero disabled axe rules, and updated `AGENTS.md`, `webapp-testing`, and `README.md` paths.
 - [ ] **Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish**
   - [x] **Slice 4A:** Kept `<Navbar />` visible at load (removed dead `hideHeaderAtTop`/`site-header-overlay`/sentinel code), added opt-in persisted desktop `Snap: OFF / ON` toggle (default OFF, hidden on mobile, forced off under reduced motion), added Hero CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), and removed `WorkSelector` `grid-template-columns`/`column-gap` transitions.
-  - [ ] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
+  - [x] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
   - [ ] **Slice 4C:** Scale `BusinessCard3D` to `~32–36rem` (~1.58:1) + compact availability/spec block; redesign email-free front face as Credential & Links card and fix back-face copy.
   - [ ] **Slice 4D:** Apply `DOMAIN_ACCENT_TOKENS` to `/projects`, `/labs`, `/labs/stm32-env-monitor`; unify lab `h1` scale/padding; fix `ThemeToggle` sun/moon + `aria-pressed` semantics; add `ProjectPager.astro` to `ArticleLayout.astro`.
   - [ ] **Phase 4 Audit Gate:** Read-only cross-family review (`Claude Opus 5.5` / `Gemini 4 Carbon`) before Phase 5.
@@ -41,7 +41,6 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 - **CV & Security:** Deterministic 1-page Typst CV (`just pdf` extracts pinned `@fontsource` WOFF1 -> TTF + fixed creation timestamp; `just check-pdf` runs inside `just verify`). Strict `security.csp` with `'wasm-unsafe-eval'` and SHA-256 pre-paint script hash.
 - **Privacy & Contact:** Phone number and LinkedIn omitted everywhere (`cv/`, `src/`, `docs/`, Git). `omarmaherh@tutamail.com` and `GPA: 3.28/4.00` live strictly in `cv/omar-hamdan-cv.typ` / `public/omar-hamdan-cv.pdf` only (zero email string, `mailto:`, or copy-email UI in website HTML).
 - **Queued Homepage UX Targets (Phase 4 — not yet implemented):**
-  - Real hardware media rendered with `<Picture />`.
   - Scaled `~32–36rem` `BusinessCard3D` (currently `max-w-[58rem]`).
 - **Git Rules:** Agents commit locally on feature branches only after verification passes. `git push`, `just push`, and `just ship` are strictly human-only.
 
@@ -63,7 +62,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Overhaul Phase 3B        | `0b02edb`                                                                   | Single-source `LABS` (fixed `domain: "controls"` -> `"hardware"`, removed `labs.ts`/`projects.ts` cycle), deduplicated project/hero metadata, deleted dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope`, and removed leaked `--color-sim-*` from `@theme inline`.                                                                         |
 | Overhaul Phase 3C        | `0e6d58f`                                                                   | Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size`) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero DOM, copy, or SVG behavior changes.                                                                                                                          |
 | Overhaul Phase 3D        | `d117528`                                                                   | Split 2,616-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}` with exact Playwright test parity (`59 -> 59`), zero disabled axe rules, and updated doc/skill references.                                                                                                                                          |
-| Overhaul Phase 4A        | `feat/phase4a-homepage-ux` (this commit)                                    | Kept `<Navbar />` visible at load (deleted dead `hideHeaderAtTop`/`site-header-overlay`/sentinel code), added opt-in persisted desktop `Snap: OFF / ON` toggle (`drafting-bench-snap`, default OFF), added `WorkbenchHero` CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), removed `WorkSelector` `grid-template-columns`/`column-gap` transitions, and closed out Phase 3 doc notes. |
+| Overhaul Phase 4A        | `cd9e156`                                                                   | Kept `<Navbar />` visible at load (deleted dead `hideHeaderAtTop`/`site-header-overlay`/sentinel code), added opt-in persisted desktop `Snap: OFF / ON` toggle (`drafting-bench-snap`, default OFF), added `WorkbenchHero` CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), removed `WorkSelector` `grid-template-columns`/`column-gap` transitions, and closed out Phase 3 doc notes. |
+| Overhaul Phase 4B        | `feat/phase4b-hardware-media` (this commit)                                 | Added `ArchivalFigure.astro` (`<Picture formats={["avif", "webp"]} />` + `FIG XX //` caption), `FirmwareSourceViewer.astro` (zero-JS collapsed `main.c?raw` viewer), hardware media in STM32/robot-car datasheets (including muted non-autoplaying `FIG 02` track clip) and `WorkSelector`, explicit `media-src 'self'` CSP, and E2E media/viewer tests.                                |
 
 ## 3-Lane Model Routing & Calibration Notes
 

@@ -1,0 +1,67 @@
+---
+import { Picture } from "astro:assets";
+import CornerMarks from "@components/ui/CornerMarks.astro";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  figLabel: string;
+  caption: string;
+  widths?: number[];
+  sizes?: string;
+  priority?: boolean;
+  cornerMarks?: boolean;
+}
+
+const {
+  src,
+  alt,
+  figLabel,
+  caption,
+  widths = [480, 960, 1440],
+  sizes = "(min-width: 1024px) 58rem, calc(100vw - 2.5rem)",
+  priority = false,
+  cornerMarks = false,
+} = Astro.props;
+
+const filteredWidths = widths.filter((w) => w <= src.width);
+const resolvedWidths = filteredWidths.length > 0 ? filteredWidths : [src.width];
+---
+
+<figure
+  class:list={[
+    "not-prose archival-figure relative overflow-hidden rounded-md border border-border-subtle bg-surface",
+    cornerMarks && "p-4 sm:p-5",
+  ]}
+>
+  {cornerMarks && <CornerMarks />}
+  <div
+    class:list={[
+      "overflow-hidden bg-canvas",
+      cornerMarks && "rounded-sm border border-border-subtle",
+    ]}
+  >
+    <Picture
+      src={src}
+      alt={alt}
+      widths={resolvedWidths}
+      sizes={sizes}
+      formats={["avif", "webp"]}
+      fallbackFormat="jpeg"
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={priority ? "high" : "auto"}
+      class="block h-auto w-full"
+    />
+  </div>
+  <figcaption
+    class:list={[
+      "border-t border-border-subtle font-mono text-xs leading-relaxed text-ink-secondary",
+      cornerMarks ? "mt-3 pt-2.5" : "px-3.5 py-2.5 sm:px-4",
+    ]}
+  >
+    <span class="font-semibold tracking-wider text-ink-primary">{figLabel} //</span>{" "}
+    <span>{caption}</span>
+  </figcaption>
+</figure>

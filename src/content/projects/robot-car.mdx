@@ -11,8 +11,18 @@ featured: true
 draft: false
 ---
 
+import { getImage } from "astro:assets";
+import robotCarBench from "@assets/media/robot-car-bench.jpeg";
+import robotCarRunPoster from "@assets/media/robot-car-run-poster.jpg";
+import ArchivalFigure from "@components/datasheet/ArchivalFigure.astro";
 import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArchitecture.astro";
 import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
+
+export const optimizedRobotCarPoster = await getImage({
+  src: robotCarRunPoster,
+  format: "webp",
+  width: 848,
+});
 
 ## At a Glance
 
@@ -32,6 +42,13 @@ Scoring weighed run time against total car weight. On our single official run, t
 ## Design & Tradeoffs
 
 <RobotCarControlArchitecture />
+
+<ArchivalFigure
+  src={robotCarBench}
+  figLabel="FIG 01"
+  alt="Bench photograph of the completed 3D-printed PLA+ robot car showing black chassis and red front and rear wings, ELEGOO UNO R3 beneath the hand-soldered green perfboard harness, 4200 mAh 3S LiPo battery, MG90S steering servo, and A2212 1000KV brushless motor driving the 2:1 herringbone rear gear."
+  caption="3D-printed PLA+ chassis and wings, ELEGOO UNO R3 beneath the hand-soldered perfboard harness, 4200 mAh 3S LiPo, MG90S steering servo, and A2212 1000KV brushless motor driving the 2:1 herringbone rear gear."
+/>
 
 ### Chassis and Fabrication
 
@@ -82,6 +99,32 @@ Because the car had no sensors closing the loop, three separate failure modes st
 | Battery Pack | `J Power 4200 mAh 3S` | `11.1 V` nominal LiPo, XT60 connector |
 | Fabrication | `FreeCAD` / `Cura` / `PLA+` | Printed on `Creality Ender-3 V2`; `2.85 mm` M3 pilot holes |
 | Bench Verification | `XL830L` multimeter | Continuity and `5 V` rail checks on perfboard wiring |
+
+<figure class="not-prose archival-figure overflow-hidden rounded-md border border-border-subtle bg-surface">
+  <div class="overflow-hidden bg-canvas">
+    <video
+      controls
+      muted
+      playsinline
+      preload="none"
+      width="848"
+      height="394"
+      poster={optimizedRobotCarPoster.src}
+      aria-label="Muted clip of the 3D-printed robot car running the 13.14 m hairpin track"
+      class="block aspect-[848/394] h-auto w-full bg-canvas object-cover"
+    >
+      <source src="/media/robot-car-run.webm" type="video/webm" />
+      <source src="/media/robot-car-run.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <figcaption class="border-t border-border-subtle px-3.5 py-2.5 font-mono text-xs leading-relaxed text-ink-secondary sm:px-4">
+    <span class="font-semibold tracking-wider text-ink-primary">FIG 02 //</span>{" "}
+    <span>
+      Hairpin track run clip (muted, 13.14 m taped plywood course; official timing unpublished,
+      stopwatch/video estimate ~4.5–5.5 s).
+    </span>
+  </figcaption>
+</figure>
 
 ## What I Would Change Next Time
 

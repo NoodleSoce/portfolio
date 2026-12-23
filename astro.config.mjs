@@ -86,6 +86,7 @@ export default defineConfig({
         "object-src 'none'",
         "form-action 'self'",
         "img-src 'self' data:",
+        "media-src 'self'",
         "font-src 'self'",
       ],
       scriptDirective: {

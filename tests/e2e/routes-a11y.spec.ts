@@ -243,3 +243,116 @@ test("project page /projects/stm32-env-monitor renders native MathML with zero K
     }
   }
 });
+
+test("project datasheets render archival Picture figures, muted video clip, and collapsible verbatim main.c viewer cleanly", async ({
+  page,
+  request,
+}) => {
+  await installCspObserver(page);
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme });
+      const monitor = attachRuntimeMonitors(page);
+
+      try {
+        // 1. STM32 datasheet: FIG 01 <Picture> + collapsed-by-default main.c viewer
+        await page.goto("/projects/stm32-env-monitor", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const stm32Fig = page.locator("figure.archival-figure").filter({ hasText: "FIG 01 //" });
+        await expect(stm32Fig).toHaveCount(1);
+        await expect(stm32Fig.locator('picture source[type="image/avif"]')).toHaveCount(1);
+        await expect(stm32Fig.locator('picture source[type="image/webp"]')).toHaveCount(1);
+        await stm32Fig.locator("picture img").scrollIntoViewIfNeeded();
+        await expect
+          .poll(() =>
+            stm32Fig.locator("picture img").evaluate((el) => {
+              const img = el as HTMLImageElement;
+              return img.complete && img.naturalWidth > 0;
+            }),
+          )
+          .toBe(true);
+
+        const viewer = page.locator("[data-firmware-viewer]");
+        const summary = viewer.locator("summary");
+        await expect(viewer).toHaveJSProperty("open", false);
+        await expect(summary).toContainText("firmware/stm32-env-monitor/main.c");
+        await expect(summary).toContainText("205 lines");
+        const summaryBox = await summary.boundingBox();
+        expect(summaryBox).not.toBeNull();
+        expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        await expect(viewer).toHaveJSProperty("open", true);
+        const codeEl = viewer.locator("pre code");
+        await expect(codeEl).toBeVisible();
+        await expect(codeEl).toContainText("RCC->AHB2ENR |= 5UL;");
+        await expect(codeEl).toContainText("ADC1_Init(0, 1, 6);");
+        await expect(codeEl).toContainText("Delay(500);");
+
+        await expectNoHorizontalOverflow(
+          page,
+          `Horizontal overflow on /projects/stm32-env-monitor expanded viewer (${viewport.name}, ${theme})`,
+        );
+        await expectNoAxeViolations(page, {
+          label: `Axe violations on /projects/stm32-env-monitor expanded viewer (${viewport.name}, ${theme})`,
+        });
+
+        // 2. Robot car datasheet: FIG 01 <Picture> + FIG 02 muted non-autoplaying <video>
+        await page.goto("/projects/robot-car", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const robotFig = page.locator("figure.archival-figure").filter({ hasText: "FIG 01 //" });
+        await expect(robotFig).toHaveCount(1);
+        await expect(robotFig.locator('picture source[type="image/avif"]')).toHaveCount(1);
+        await expect(robotFig.locator('picture source[type="image/webp"]')).toHaveCount(1);
+        await robotFig.locator("picture img").scrollIntoViewIfNeeded();
+        await expect
+          .poll(() =>
+            robotFig.locator("picture img").evaluate((el) => {
+              const img = el as HTMLImageElement;
+              return img.complete && img.naturalWidth > 0;
+            }),
+          )
+          .toBe(true);
+
+        const videoFig = page.locator("figure.archival-figure").filter({ hasText: "FIG 02 //" });
+        await expect(videoFig).toHaveCount(1);
+        const video = videoFig.locator("video");
+        await expect(video).toHaveJSProperty("controls", true);
+        await expect(video).toHaveJSProperty("muted", true);
+        await expect(video).toHaveJSProperty("autoplay", false);
+        await expect(video).toHaveAttribute("playsinline", "");
+        await expect(video).toHaveAttribute("preload", "none");
+        const posterAttr = (await video.getAttribute("poster")) ?? "";
+        expect(posterAttr).not.toBe("");
+
+        const posterRes = await request.get(posterAttr);
+        expect(posterRes.status(), `Expected HTTP 200 for poster ${posterAttr}`).toBe(200);
+
+        const webmSrc =
+          (await video.locator('source[type="video/webm"]').getAttribute("src")) ?? "";
+        const mp4Src = (await video.locator('source[type="video/mp4"]').getAttribute("src")) ?? "";
+        expect(webmSrc).toBe("/media/robot-car-run.webm");
+        expect(mp4Src).toBe("/media/robot-car-run.mp4");
+        expect((await request.head(webmSrc)).status()).toBe(200);
+        expect((await request.head(mp4Src)).status()).toBe(200);
+
+        await expectNoHorizontalOverflow(
+          page,
+          `Horizontal overflow on /projects/robot-car media (${viewport.name}, ${theme})`,
+        );
+        await expectNoAxeViolations(page, {
+          label: `Axe violations on /projects/robot-car media (${viewport.name}, ${theme})`,
+        });
+
+        await monitor.assertClean(`on datasheet media (${viewport.name}, ${theme})`);
+      } finally {
+        monitor.detach();
+      }
+    }
+  }
+});

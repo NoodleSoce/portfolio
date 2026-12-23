@@ -54,7 +54,10 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/diagrams/*.astro"],
+      "includes": [
+        "src/components/diagrams/*.astro",
+        "src/components/datasheet/FirmwareSourceViewer.astro"
+      ],
       "linter": {
         "rules": {
           "a11y": {

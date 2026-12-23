@@ -522,6 +522,17 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(robotPanel.locator("dl > div")).toHaveCount(3);
     await expect(robotPanel.locator('a[href="/projects/robot-car"]')).toBeVisible();
     await expect(robotPanel.locator('a[href="/labs/robot-car-sim"]')).toBeVisible();
+    await expect(robotPanel.locator('picture source[type="image/avif"]')).toHaveCount(1);
+    await expect(robotPanel.locator('picture source[type="image/webp"]')).toHaveCount(1);
+    await robotPanel.locator("picture img").scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        robotPanel.locator("picture img").evaluate((el) => {
+          const img = el as HTMLImageElement;
+          return img.complete && img.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
 
     // Verify compositor-friendly layout switching (no grid-template-columns or column-gap transition)
     const workspaceTransition = await selector
@@ -599,7 +610,10 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await page.keyboard.press("Enter");
     await expect(selector).toHaveAttribute("data-ws-state", "selected");
     await expect(selector).toHaveAttribute("data-ws-selected", "debian-home-server");
-    await expect(selector.locator('[data-ws-panel="debian-home-server"]')).toBeVisible();
+    const debianPanel = selector.locator('[data-ws-panel="debian-home-server"]');
+    await expect(debianPanel).toBeVisible();
+    await expect(debianPanel.locator("picture")).toHaveCount(0);
+    await expect(debianPanel.locator(".ws-schematic")).toHaveCount(1);
 
     await page.keyboard.press("Escape");
     await expect(selector).toHaveAttribute("data-ws-state", "list");
@@ -609,7 +623,19 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     // Clicking [<- Full List] collapses back to State A and restores focus to triggering item
     await item01.click();
     await expect(selector).toHaveAttribute("data-ws-state", "selected");
-    await selector.locator('[data-ws-panel="stm32-env-monitor"] [data-ws-back]').click();
+    const stm32Panel = selector.locator('[data-ws-panel="stm32-env-monitor"]');
+    await expect(stm32Panel.locator('picture source[type="image/avif"]')).toHaveCount(1);
+    await expect(stm32Panel.locator('picture source[type="image/webp"]')).toHaveCount(1);
+    await stm32Panel.locator("picture img").scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        stm32Panel.locator("picture img").evaluate((el) => {
+          const img = el as HTMLImageElement;
+          return img.complete && img.naturalWidth > 0;
+        }),
+      )
+      .toBe(true);
+    await stm32Panel.locator("[data-ws-back]").click();
     await expect(selector).toHaveAttribute("data-ws-state", "list");
     await expect(item01).toBeFocused();
 

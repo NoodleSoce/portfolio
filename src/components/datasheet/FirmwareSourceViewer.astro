@@ -1,0 +1,83 @@
+---
+import firmwareSource from "../../../firmware/stm32-env-monitor/main.c?raw";
+
+const lineCount = firmwareSource.replace(/\r?\n$/, "").split(/\r?\n/).length;
+---
+
+<details
+  class="not-prose fw-source-details overflow-hidden rounded-md border border-border-subtle bg-surface"
+  data-firmware-viewer
+>
+  <summary
+    class="fw-source-summary flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2.5 font-mono text-xs text-ink-primary transition-colors hover:bg-elevated"
+  >
+    <span class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span class="font-semibold tracking-wide">firmware/stm32-env-monitor/main.c</span>
+      <span class="text-ink-muted tabular-nums">{lineCount} lines · verbatim C</span>
+    </span>
+    <span class="flex shrink-0 items-center gap-2 text-ink-secondary">
+      <span class="fw-label-closed">Expand</span>
+      <span class="fw-label-open">Collapse</span>
+      <span
+        aria-hidden="true"
+        class="fw-chevron inline-block text-sm leading-none transition-transform"
+        >+</span
+      >
+    </span>
+  </summary>
+
+  <div class="border-t border-border-subtle bg-elevated">
+    <section
+      class="fw-source-scroll max-h-[34rem] overflow-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      aria-label="Verbatim source code of firmware/stm32-env-monitor/main.c"
+      tabindex="0"
+    >
+      <pre
+        class="fw-source-pre m-0 p-4 font-mono text-xs leading-relaxed text-ink-primary"
+      ><code>{firmwareSource}</code></pre>
+    </section>
+  </div>
+</details>
+
+<style>
+.fw-source-summary {
+  list-style: none;
+}
+
+.fw-source-summary::-webkit-details-marker {
+  display: none;
+}
+
+.fw-source-summary:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.fw-label-open {
+  display: none;
+}
+
+.fw-source-details[open] .fw-label-closed {
+  display: none;
+}
+
+.fw-source-details[open] .fw-label-open {
+  display: inline;
+}
+
+.fw-source-details[open] .fw-chevron {
+  transform: rotate(45deg);
+}
+
+.fw-source-pre {
+  tab-size: 4;
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-source-summary,
+  .fw-chevron {
+    transition: none;
+  }
+}
+</style>

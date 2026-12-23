@@ -1,4 +1,7 @@
 import type { CollectionEntry } from "astro:content";
+import robotCarBench from "@assets/media/robot-car-bench.jpeg";
+import stm32ProteusSim from "@assets/media/stm32-proteus-sim..png";
+import type { ImageMetadata } from "astro";
 import { DOMAIN_LABELS, type ProjectDomain } from "./domains";
 import { getLabHref, LABS, type LabGraphicId, type LabId } from "./labs";
 
@@ -33,6 +36,12 @@ interface WorkCtaLink {
   readonly kind: "writeup" | "lab";
 }
 
+interface WorkPreviewImage {
+  readonly src: ImageMetadata;
+  readonly alt: string;
+  readonly caption?: string;
+}
+
 export interface WorkSelectorItem {
   readonly id: string;
   readonly serial: string;
@@ -50,6 +59,7 @@ export interface WorkSelectorItem {
   readonly stats: readonly [WorkStatChip, WorkStatChip, WorkStatChip];
   readonly stack: readonly string[];
   readonly graphic: WorkGraphicId;
+  readonly previewImage?: WorkPreviewImage | undefined;
   readonly ctas: readonly WorkCtaLink[];
 }
 
@@ -60,6 +70,7 @@ interface ProjectSelectorSupplement {
   readonly highlight: string;
   readonly stats: readonly [WorkStatChip, WorkStatChip, WorkStatChip];
   readonly graphic: WorkGraphicId;
+  readonly previewImage?: WorkPreviewImage;
   readonly labId?: LabId;
 }
 
@@ -81,6 +92,11 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       { label: "Sensors & I/O", value: "3 ADC · 16×2 LCD" },
     ],
     graphic: "stm32-mcu",
+    previewImage: {
+      src: stm32ProteusSim,
+      alt: "Proteus simulation schematic of the STM32 environmental monitor showing TC1047A, APDS-9002, and HIH-5030 sensors, LM016L LCD reading 114.71 F / High, LEDs, buttons, and piezo buzzer driver.",
+      caption: "FIG 01 // Proteus simulation (STM32F401VE compat layer)",
+    },
     labId: "lab-stm32-env-monitor",
   },
   "debian-home-server": {
@@ -108,6 +124,11 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       { label: "Race Weight", value: "~850 g · 13.14 m" },
     ],
     graphic: "robot-chassis",
+    previewImage: {
+      src: robotCarBench,
+      alt: "Bench photograph of the 3D-printed PLA+ robot car showing the ELEGOO UNO R3 beneath the perfboard harness, 4200 mAh 3S LiPo, MG90S servo, and A2212 1000KV brushless rear drive.",
+      caption: "FIG 01 // Competition chassis bench photo",
+    },
     labId: "lab-robot-car-sim",
   },
 };
@@ -165,6 +186,7 @@ export function buildWorkSelectorItems(
       stats: supplement.stats,
       stack: entry.data.stack,
       graphic: supplement.graphic,
+      previewImage: supplement.previewImage,
       ctas,
     });
   }
