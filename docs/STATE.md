@@ -11,28 +11,28 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 ## 6-Phase Overhaul Checklist
 
 - [x] **Phase 1 — Truth, CV & Workflow Consolidation**
-  - [x] **Slice 1A:** Fixed `Astro` skill group, switched CV to deterministic IBM Plex (`@fontsource` WOFF1 -> TTF), and gated `just check-pdf` inside `just verify` (`00c33d6`).
-  - [x] **Slice 1B:** Created `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `just ctx sync` (`scripts/context.mjs`).
-- [ ] **Phase 2 — Content Truth, Voice & Media Prep**
-  - [ ] **Slice 2A:** Next up.
-  - [ ] **Slice 2B:** Pending.
-  - [ ] **Slice 2C:** Pending.
-- [ ] **Phase 3 — Architecture, Test Split & Hardening**
-  - [ ] **Slice 3A:** Pending (includes splitting `tests/ui.spec.ts` toward `tests/e2e/*.spec.ts`).
-  - [ ] **Slice 3B:** Pending.
-  - [ ] **Slice 3C:** Pending.
-  - [ ] **Slice 3D:** Pending.
-- [ ] **Phase 4 — Homepage UX, Nav, Snap & Business Card Polish**
-  - [ ] **Slice 4A:** Pending.
-  - [ ] **Slice 4B:** Pending.
-  - [ ] **Slice 4C:** Pending.
-  - [ ] **Slice 4D:** Pending.
-  - [ ] **Phase 4 Audit Gate:** Read-only cross-family review before Phase 5.
-- [ ] **Phase 5 — Final Verification, Polish & Release Prep**
-  - [ ] **Slice 5A:** Pending.
-  - [ ] **Slice 5B:** Pending.
-- [ ] **Phase 6 — Workbench Hero Upgrade (Deferred)**
-  - [ ] Optional future upgrade; keep deferred until Phases 1–5 ship.
+  - [x] **Slice 1A:** Fixed `Astro` skill group, switched CV to deterministic IBM Plex (`@fontsource` WOFF1 -> TTF) + 1-page compile assert, and gated `just check-pdf` inside `just verify` (`00c33d6`).
+  - [x] **Slice 1B:** Created `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `scripts/context.mjs` `just ctx sync`.
+- [ ] **Phase 2 — Build & Runtime Performance Overhaul**
+  - [ ] **Slice 2A (Next):** Switch KaTeX HAST plugin to `output: "mathml"`, extract Sätteri HAST plugins to `src/lib/markdown-plugins.mjs`, remove `katexCssUrl` + `Justfile` grep hack.
+  - [ ] **Slice 2B:** `WorkbenchHero` perf — 0-FPS idle rAF settling, cached `computePropLayouts`, pre-baked alpha shadows/sprites (replace 13 `shadowBlur`/frame), desktop dynamic `import()` at `>= 768px`.
+  - [ ] **Slice 2C:** Trim `<Font preload>` from 4 -> 2 WOFF2s (`~37 KB`), add `IBM Plex Sans 400 italic`, merge `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts`.
+- [ ] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
+  - [ ] **Slice 3A:** Pure structural reorganization (`components/home/`, `data/{site,profile,domains,labs,projects}.ts`, `scripts/{chrome,home,workbench,stm32-sim,robot-car-sim}/`, delete 1-line `stm32-sim.ts`).
+  - [ ] **Slice 3B:** Eliminate 4-way metadata duplication (fix `domain: "controls"`), delete dead `variant="hero"` & `showOnHome`/`HOME_SECTIONS`, unify `.domain-scope`, remove leaked `--color-sim-*` from global `@theme inline`.
+  - [ ] **Slice 3C:** Split 1,672-line `WorkSelector.astro` into `WorkSelector.astro` + `WorkSchematic.astro` + `WorkIcon.astro`.
+  - [ ] **Slice 3D:** Split 2,082-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}`.
+- [ ] **Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish**
+  - [ ] **Slice 4A:** Keep `<Navbar />` visible at load, add opt-in persisted desktop `Snap: OFF / ON` toggle (default OFF), add Hero CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), replace `WorkSelector` `grid-template-columns` layout-thrashing transition.
+  - [ ] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
+  - [ ] **Slice 4C:** Scale `BusinessCard3D` to `~32–36rem` (~1.58:1) + compact availability/spec block; redesign email-free front face as Credential & Links card and fix back-face copy.
+  - [ ] **Slice 4D:** Apply `DOMAIN_ACCENT_TOKENS` to `/projects`, `/labs`, `/labs/stm32-env-monitor`; unify lab `h1` scale/padding; fix `ThemeToggle` sun/moon + `aria-pressed` semantics; add `ProjectPager.astro` to `ArticleLayout.astro`.
+  - [ ] **Phase 4 Audit Gate:** Read-only cross-family review (`Claude Opus 5.5` / `Gemini 4 Carbon`) before Phase 5.
+- [ ] **Phase 5 — Custom Domain, Public GitHub Mirror, SEO & Edge Hardening**
+  - [ ] **Slice 5A:** Harden `public/_headers` (HSTS, `COOP`, `CORP`, `/omar-hamdan-cv.pdf` `Cache-Control`), add `Person` JSON-LD schema, build-time per-route OG cards.
+  - [ ] **Slice 5B:** Prune 7 stale branches, attach custom `.dev` domain on Cloudflare Workers, mirror `main` publicly to `github.com/NoodleSoce` with code license + active CI, wire `repoUrl` into `SpecHeader`.
+- [ ] **Phase 6 — 90° Workbench Hero Upgrade (Deferred)**
+  - [ ] Visual/artistic elevation of the 90° ESD workbench hero once Phases 1–5 ship.
 
 ## Locked Decisions Summary
 

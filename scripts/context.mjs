@@ -255,8 +255,9 @@ function extractQuotedStrings(block) {
   return items;
 }
 
-function collectPlaywrightSpecs(root) {
+function collectPlaywrightFiles(root) {
   const specs = [];
+  const helpers = [];
   const legacySpec = resolve(root, "tests/ui.spec.ts");
   if (existsSync(legacySpec)) {
     specs.push({ relPath: "tests/ui.spec.ts", absPath: legacySpec });
@@ -264,17 +265,22 @@ function collectPlaywrightSpecs(root) {
   const e2eDir = resolve(root, "tests/e2e");
   if (existsSync(e2eDir)) {
     const names = readdirSync(e2eDir)
-      .filter((entry) => entry.endsWith(".spec.ts"))
+      .filter((entry) => entry.endsWith(".ts"))
       .sort(compareCodePoints);
     for (const name of names) {
-      specs.push({ relPath: `tests/e2e/${name}`, absPath: resolve(e2eDir, name) });
+      const entry = { relPath: `tests/e2e/${name}`, absPath: resolve(e2eDir, name) };
+      if (name.endsWith(".spec.ts")) {
+        specs.push(entry);
+      } else {
+        helpers.push(entry);
+      }
     }
   }
-  return specs;
+  return { specs, helpers };
 }
 
 function extractPlaywrightInventory(root) {
-  const specs = collectPlaywrightSpecs(root);
+  const { specs, helpers } = collectPlaywrightFiles(root);
   if (specs.length === 0) {
     fail("No Playwright spec files found (expected tests/ui.spec.ts or tests/e2e/*.spec.ts).");
   }
@@ -282,8 +288,8 @@ function extractPlaywrightInventory(root) {
   const routeSet = new Set();
   const disabledSet = new Set();
 
-  for (const spec of specs) {
-    const text = readOptional(spec.absPath) ?? "";
+  for (const file of [...helpers, ...specs]) {
+    const text = readOptional(file.absPath) ?? "";
     for (const match of text.matchAll(
       /(?:export\s+)?const\s+ROUTES\s*(?::[^=]+)?=\s*\[([\s\S]*?)\]/g,
     )) {
