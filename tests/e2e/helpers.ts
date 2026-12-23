@@ -1,0 +1,167 @@
+import AxeBuilder from "@axe-core/playwright";
+import { type ConsoleMessage, expect, type Page } from "@playwright/test";
+
+export const ROUTES = [
+  "/",
+  "/about",
+  "/projects",
+  "/projects/stm32-env-monitor",
+  "/projects/robot-car",
+  "/projects/debian-home-server",
+  "/labs",
+  "/labs/stm32-env-monitor",
+  "/labs/robot-car-sim",
+  "/404",
+] as const;
+
+export const VIEWPORTS = [
+  { name: "desktop", width: 1440, height: 900 },
+  { name: "mobile", width: 390, height: 844 },
+] as const;
+
+export const THEMES = ["light", "dark"] as const;
+
+interface CspViolationRecord {
+  violatedDirective: string;
+  effectiveDirective: string;
+  blockedURI: string;
+}
+
+declare global {
+  interface Window {
+    __cspViolations?: CspViolationRecord[];
+    __rafCallbackCount?: number;
+    __shadowBlurWrites?: number;
+  }
+}
+
+export interface RuntimeMonitor {
+  consoleErrors: string[];
+  consoleCspMessages: string[];
+  pageErrors: string[];
+  detach: () => void;
+  assertClean: (contextLabel?: string) => Promise<void>;
+}
+
+export async function installCspObserver(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+}
+
+export function attachRuntimeMonitors(page: Page): RuntimeMonitor {
+  const consoleErrors: string[] = [];
+  const consoleCspMessages: string[] = [];
+  const pageErrors: string[] = [];
+
+  const onConsole = (msg: ConsoleMessage) => {
+    const text = msg.text();
+    if (msg.type() === "error") {
+      consoleErrors.push(text);
+    }
+    if (/content security policy|\bcsp\b/i.test(text)) {
+      consoleCspMessages.push(`[${msg.type()}] ${text}`);
+    }
+  };
+  const onPageError = (error: Error) => {
+    pageErrors.push(error.message);
+  };
+
+  page.on("console", onConsole);
+  page.on("pageerror", onPageError);
+
+  return {
+    consoleErrors,
+    consoleCspMessages,
+    pageErrors,
+    detach: () => {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+    },
+    assertClean: async (contextLabel?: string) => {
+      const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+      const suffix = contextLabel ? ` ${contextLabel}` : "";
+      expect(consoleErrors, `Unexpected console.error${suffix}`).toEqual([]);
+      expect(pageErrors, `Unexpected pageerror${suffix}`).toEqual([]);
+      expect(consoleCspMessages, `Unexpected CSP console messages${suffix}`).toEqual([]);
+      expect(domCspViolations, `Unexpected DOM CSP violations${suffix}`).toEqual([]);
+    },
+  };
+}
+
+export async function waitForInteractiveReady(page: Page): Promise<void> {
+  if ((await page.locator("[data-workbench-hero]").count()) > 0) {
+    await expect(page.locator("[data-workbench-hero]")).toHaveAttribute("data-wb-state", "ready");
+  }
+  if ((await page.locator("[data-stm32-bench]").count()) > 0) {
+    await expect(page.locator("[data-stm32-bench] [data-bench-status]")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+  }
+  if ((await page.locator("[data-robot-car-bench]").count()) > 0) {
+    await expect(page.locator("[data-robot-car-bench]")).toHaveAttribute("data-sim-state", "ready");
+  }
+  if ((await page.locator("[data-business-card]").count()) > 0) {
+    await expect(page.locator("[data-business-card]")).toHaveAttribute("data-card-state", "ready");
+  }
+  if ((await page.locator("[data-work-selector]").count()) > 0) {
+    await expect(page.locator("[data-work-selector]")).toHaveAttribute("data-ws-ready", "true");
+  }
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+  });
+}
+
+export async function waitForAnimationFrame(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+}
+
+export async function expectNoHorizontalOverflow(page: Page, message?: string): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  if (message) {
+    expect(overflow, message).toBe(false);
+  } else {
+    expect(overflow).toBe(false);
+  }
+}
+
+export async function expectNoAxeViolations(
+  page: Page,
+  options?: { include?: string | undefined; label?: string | undefined },
+): Promise<void> {
+  const builder = new AxeBuilder({ page });
+  if (options?.include) {
+    builder.include(options.include);
+  }
+  const axeResults = await builder.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+
+  const summary = JSON.stringify(
+    axeResults.violations.map((v) => ({
+      id: v.id,
+      impact: v.impact,
+      nodes: v.nodes.length,
+      help: v.help,
+    })),
+    null,
+    2,
+  );
+  const message = options?.label ? `${options.label}:\n${summary}` : undefined;
+  if (message) {
+    expect(axeResults.violations, message).toEqual([]);
+  } else {
+    expect(axeResults.violations).toEqual([]);
+  }
+}

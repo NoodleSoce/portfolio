@@ -8,13 +8,13 @@ description: "Write and run Playwright + axe UI, theme, accessibility, and CSP t
 
 ## Harness Rules
 
-- Browser E2E/a11y tests live in `tests/ui.spec.ts` (`@playwright/test` + `@axe-core/playwright`); pure-TypeScript unit/physics tests live in `tests/unit/*.test.ts` (`node --test`, ignored by Playwright via `playwright.config.ts`).
+- Browser E2E/a11y tests live in `tests/e2e/` (`helpers.ts`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`; `@playwright/test` + `@axe-core/playwright`); pure-TypeScript unit/physics tests live in `tests/unit/*.test.ts` (`node --test`, ignored by Playwright via `playwright.config.ts`).
 - Always test built static output via `astro preview` on port `4322` (`reuseExistingServer: false`), never `astro dev`.
 - Run `just test-ui` (builds + runs Playwright), or `pnpm playwright test` directly after `just verify`. Pass `--grep` while iterating, then run the full suite before finishing.
 
 ## Required Coverage
 
-- Active route matrix in `tests/ui.spec.ts` (10 routes): `/`, `/about`, `/projects`, `/projects/stm32-env-monitor`, `/projects/robot-car`, `/projects/debian-home-server`, `/labs`, `/labs/stm32-env-monitor`, `/labs/robot-car-sim`, `/404`.
+- Active route matrix in `tests/e2e/helpers.ts` (`ROUTES`, 10 routes): `/`, `/about`, `/projects`, `/projects/stm32-env-monitor`, `/projects/robot-car`, `/projects/debian-home-server`, `/labs`, `/labs/stm32-env-monitor`, `/labs/robot-car-sim`, `/404`.
 - Test every route across desktop (`1440x900`) and mobile (`390x844`), and both `light` and `dark` color schemes (`html[data-theme]`).
 - Assert HTTP `200` and wait deterministically for fonts, interactive benches (`data-state="ready"` / `data-sim-state="ready"`), and a paint frame — avoid arbitrary `waitForTimeout` sleeps.
 

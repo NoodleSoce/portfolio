@@ -4,9 +4,9 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 
 ## Active Phase & Branch Target
 
-- **Active Phase:** Phase 3 — Codebase Restructure, Single-Source Data & Test Split
-- **Status:** **Phase 3** active (**Slice 3C** done); **Slice 3D** is next.
-- **Current Branch:** `feat/phase3c-split-work-selector` (local-only commit; branch Slice 3D from updated `main` once merged).
+- **Active Phase:** Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish
+- **Status:** **Phase 3** complete (**Slice 3D** done); **Slice 4A** is next.
+- **Current Branch:** `feat/phase3d-split-e2e-tests` (local-only commit; branch Slice 4A from updated `main` once merged).
 
 ## 6-Phase Overhaul Checklist
 
@@ -17,11 +17,11 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
   - [x] **Slice 2A:** Switched Sätteri KaTeX HAST plugin to native MathML (`output: "mathml"`), extracted HAST plugins to `src/lib/markdown-plugins.mjs`, removed `katexCssUrl` + `math` frontmatter/schema + `Justfile` KaTeX grep guard (`dist/` `2,090,846` -> `960,106` bytes, `-1,130,740` B / `-54.1%`, 61 KaTeX assets dropped; `/projects/stm32-env-monitor/index.html` `171,134` -> `141,655` B, `-29,479` B).
   - [x] **Slice 2B:** `WorkbenchHero` perf — 0-FPS idle rAF settling + visibility/offscreen pause, resize/DPR-cached `computePropLayouts`, pre-baked Gaussian `ShadowSpriteCache` (`13` -> `0` `shadowBlur`/frame), and desktop Canvas engine (`engine.*.js`, `30,499` B) split behind `>= 768px` dynamic `import()` (mobile `WorkbenchHero` entry `28,663` -> `5,377` B, `-23,286` B / `-81.2%`; `2,241` B gzip).
   - [x] **Slice 2C:** Trimmed `<Font preload>` from `4 -> 2` WOFF2s (`76,392 -> 37,236` B, `-39,156` B / `-51.3%`), added on-demand `IBM Plex Sans 400 italic` (`24,356` B, `7` font files total, zero italic preloads), and merged `theme.ts` + `ThemeToggle` + `Navbar` scripts into `src/scripts/chrome.ts` (`2` chunks / `1,603` B -> `1` `BaseLayout` chunk / `1,737` B; `theme.ts` deleted).
-- [ ] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
+- [x] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
   - [x] **Slice 3A:** Moved homepage sections into `src/components/home/`, split `src/data/` into `{site,profile,domains,labs,projects}.ts`, organized `src/scripts/` into `{chrome,home,workbench,stm32-sim,robot-car-sim}/`, and deleted 1-line `src/scripts/stm32-sim.ts`.
   - [x] **Slice 3B:** Unified `LABS` (fixed `domain: "controls"` -> `"hardware"`, broke `labs.ts`/`projects.ts` cycle), deduplicated project metadata and `WorkbenchHero` links, removed dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope` across datasheets/home, and removed leaked `--color-sim-*` from global `@theme inline`.
   - [x] **Slice 3C:** Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size` custom property) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero `:global()` hacks or DOM/behavior changes.
-  - [ ] **Slice 3D (Next):** Split 2,082-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}`.
+  - [x] **Slice 3D:** Split 2,616-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}` with exact Playwright test-count parity (`59 -> 59`: `43` routes/a11y/MathML, `10` home, `3` labs, `3` SEO/privacy), zero dropped assertions, zero disabled axe rules, and updated `AGENTS.md`, `webapp-testing`, and `README.md` paths.
 - [ ] **Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish**
   - [ ] **Slice 4A:** Keep `<Navbar />` visible at load, add opt-in persisted desktop `Snap: OFF / ON` toggle (default OFF), add Hero CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), replace `WorkSelector` `grid-template-columns` layout-thrashing transition.
   - [ ] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
@@ -64,7 +64,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Overhaul Phase 2C        | `d4283d3`                                                                   | Trimmed `<Font preload>` `4 -> 2` WOFF2s (`76,392 -> 37,236` B, `-51.3%`), added on-demand `IBM Plex Sans 400 italic` (`24,356` B, not preloaded), and merged `theme.ts` + `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts` (`1` chunk).                                                           |
 | Overhaul Phase 3A        | `e335c4e`                                                                   | Pure structural reorganization: moved homepage components to `src/components/home/`, split `src/data/` into `{site,profile,domains,labs,projects}.ts`, organized `src/scripts/` into `{chrome,home,workbench,stm32-sim,robot-car-sim}/`, and deleted `src/scripts/stm32-sim.ts`.                                |
 | Overhaul Phase 3B        | `0b02edb`                                                                   | Single-source `LABS` (fixed `domain: "controls"` -> `"hardware"`, removed `labs.ts`/`projects.ts` cycle), deduplicated project/hero metadata, deleted dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope`, and removed leaked `--color-sim-*` from `@theme inline`. |
-| Overhaul Phase 3C        | `feat/phase3c-split-work-selector` (this commit)                            | Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size`) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero DOM, copy, or SVG behavior changes.                                                  |
+| Overhaul Phase 3C        | `0e6d58f`                                                                   | Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size`) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero DOM, copy, or SVG behavior changes.                                                  |
+| Overhaul Phase 3D        | `feat/phase3d-split-e2e-tests` (this commit)                                | Split 2,616-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}` with exact Playwright test parity (`59 -> 59`), zero disabled axe rules, and updated doc/skill references.                                                                  |
 
 ## 3-Lane Model Routing & Calibration Notes
 

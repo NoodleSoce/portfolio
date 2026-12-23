@@ -19,7 +19,7 @@
 - `crates/stm32-env-sim/` & `src/assets/wasm/stm32_env_sim.wasm`: Zero-dep `no_std` Rust-WASM STM32L476RG behavioral model crate and committed 1-page WASM artifact (`8,773` bytes / `8.6 KB`).
 - `cv/omar-hamdan-cv.typ` & `public/omar-hamdan-cv.pdf`: Typst source and deterministically compiled 1-page public CV PDF (IBM Plex extracted from pinned `@fontsource` WOFF1 files + fixed creation timestamp).
 - `scripts/context.mjs`: Unified Node 24+ context exporter (`just ctx <sync|diff|bundle>`).
-- `tests/unit/robot-car-physics.test.ts` & `tests/ui.spec.ts`: Node native unit tests (`node --test`) and Playwright + axe browser suite across all 10 routes (zero disabled axe rules).
+- `tests/unit/robot-car-physics.test.ts` & `tests/e2e/`: Node native unit tests (`node --test`) and modular Playwright + axe browser suite (`helpers.ts`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`) across all 10 routes (zero disabled axe rules).
 - `.agents/`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`verify-and-commit`, `webapp-testing`, `rust-test-writer`), and `mcp_config.json`.
 
 ## Stack Invariants

@@ -95,7 +95,7 @@ Run `just` with no arguments to list all recipes.
 Every change goes through two layers before shipping:
 
 1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, deterministic CV PDF freshness (`just check-pdf`), a clean static build, and a guard confirming non-math project pages carry zero KaTeX references.
-2. **Playwright + axe** (`tests/ui.spec.ts`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, and local-only font loading.
+2. **Playwright + axe** (`tests/e2e/`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, and local-only font loading.
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this pipeline (`just verify`, an explicit `just check-pdf` check, and `pnpm playwright test`) with cached `pnpm` and Rust build artifacts plus pinned `typst`.
 
@@ -135,7 +135,7 @@ Project status, locked decisions, overhaul slices, and model routing live in [`d
 │   ├── scripts/                 # Theme, TOC spy, homepage modules, stm32-sim, robot-car-sim
 │   └── styles/                  # OKLCH tokens.css, global.css, scoped prose.css
 ├── tests/
-│   ├── ui.spec.ts               # Playwright + axe E2E, CSP, theme, and motion suite
+│   ├── e2e/                     # Modular Playwright + axe E2E, CSP, theme, and motion suite
 │   └── unit/                    # Fast Node native TypeScript physics tests
 ├── AGENTS.md                    # Repo map, stack invariants, commands, local git rules
 ├── Justfile                     # Single task runner for all toolchains
