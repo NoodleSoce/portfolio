@@ -4,21 +4,21 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 
 ## Active Phase & Branch Target
 
-- **Active Phase:** Phase 2 — Build & Runtime Performance Overhaul
-- **Status:** **Slice 2B** complete; **Slice 2C** is next.
-- **Current Branch:** `feat/phase2b-workbench-perf` (local-only commit; branch Slice 2C from updated `main` once merged).
+- **Active Phase:** Phase 3 — Codebase Restructure, Single-Source Data & Test Split
+- **Status:** **Phase 2** complete (**Slice 2C** done); **Slice 3A** is next.
+- **Current Branch:** `feat/phase2c-fonts-chrome` (local-only commit; branch Slice 3A from updated `main` once merged).
 
 ## 6-Phase Overhaul Checklist
 
 - [x] **Phase 1 — Truth, CV & Workflow Consolidation**
   - [x] **Slice 1A:** Fixed `Astro` skill group, switched CV to deterministic IBM Plex (`@fontsource` WOFF1 -> TTF) + 1-page compile assert, and gated `just check-pdf` inside `just verify` (`00c33d6`).
   - [x] **Slice 1B:** Created `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `scripts/context.mjs` `just ctx sync`.
-- [ ] **Phase 2 — Build & Runtime Performance Overhaul**
+- [x] **Phase 2 — Build & Runtime Performance Overhaul**
   - [x] **Slice 2A:** Switched Sätteri KaTeX HAST plugin to native MathML (`output: "mathml"`), extracted HAST plugins to `src/lib/markdown-plugins.mjs`, removed `katexCssUrl` + `math` frontmatter/schema + `Justfile` KaTeX grep guard (`dist/` `2,090,846` -> `960,106` bytes, `-1,130,740` B / `-54.1%`, 61 KaTeX assets dropped; `/projects/stm32-env-monitor/index.html` `171,134` -> `141,655` B, `-29,479` B).
   - [x] **Slice 2B:** `WorkbenchHero` perf — 0-FPS idle rAF settling + visibility/offscreen pause, resize/DPR-cached `computePropLayouts`, pre-baked Gaussian `ShadowSpriteCache` (`13` -> `0` `shadowBlur`/frame), and desktop Canvas engine (`engine.*.js`, `30,499` B) split behind `>= 768px` dynamic `import()` (mobile `WorkbenchHero` entry `28,663` -> `5,377` B, `-23,286` B / `-81.2%`; `2,241` B gzip).
-  - [ ] **Slice 2C (Next):** Trim `<Font preload>` from 4 -> 2 WOFF2s (`~37 KB`), add `IBM Plex Sans 400 italic`, merge `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts`.
+  - [x] **Slice 2C:** Trimmed `<Font preload>` from `4 -> 2` WOFF2s (`76,392 -> 37,236` B, `-39,156` B / `-51.3%`), added on-demand `IBM Plex Sans 400 italic` (`24,356` B, `7` font files total, zero italic preloads), and merged `theme.ts` + `ThemeToggle` + `Navbar` scripts into `src/scripts/chrome.ts` (`2` chunks / `1,603` B -> `1` `BaseLayout` chunk / `1,737` B; `theme.ts` deleted).
 - [ ] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
-  - [ ] **Slice 3A:** Pure structural reorganization (`components/home/`, `data/{site,profile,domains,labs,projects}.ts`, `scripts/{chrome,home,workbench,stm32-sim,robot-car-sim}/`, delete 1-line `stm32-sim.ts`).
+  - [ ] **Slice 3A (Next):** Pure structural reorganization (`components/home/`, `data/{site,profile,domains,labs,projects}.ts`, `scripts/{chrome,home,workbench,stm32-sim,robot-car-sim}/`, delete 1-line `stm32-sim.ts`).
   - [ ] **Slice 3B:** Eliminate 4-way metadata duplication (fix `domain: "controls"`), delete dead `variant="hero"` & `showOnHome`/`HOME_SECTIONS`, unify `.domain-scope`, remove leaked `--color-sim-*` from global `@theme inline`.
   - [ ] **Slice 3C:** Split 1,672-line `WorkSelector.astro` into `WorkSelector.astro` + `WorkSchematic.astro` + `WorkIcon.astro`.
   - [ ] **Slice 3D:** Split 2,082-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}`.
@@ -61,6 +61,7 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Overhaul Phase 1B        | `feat/phase1b-truth-workflow` (this commit)                                 | Added `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `scripts/context.mjs` `sync` output.                                                                                                                       |
 | Overhaul Phase 2A        | `feat/phase2a-katex-mathml` (this commit)                                   | Switched KaTeX to native MathML (`output: "mathml"`), extracted Sätteri HAST plugins to `src/lib/markdown-plugins.mjs`, dropped `katexCssUrl` + 61 KaTeX assets (`-1.13 MB` in `dist/`).                                                                      |
 | Overhaul Phase 2B        | `feat/phase2b-workbench-perf` (this commit)                                 | Settled `WorkbenchHero` rAF to 0 FPS at idle, cached prop layouts on resize, replaced 13 `shadowBlur`/frame with pre-baked `ShadowSpriteCache`, and split desktop Canvas engine behind `>= 768px` dynamic `import()` (`-23,286` B / `-81.2%` mobile hero JS). |
+| Overhaul Phase 2C        | `feat/phase2c-fonts-chrome` (this commit)                                   | Trimmed `<Font preload>` `4 -> 2` WOFF2s (`76,392 -> 37,236` B, `-51.3%`), added on-demand `IBM Plex Sans 400 italic` (`24,356` B, not preloaded), and merged `theme.ts` + `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts` (`1` chunk).         |
 
 ## 3-Lane Model Routing & Calibration Notes
 

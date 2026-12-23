@@ -31,6 +31,19 @@ export default defineConfig({
     },
     {
       provider: fontProviders.npm({ remote: false }),
+      name: "IBM Plex Sans",
+      cssVariable: "--font-ibm-plex-sans",
+      weights: [400],
+      styles: ["italic"],
+      subsets: ["latin"],
+      formats: ["woff2"],
+      fallbacks: ["ui-sans-serif", "system-ui", "sans-serif"],
+      options: {
+        package: "@fontsource/ibm-plex-sans",
+      },
+    },
+    {
+      provider: fontProviders.npm({ remote: false }),
       name: "IBM Plex Mono",
       cssVariable: "--font-ibm-plex-mono",
       weights: [400, 500, 600],

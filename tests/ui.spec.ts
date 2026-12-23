@@ -360,6 +360,73 @@ test("serves SEO assets, canonical/OG metadata, and local IBM Plex fonts without
   expect(loadedFamilies.some((f) => /^IBM Plex Mono(?:-|$)/.test(f))).toBe(true);
   expect(loadedFamilies.some((f) => /geist/i.test(f))).toBe(false);
 
+  // Exactly 2 critical font preloads (IBM Plex Sans 400 normal + IBM Plex Mono 400 normal), zero italic preloads
+  const fontAudit = await page.evaluate(() => {
+    const preloads = Array.from(
+      document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]'),
+    ).map((link) => link.getAttribute("href") ?? "");
+
+    const fontFaces = Array.from(document.querySelectorAll("style")).flatMap((styleEl) => {
+      const css = styleEl.textContent ?? "";
+      const matches = css.match(/@font-face\{[^}]+\}/g) ?? [];
+      return matches.map((rule) => {
+        const familyMatch = rule.match(/font-family:"([^"]+)"/);
+        const urlMatch = rule.match(/url\("([^"]+)"\)/);
+        const weightMatch = rule.match(/font-weight:([^;}\s]+)/);
+        const styleMatch = rule.match(/font-style:([^;}\s]+)/);
+        return {
+          family: familyMatch?.[1] ?? "",
+          url: urlMatch?.[1] ?? "",
+          weight: weightMatch?.[1] ?? "",
+          style: styleMatch?.[1] ?? "",
+        };
+      });
+    });
+
+    const registeredItalic = Array.from(document.fonts).some(
+      (font) =>
+        /^IBM Plex Sans(?:-|$)/.test(font.family.replace(/^["']|["']$/g, "")) &&
+        font.weight === "400" &&
+        font.style === "italic",
+    );
+
+    return { preloads, fontFaces, registeredItalic };
+  });
+
+  expect(fontAudit.preloads).toHaveLength(2);
+  for (const href of fontAudit.preloads) {
+    expect(href).toMatch(/^\/_astro\/fonts\/[^/]+\.woff2$/);
+  }
+
+  const sans400Normal = fontAudit.fontFaces.find(
+    (face) =>
+      /^IBM Plex Sans(?:-|$)/.test(face.family) &&
+      !face.family.includes("fallback:") &&
+      face.weight === "400" &&
+      face.style === "normal",
+  );
+  const mono400Normal = fontAudit.fontFaces.find(
+    (face) =>
+      /^IBM Plex Mono(?:-|$)/.test(face.family) &&
+      !face.family.includes("fallback:") &&
+      face.weight === "400" &&
+      face.style === "normal",
+  );
+  const sans400Italic = fontAudit.fontFaces.find(
+    (face) =>
+      /^IBM Plex Sans(?:-|$)/.test(face.family) &&
+      !face.family.includes("fallback:") &&
+      face.weight === "400" &&
+      face.style === "italic",
+  );
+
+  expect(sans400Normal?.url).toMatch(/^\/_astro\/fonts\/[^/]+\.woff2$/);
+  expect(mono400Normal?.url).toMatch(/^\/_astro\/fonts\/[^/]+\.woff2$/);
+  expect(sans400Italic?.url).toMatch(/^\/_astro\/fonts\/[^/]+\.woff2$/);
+  expect(fontAudit.registeredItalic).toBe(true);
+  expect(new Set(fontAudit.preloads)).toEqual(new Set([sans400Normal?.url, mono400Normal?.url]));
+  expect(fontAudit.preloads).not.toContain(sans400Italic?.url);
+
   await page.goto("/404", { waitUntil: "networkidle" });
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);

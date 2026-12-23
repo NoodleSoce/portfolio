@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import Footer from "@components/chrome/Footer.astro";
 import Navbar from "@components/chrome/Navbar.astro";
 import { SITE } from "@data/site";
-import { THEME_INIT_SCRIPT } from "@scripts/theme";
+import { THEME_INIT_SCRIPT } from "@scripts/chrome";
 import "@styles/global.css";
 
 interface Props {
@@ -57,8 +57,8 @@ Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
     <meta name="twitter:image:alt" content={ogImageAlt}>
     <link rel="sitemap" href="/sitemap-index.xml">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <Font cssVariable="--font-ibm-plex-sans" preload={[{ weight: 400 }, { weight: 600 }]} />
-    <Font cssVariable="--font-ibm-plex-mono" preload={[{ weight: 400 }, { weight: 500 }]} />
+    <Font cssVariable="--font-ibm-plex-sans" preload={[{ weight: 400, style: "normal" }]} />
+    <Font cssVariable="--font-ibm-plex-mono" preload={[{ weight: 400, style: "normal" }]} />
     <slot name="head" />
     <title>{title}</title>
     <script is:inline set:html={THEME_INIT_SCRIPT}></script>
@@ -70,5 +70,10 @@ Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
       <slot />
     </main>
     <Footer />
+    <script>
+    import { initChrome } from "@scripts/chrome";
+
+    initChrome();
+    </script>
   </body>
 </html>

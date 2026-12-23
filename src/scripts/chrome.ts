@@ -4,6 +4,8 @@ type Theme = "light" | "dark";
 
 export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=localStorage.getItem(k);var t=s==="light"||s==="dark"?s:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}})();`;
 
+let mediaListenerBound = false;
+
 function getResolvedTheme(): Theme {
   const explicit = document.documentElement.dataset.theme;
   if (explicit === "light" || explicit === "dark") {
@@ -42,7 +44,7 @@ function toggleTheme(): Theme {
   return next;
 }
 
-export function initThemeToggle(): void {
+function initThemeToggle(): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
   if (buttons.length === 0) return;
 
@@ -56,6 +58,9 @@ export function initThemeToggle(): void {
     });
   }
 
+  if (mediaListenerBound) return;
+  mediaListenerBound = true;
+
   const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
   mediaQuery.addEventListener("change", (event) => {
     try {
@@ -66,4 +71,55 @@ export function initThemeToggle(): void {
     }
     applyTheme(event.matches ? "dark" : "light", false);
   });
+}
+
+function initHeaderVisibility(): void {
+  const header = document.querySelector<HTMLElement>('header[data-hide-at-top="true"]');
+  const sentinel = document.querySelector<HTMLElement>("[data-header-sentinel]");
+  if (!header || !sentinel || header.dataset.headerObserverBound === "true") return;
+
+  header.dataset.headerObserverBound = "true";
+
+  const setHeaderVisible = (visible: boolean): void => {
+    header.dataset.headerVisible = String(visible);
+    header.inert = !visible;
+    if (visible) {
+      header.removeAttribute("aria-hidden");
+    } else {
+      header.setAttribute("aria-hidden", "true");
+      const activeEl = document.activeElement;
+      if (activeEl instanceof HTMLElement && header.contains(activeEl)) {
+        const main = document.getElementById("main-content");
+        if (main instanceof HTMLElement) {
+          main.focus({ preventScroll: true });
+        } else {
+          activeEl.blur();
+        }
+      }
+    }
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      setHeaderVisible(!entry.isIntersecting);
+    },
+    { threshold: 0 },
+  );
+
+  observer.observe(sentinel);
+
+  window.addEventListener(
+    "pagehide",
+    () => {
+      observer.disconnect();
+    },
+    { once: true },
+  );
+}
+
+export function initChrome(): void {
+  initThemeToggle();
+  initHeaderVisibility();
 }

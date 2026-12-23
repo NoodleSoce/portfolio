@@ -12,7 +12,7 @@
 - `src/components/datasheet/` & `src/components/diagrams/`: `ProjectCard.astro`, `SpecHeader.astro`, `TableOfContents.astro`, and zero-JS token-driven SVG diagrams (`Stm32SignalChain.astro`, `HomelabTopology.astro`, `RobotCarControlArchitecture.astro`).
 - `src/components/`: Homepage sections `WorkbenchHero.astro`, `WorkSelector.astro`, and `BusinessCard3D.astro`.
 - `src/components/stm32-sim/` & `src/components/robot-car-sim/`: `Stm32EnvBench.astro` and `RobotCarBench.astro`.
-- `src/scripts/`: `theme.ts`, `toc-spy.ts`, `workbench-hero.ts`, `workbench/` (`geometry.ts`, `mat.ts`, `props.ts`, `types.ts`), `work-selector.ts`, `business-card-3d.ts`, `stm32-sim.ts` + `stm32-sim/` (`types.ts`, `presets.ts`, `audio.ts`, `wasm.ts`, `controller.ts`), and `robot-car-sim/` (`physics.ts`, `renderer.ts`, `controller.ts`).
+- `src/scripts/`: `chrome.ts`, `toc-spy.ts`, `workbench-hero.ts`, `workbench/` (`geometry.ts`, `mat.ts`, `props.ts`, `types.ts`), `work-selector.ts`, `business-card-3d.ts`, `stm32-sim.ts` + `stm32-sim/` (`types.ts`, `presets.ts`, `audio.ts`, `wasm.ts`, `controller.ts`), and `robot-car-sim/` (`physics.ts`, `renderer.ts`, `controller.ts`).
 - `src/content.config.ts` & `src/content/projects/`: Zod schema and MDX datasheets (`stm32-env-monitor.mdx`, `debian-home-server.mdx`, `robot-car.mdx`).
 - `src/pages/`: `index.astro`, `projects/` (`index.astro`, `[...slug].astro`), `labs/` (`index.astro`, `stm32-env-monitor.astro`, `robot-car-sim.astro`), `about.astro`, `404.astro`.
 - `firmware/stm32-env-monitor/main.c`: Verbatim `COE 241L` C firmware source.
