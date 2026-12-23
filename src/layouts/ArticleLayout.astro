@@ -6,7 +6,6 @@ import { DOMAIN_ACCENT_TOKENS } from "@data/projects";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import type { MarkdownHeading } from "astro";
-import katexCssUrl from "katex/dist/katex.min.css?url";
 import "@styles/prose.css";
 
 interface Props {
@@ -15,7 +14,7 @@ interface Props {
 }
 
 const { entry, headings } = Astro.props;
-const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, math, draft } =
+const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
   entry.data;
 
 const accentConfig = DOMAIN_ACCENT_TOKENS[domain];
@@ -24,7 +23,6 @@ const scopeStyle = `--accent-hue: ${resolvedHue}; --accent-l-light: ${accentConf
 ---
 
 <BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
-  {math && <link slot="head" rel="stylesheet" href={katexCssUrl} />}
   <div class="datasheet-scope" style={scopeStyle}>
     <div class="datasheet-progress" aria-hidden="true"></div>
     <SpecHeader

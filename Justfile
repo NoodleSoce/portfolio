@@ -26,12 +26,6 @@ verify:
     pnpm knip
     {{just_executable()}} check-pdf
     pnpm astro build
-    @for page in dist/index.html dist/projects/debian-home-server/index.html dist/projects/robot-car/index.html; do \
-        if grep -qi "katex" "$page"; then \
-            echo "Error: unexpected KaTeX asset reference in non-math page $page" >&2; \
-            exit 1; \
-        fi; \
-    done
 
 # Apply Biome formatting and safe lint fixes
 fix:

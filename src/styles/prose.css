@@ -282,9 +282,9 @@
     border-bottom: 0;
   }
 
-  :scope .katex {
+  :scope math {
     color: var(--text-primary);
-    font-size: 1.03em;
+    font-size: 1.05em;
   }
 
   :scope .katex-display {
@@ -296,6 +296,7 @@
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     background-color: var(--bg-elevated);
+    text-align: center;
   }
 
   :scope .katex-display:focus-visible {
@@ -306,7 +307,21 @@
   :scope .katex-display > .katex {
     display: inline-block;
     min-width: 100%;
-    text-align: center;
+  }
+
+  :scope math[display="block"] {
+    margin-inline: auto;
+    padding-block: 0.15rem;
+    font-size: 1.1em;
+    line-height: 1.5;
+  }
+
+  :scope :not(.katex-display) > math[display="block"],
+  :scope :not(.katex-display) > .katex > math[display="block"] {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   a[data-footnote-ref] {
@@ -486,7 +501,8 @@
     pre,
     pre.astro-code,
     .table-scroll,
-    .katex-display {
+    .katex-display,
+    math[display="block"] {
       margin-block: 1rem;
       break-inside: avoid;
     }
@@ -521,6 +537,11 @@
       max-width: none;
       border-color: var(--border-subtle);
       background-color: var(--bg-elevated);
+    }
+
+    :scope math[display="block"] {
+      overflow: visible;
+      max-width: none;
     }
   }
 }

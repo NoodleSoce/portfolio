@@ -5,7 +5,8 @@
 - `docs/STATE.md`: Git-owned project state, 6-phase overhaul checklist, locked decisions, shipped history, and 3-lane model routing.
 - `src/styles/`: `tokens.css` (Drafting Bench OKLCH `light-dark()` tokens), `global.css` (Tailwind v4 `@theme inline` mappings and base rules), `prose.css` (MDX/datasheet typography, `@scope`, print CSS).
 - `src/data/`: `site.ts` (identity, AUS `COE 497` status, nav, public links — zero email), `projects.ts` (shared project status labels, domain accent tokens, and `WorkSelector` catalog).
-- `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG, IBM Plex fonts, CSP hash registration, optional `hideHeaderAtTop`/`scrollSnap`, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, TOC, conditional KaTeX CSS).
+- `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG, IBM Plex fonts, CSP hash registration, optional `hideHeaderAtTop`/`scrollSnap`, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, TOC).
+- `src/lib/`: `markdown-plugins.mjs` (Sätteri HAST plugins: build-time KaTeX `output: "mathml"` and table scroll wrapper).
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/ui/`: Shared primitives (`Badge.astro`, `ButtonLink.astro`, `CornerMarks.astro`, `PageHeader.astro`).
 - `src/components/datasheet/` & `src/components/diagrams/`: `ProjectCard.astro`, `SpecHeader.astro`, `TableOfContents.astro`, and zero-JS token-driven SVG diagrams (`Stm32SignalChain.astro`, `HomelabTopology.astro`, `RobotCarControlArchitecture.astro`).
@@ -27,7 +28,7 @@
 - Native `@view-transition { navigation: auto; }` only; never add `ClientRouter` or Lenis.
 - Tailwind v4 `@theme inline` utilities backed by Drafting Bench OKLCH `light-dark()` tokens; zero raw `#hex`/`rgb`/`hsl`, zero `!important`, `color-mix(in oklab, ...)` for warm/cool tints.
 - Typography: IBM Plex Sans + IBM Plex Mono via Astro 7 native `fonts` API (`fontProviders.npm({ remote: false })`).
-- Native `security.csp`: register any `<script is:inline>` hash via `Astro.csp?.insertScriptHash`; `scriptDirective` allows `'wasm-unsafe-eval'`; gate heavy page assets (such as KaTeX CSS via `math: true`).
+- Native `security.csp`: register any `<script is:inline>` hash via `Astro.csp?.insertScriptHash`; `scriptDirective` allows `'wasm-unsafe-eval'`; math renders as native MathML (`output: "mathml"`, zero KaTeX CSS/fonts).
 - Strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) with `@*` path aliases.
 - Biome v2 only (never ESLint or Prettier); `pnpm knip` must exit 0.
 - Deterministic CV PDF build: `just pdf` extracts pinned `@fontsource` IBM Plex WOFF1 files into static TTFs and compiles `cv/omar-hamdan-cv.typ` with `--ignore-system-fonts --ignore-embedded-fonts` and a fixed creation timestamp; `just check-pdf` is gated inside `just verify`.
@@ -40,7 +41,7 @@
 ## `just` Commands
 
 - `just dev` — Start local Astro dev server.
-- `just verify` — Strictly read-only gate: Biome CI, Astro check, Node unit tests, locked Rust tests, WASM freshness check, Knip, `check-pdf` (deterministic CV PDF freshness), Astro build, and non-math KaTeX guard.
+- `just verify` — Strictly read-only gate: Biome CI, Astro check, Node unit tests, locked Rust tests, WASM freshness check, Knip, `check-pdf` (deterministic CV PDF freshness), and Astro build.
 - `just fix` — Apply Biome formatting and safe lint fixes.
 - `just test-ui [args]` — Build site and run Playwright + axe UI suite against `astro preview`.
 - `just wasm` — Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.

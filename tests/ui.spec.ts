@@ -2080,3 +2080,126 @@ test("WorkSelector regressions: collapseToList preserves scroll position for uni
   await expect(selector).toHaveAttribute("data-ws-selected", "");
   await expect(selector).toHaveAttribute("data-ws-view", "pills");
 });
+
+test("project page /projects/stm32-env-monitor renders native MathML with zero KaTeX assets, overflow, CSP, or axe issues", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      window.__cspViolations?.push({
+        violatedDirective: event.violatedDirective,
+        effectiveDirective: event.effectiveDirective,
+        blockedURI: event.blockedURI,
+      });
+    });
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const consoleErrors: string[] = [];
+      const consoleCspMessages: string[] = [];
+      const pageErrors: string[] = [];
+      const katexAssetRequests: string[] = [];
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme });
+
+      const onConsole = (msg: ConsoleMessage) => {
+        const text = msg.text();
+        if (msg.type() === "error") consoleErrors.push(text);
+        if (/content security policy|\bcsp\b/i.test(text)) {
+          consoleCspMessages.push(`[${msg.type()}] ${text}`);
+        }
+      };
+      const onPageError = (error: Error) => {
+        pageErrors.push(error.message);
+      };
+      const onRequest = (req: { url: () => string }) => {
+        if (/katex/i.test(req.url())) {
+          katexAssetRequests.push(req.url());
+        }
+      };
+
+      page.on("console", onConsole);
+      page.on("pageerror", onPageError);
+      page.on("request", onRequest);
+
+      try {
+        const response = await page.goto("/projects/stm32-env-monitor", {
+          waitUntil: "networkidle",
+        });
+        expect(response?.status()).toBe(200);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+        await expect(page.locator('link[href*="katex" i]')).toHaveCount(0);
+
+        const mathMetrics = await page.evaluate(() => {
+          const allMath = Array.from(document.querySelectorAll("article math"));
+          const blockMath = Array.from(document.querySelectorAll('article math[display="block"]'));
+          const displayRegions = Array.from(document.querySelectorAll("article .katex-display"));
+          const visibleAnnotations = Array.from(
+            document.querySelectorAll("article math annotation"),
+          )
+            .filter((el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 || rect.height > 0;
+            })
+            .map((el) => el.textContent ?? "");
+
+          return {
+            totalCount: allMath.length,
+            renderedCount: allMath.filter((el) => {
+              const rect = el.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0;
+            }).length,
+            blockCount: blockMath.length,
+            displayRegionCount: displayRegions.length,
+            displayRegionsValid: displayRegions.every(
+              (el) =>
+                el.getAttribute("role") === "region" &&
+                el.getAttribute("tabindex") === "0" &&
+                el.querySelector('math[display="block"]') !== null &&
+                el.getBoundingClientRect().right <= window.innerWidth + 1,
+            ),
+            overflowX: document.documentElement.scrollWidth > window.innerWidth,
+            visibleAnnotations,
+          };
+        });
+
+        expect(mathMetrics.blockCount).toBe(2);
+        expect(mathMetrics.displayRegionCount).toBe(2);
+        expect(mathMetrics.displayRegionsValid).toBe(true);
+        expect(mathMetrics.totalCount).toBeGreaterThanOrEqual(10);
+        expect(mathMetrics.renderedCount).toBe(mathMetrics.totalCount);
+        expect(mathMetrics.visibleAnnotations).toEqual([]);
+        expect(
+          mathMetrics.overflowX,
+          `Horizontal overflow on /projects/stm32-env-monitor at ${viewport.width}x${viewport.height} (${theme})`,
+        ).toBe(false);
+
+        expect(
+          katexAssetRequests,
+          `Unexpected KaTeX asset requests on /projects/stm32-env-monitor (${viewport.name}, ${theme})`,
+        ).toEqual([]);
+
+        const domCspViolations = await page.evaluate(() => window.__cspViolations ?? []);
+        expect(consoleErrors).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        expect(consoleCspMessages).toEqual([]);
+        expect(domCspViolations).toEqual([]);
+
+        const axeResults = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        expect(
+          axeResults.violations,
+          `Axe violations on /projects/stm32-env-monitor (${viewport.name}, ${theme})`,
+        ).toEqual([]);
+      } finally {
+        page.off("console", onConsole);
+        page.off("pageerror", onPageError);
+        page.off("request", onRequest);
+      }
+    }
+  }
+});

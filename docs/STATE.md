@@ -4,9 +4,9 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 
 ## Active Phase & Branch Target
 
-- **Active Phase:** Phase 1 — Truth, CV & Workflow Consolidation
-- **Status:** **Slice 1A** and **Slice 1B** complete; **Slice 2A** is next.
-- **Current Branch:** `feat/phase1b-truth-workflow` (local-only commit; branch Slice 2A from updated `main` once merged).
+- **Active Phase:** Phase 2 — Build & Runtime Performance Overhaul
+- **Status:** **Slice 2A** complete; **Slice 2B** is next.
+- **Current Branch:** `feat/phase2a-katex-mathml` (local-only commit; branch Slice 2B from updated `main` once merged).
 
 ## 6-Phase Overhaul Checklist
 
@@ -14,8 +14,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
   - [x] **Slice 1A:** Fixed `Astro` skill group, switched CV to deterministic IBM Plex (`@fontsource` WOFF1 -> TTF) + 1-page compile assert, and gated `just check-pdf` inside `just verify` (`00c33d6`).
   - [x] **Slice 1B:** Created `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `scripts/context.mjs` `just ctx sync`.
 - [ ] **Phase 2 — Build & Runtime Performance Overhaul**
-  - [ ] **Slice 2A (Next):** Switch KaTeX HAST plugin to `output: "mathml"`, extract Sätteri HAST plugins to `src/lib/markdown-plugins.mjs`, remove `katexCssUrl` + `Justfile` grep hack.
-  - [ ] **Slice 2B:** `WorkbenchHero` perf — 0-FPS idle rAF settling, cached `computePropLayouts`, pre-baked alpha shadows/sprites (replace 13 `shadowBlur`/frame), desktop dynamic `import()` at `>= 768px`.
+  - [x] **Slice 2A:** Switched Sätteri KaTeX HAST plugin to native MathML (`output: "mathml"`), extracted HAST plugins to `src/lib/markdown-plugins.mjs`, removed `katexCssUrl` + `math` frontmatter/schema + `Justfile` KaTeX grep guard (`dist/` `2,090,846` -> `960,106` bytes, `-1,130,740` B / `-54.1%`, 61 KaTeX assets dropped; `/projects/stm32-env-monitor/index.html` `171,134` -> `141,655` B, `-29,479` B).
+  - [ ] **Slice 2B (Next):** `WorkbenchHero` perf — 0-FPS idle rAF settling, cached `computePropLayouts`, pre-baked alpha shadows/sprites (replace 13 `shadowBlur`/frame), desktop dynamic `import()` at `>= 768px`.
   - [ ] **Slice 2C:** Trim `<Font preload>` from 4 -> 2 WOFF2s (`~37 KB`), add `IBM Plex Sans 400 italic`, merge `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts`.
 - [ ] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
   - [ ] **Slice 3A:** Pure structural reorganization (`components/home/`, `data/{site,profile,domains,labs,projects}.ts`, `scripts/{chrome,home,workbench,stm32-sim,robot-car-sim}/`, delete 1-line `stm32-sim.ts`).
@@ -59,6 +59,7 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Baseline Phase 6 (6A–6C) | `c4a6ede`, `8d8b1aa`, `5863e3d`, `01eb726`, `cef7725`, `a0fb66d`, `9bb72e2` | Added `BusinessCard3D`, Section 2 `WorkSelector`, `ELE 320` title alignment, `WorkbenchHero`, scroll-snap, hidden-at-top header, and moved contact email strictly to CV PDF.                       |
 | Overhaul Phase 1A        | `00c33d6`                                                                   | Moved `Astro` into `Software, Web & Data`, switched CV to deterministic IBM Plex (`@fontsource` WOFF1 -> TTF), and gated `just check-pdf` inside `just verify`.                                    |
 | Overhaul Phase 1B        | `feat/phase1b-truth-workflow` (this commit)                                 | Added `docs/STATE.md`, reconciled `AGENTS.md`, `.agents/rules/*.md`, and `README.md`, and upgraded `scripts/context.mjs` `sync` output.                                                            |
+| Overhaul Phase 2A        | `feat/phase2a-katex-mathml` (this commit)                                   | Switched KaTeX to native MathML (`output: "mathml"`), extracted Sätteri HAST plugins to `src/lib/markdown-plugins.mjs`, dropped `katexCssUrl` + 61 KaTeX assets (`-1.13 MB` in `dist/`).           |
 
 ## 3-Lane Model Routing & Calibration Notes
 
