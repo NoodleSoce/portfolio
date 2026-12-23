@@ -1,10 +1,13 @@
 const THEME_STORAGE_KEY = "drafting-bench-theme";
+const SNAP_STORAGE_KEY = "drafting-bench-snap";
+const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
 
 type Theme = "light" | "dark";
 
 export const THEME_INIT_SCRIPT = `(function(){try{var k="${THEME_STORAGE_KEY}";var s=localStorage.getItem(k);var t=s==="light"||s==="dark"?s:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;}catch(e){}})();`;
 
 let mediaListenerBound = false;
+let snapMediaListenerBound = false;
 
 function getResolvedTheme(): Theme {
   const explicit = document.documentElement.dataset.theme;
@@ -73,53 +76,73 @@ function initThemeToggle(): void {
   });
 }
 
-function initHeaderVisibility(): void {
-  const header = document.querySelector<HTMLElement>('header[data-hide-at-top="true"]');
-  const sentinel = document.querySelector<HTMLElement>("[data-header-sentinel]");
-  if (!header || !sentinel || header.dataset.headerObserverBound === "true") return;
+function readStoredSnapPreference(): boolean {
+  try {
+    return localStorage.getItem(SNAP_STORAGE_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
 
-  header.dataset.headerObserverBound = "true";
+function writeStoredSnapPreference(enabled: boolean): void {
+  try {
+    localStorage.setItem(SNAP_STORAGE_KEY, enabled ? "on" : "off");
+  } catch {
+    // Ignore storage access errors in restricted browser contexts.
+  }
+}
 
-  const setHeaderVisible = (visible: boolean): void => {
-    header.dataset.headerVisible = String(visible);
-    header.inert = !visible;
-    if (visible) {
-      header.removeAttribute("aria-hidden");
-    } else {
-      header.setAttribute("aria-hidden", "true");
-      const activeEl = document.activeElement;
-      if (activeEl instanceof HTMLElement && header.contains(activeEl)) {
-        const main = document.getElementById("main-content");
-        if (main instanceof HTMLElement) {
-          main.focus({ preventScroll: true });
-        } else {
-          activeEl.blur();
-        }
-      }
+function syncSnapUI(preferredOn: boolean, reducedMotion: boolean): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-snap-toggle]");
+  const active = buttons.length > 0 && preferredOn && !reducedMotion;
+  document.documentElement.classList.toggle("home-snap", active);
+
+  for (const button of buttons) {
+    button.disabled = reducedMotion;
+    button.setAttribute("aria-pressed", String(active));
+    button.dataset.snapReduced = String(reducedMotion);
+    button.title = reducedMotion
+      ? "Scroll snap is disabled when reduced motion is enabled"
+      : "Toggle desktop section scroll snap";
+    const label = button.querySelector<HTMLElement>("[data-snap-label]");
+    if (label) {
+      label.textContent = active ? "Snap: ON" : "Snap: OFF";
     }
-  };
+  }
+}
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      const entry = entries[entries.length - 1];
-      if (!entry) return;
-      setHeaderVisible(!entry.isIntersecting);
-    },
-    { threshold: 0 },
-  );
+function initSnapToggle(): void {
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-snap-toggle]");
+  if (buttons.length === 0) {
+    document.documentElement.classList.remove("home-snap");
+    return;
+  }
 
-  observer.observe(sentinel);
+  const motionQuery = window.matchMedia(REDUCED_MOTION_MEDIA);
+  syncSnapUI(readStoredSnapPreference(), motionQuery.matches);
 
-  window.addEventListener(
-    "pagehide",
-    () => {
-      observer.disconnect();
-    },
-    { once: true },
-  );
+  for (const button of buttons) {
+    if (button.dataset.snapBound === "true") continue;
+    button.dataset.snapBound = "true";
+    button.addEventListener("click", () => {
+      if (motionQuery.matches) {
+        syncSnapUI(false, true);
+        return;
+      }
+      const next = !readStoredSnapPreference();
+      writeStoredSnapPreference(next);
+      syncSnapUI(next, false);
+    });
+  }
+
+  if (snapMediaListenerBound) return;
+  snapMediaListenerBound = true;
+  motionQuery.addEventListener("change", (event) => {
+    syncSnapUI(readStoredSnapPreference(), event.matches);
+  });
 }
 
 export function initChrome(): void {
   initThemeToggle();
-  initHeaderVisibility();
+  initSnapToggle();
 }

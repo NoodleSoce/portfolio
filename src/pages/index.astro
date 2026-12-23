@@ -14,7 +14,7 @@ const publishedProjects = await getCollection(
 const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
-<BaseLayout hideHeaderAtTop scrollSnap>
+<BaseLayout showSnapToggle>
   <WorkbenchHero projects={publishedProjects} />
 
   <section

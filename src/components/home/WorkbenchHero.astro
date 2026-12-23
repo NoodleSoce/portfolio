@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import ThemeToggle from "@components/chrome/ThemeToggle.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
 import { PROFILE } from "@data/profile";
@@ -146,15 +147,8 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
   data-wb-selected=""
   data-wb-raf-active="false"
   data-reduced-motion="false"
-  class="wb-hero home-snap-section relative flex min-h-dvh w-full flex-col overflow-hidden border-b border-border-subtle md:h-dvh"
+  class="wb-hero home-snap-section relative flex min-h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden border-b border-border-subtle md:h-[calc(100dvh-var(--nav-height))]"
 >
-  <!-- Top-of-Section-1 sentinel observed by Navbar for hidden-at-top reveal -->
-  <div
-    class="pointer-events-none absolute inset-x-0 top-0 h-[55%]"
-    data-header-sentinel
-    aria-hidden="true"
-  ></div>
-
   <!-- Hidden CSS OKLCH token probes for CSP-safe Canvas 2D theme resolution -->
   <div class="wb-theme-probes" aria-hidden="true">
     {WORKBENCH_PALETTE_KEYS.map((token) => (
@@ -252,6 +246,17 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
           Writing bare-metal C firmware, building a Debian home server, and prototyping autonomous
           hardware. Seeking an 8-week Summer 2027 internship (COE 497).
         </p>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3" data-wb-ctas>
+          <ButtonLink href={SITE.cvHref} variant="primary" external>
+            <span>Open 1-Page CV</span>
+            <span aria-hidden="true">&#8599;</span>
+          </ButtonLink>
+          <ButtonLink href="#selected-work" variant="outline">
+            <span>Explore Live Labs</span>
+            <span aria-hidden="true">&darr;</span>
+          </ButtonLink>
+        </div>
 
         <p class="wb-mat-meta mt-4 hidden font-mono text-xs md:block">
           Select or tab any item on the bench to inspect specs

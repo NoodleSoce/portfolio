@@ -523,7 +523,14 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(robotPanel.locator('a[href="/projects/robot-car"]')).toBeVisible();
     await expect(robotPanel.locator('a[href="/labs/robot-car-sim"]')).toBeVisible();
 
-    // Verify Desktop 30/70 Hero Split layout geometry once transition settles
+    // Verify compositor-friendly layout switching (no grid-template-columns or column-gap transition)
+    const workspaceTransition = await selector
+      .locator(".ws-workspace")
+      .evaluate((el) => getComputedStyle(el).transitionProperty);
+    expect(workspaceTransition).not.toContain("grid-template-columns");
+    expect(workspaceTransition).not.toContain("column-gap");
+
+    // Verify Desktop 30/70 Hero Split layout geometry once state updates
     await expect
       .poll(async () => {
         const [rosterBox, spotlightBox, workspaceBox] = await Promise.all([
@@ -779,7 +786,7 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
         };
       });
       expect(canvasMetrics.cssW).toBeGreaterThanOrEqual(1400);
-      expect(canvasMetrics.cssH).toBeGreaterThanOrEqual(850);
+      expect(canvasMetrics.cssH).toBeGreaterThanOrEqual(820);
       expect(canvasMetrics.bufW).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssW * 2) + 2);
       expect(canvasMetrics.bufH).toBeLessThanOrEqual(Math.ceil(canvasMetrics.cssH * 2) + 2);
 
@@ -1092,150 +1099,272 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
   }
 });
 
-test("homepage hides header at scrollY=0, reveals on scroll past hero, enables desktop-only scroll snap, and leaves inner routes unchanged", async ({
+test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in desktop Snap toggle (default OFF), and leaves inner routes unchanged", async ({
   page,
 }) => {
-  // Desktop normal motion: header hidden at top, scroll snap enabled
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await installCspObserver(page);
+  const monitor = attachRuntimeMonitors(page);
 
-  const header = page.locator("header[data-site-header]");
-  const hero = page.locator("[data-workbench-hero]");
-  await expect(hero).toHaveAttribute("data-wb-state", "ready");
-  await expect(header).toHaveAttribute("data-hide-at-top", "true");
-  await expect(header).toHaveAttribute("data-header-visible", "false");
-  await expect(header).toHaveJSProperty("inert", true);
-  await expect(header).toHaveAttribute("aria-hidden", "true");
+  try {
+    // 1. Desktop (1440x900) normal motion: navbar visible at y=0, Hero CTAs clear header, Snap defaults OFF
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => localStorage.removeItem("drafting-bench-snap"));
+    await page.reload({ waitUntil: "networkidle" });
 
-  // Skip-to-content link remains first tab stop at top of DOM and skips inert header into <main>
-  await page.keyboard.press("Tab");
-  await expect(page.locator("a.skip-link")).toBeFocused();
-  await page.keyboard.press("Tab");
-  const focusInHeader = await page.evaluate(() => {
-    const hdr = document.querySelector("header[data-site-header]");
-    return hdr ? hdr.contains(document.activeElement) : false;
-  });
-  expect(focusInHeader).toBe(false);
-  const focusInMain = await page.evaluate(() => {
-    const main = document.getElementById("main-content");
-    return main ? main.contains(document.activeElement) : false;
-  });
-  expect(focusInMain).toBe(true);
+    const header = page.locator("header[data-site-header]");
+    const hero = page.locator("[data-workbench-hero]");
+    const snapToggle = header.locator("[data-snap-toggle]");
+    const snapLabel = snapToggle.locator("[data-snap-label]");
+    const cvCta = hero.locator('[data-wb-ctas] a[href="/omar-hamdan-cv.pdf"]');
+    const labsCta = hero.locator('[data-wb-ctas] a[href="#selected-work"]');
 
-  // Native CSS scroll snap active on desktop (>= 1024x700) with no-preference motion (mandatory + stop: always)
-  const desktopSnap = await page.evaluate(() => ({
-    type: getComputedStyle(document.documentElement).scrollSnapType,
-    sectionStops: Array.from(document.querySelectorAll(".home-snap-section")).map((el) => ({
-      id: el.id || el.getAttribute("data-home-section") || "",
-      align: getComputedStyle(el).scrollSnapAlign,
-      stop: getComputedStyle(el).scrollSnapStop,
-    })),
-  }));
-  expect(desktopSnap.type).toContain("mandatory");
-  expect(desktopSnap.type).toMatch(/^y\b/);
-  expect(desktopSnap.sectionStops.length).toBeGreaterThanOrEqual(3);
-  for (const sec of desktopSnap.sectionStops) {
-    expect(sec.align, `Expected scroll-snap-align: start on ${sec.id}`).toBe("start");
-    expect(sec.stop, `Expected scroll-snap-stop: always on ${sec.id}`).toBe("always");
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+    await expect(header).toBeVisible();
+    await expect(header).not.toHaveAttribute("data-hide-at-top");
+    await expect(header).toHaveJSProperty("inert", false);
+    await expect(header).not.toHaveAttribute("aria-hidden", "true");
+    await expect.poll(async () => Math.round((await header.boundingBox())?.y ?? -999)).toBe(0);
+
+    // Hero clears the visible header cleanly and fits within 1440x900 with zero overflow
+    const [desktopHeaderBox, desktopHeroBox, desktopCueBox] = await Promise.all([
+      header.boundingBox(),
+      hero.boundingBox(),
+      hero.locator("[data-wb-scroll-cue]").boundingBox(),
+    ]);
+    expect(desktopHeaderBox).not.toBeNull();
+    expect(desktopHeroBox).not.toBeNull();
+    expect(desktopCueBox).not.toBeNull();
+    if (desktopHeaderBox && desktopHeroBox && desktopCueBox) {
+      expect(desktopHeroBox.y).toBeGreaterThanOrEqual(
+        desktopHeaderBox.y + desktopHeaderBox.height - 1,
+      );
+      expect(desktopCueBox.y + desktopCueBox.height).toBeLessThanOrEqual(905);
+    }
+    await expectNoHorizontalOverflow(page, "Horizontal overflow on / at 1440x900");
+
+    // Both Hero CTAs visible above the fold, >= 44px hit height, accurate hrefs, unaffected by canvas
+    await expect(cvCta).toBeVisible();
+    await expect(cvCta).toContainText("Open 1-Page CV");
+    await expect(labsCta).toBeVisible();
+    await expect(labsCta).toContainText("Explore Live Labs");
+    const ctaMetrics = await hero.evaluate((root) =>
+      Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-wb-ctas] a")).map((a) => {
+        const rect = a.getBoundingClientRect();
+        const midX = rect.left + rect.width * 0.5;
+        const midY = rect.top + rect.height * 0.5;
+        const hitEl = document.elementFromPoint(midX, midY);
+        return {
+          href: a.getAttribute("href"),
+          w: rect.width,
+          h: rect.height,
+          bottom: rect.bottom,
+          receivesPointer: Boolean(hitEl && a.contains(hitEl)),
+        };
+      }),
+    );
+    expect(ctaMetrics).toHaveLength(2);
+    for (const cta of ctaMetrics) {
+      expect(cta.w).toBeGreaterThanOrEqual(44);
+      expect(cta.h).toBeGreaterThanOrEqual(44);
+      expect(cta.bottom).toBeLessThanOrEqual(900);
+      expect(cta.receivesPointer).toBe(true);
+    }
+
+    // Skip-to-content link remains first tab stop at top of DOM, followed by visible header nav
+    await page.keyboard.press("Tab");
+    await expect(page.locator("a.skip-link")).toBeFocused();
+    await page.keyboard.press("Tab");
+    const focusInHeader = await page.evaluate(() => {
+      const hdr = document.querySelector("header[data-site-header]");
+      return hdr ? hdr.contains(document.activeElement) : false;
+    });
+    expect(focusInHeader).toBe(true);
+
+    // Snap defaults OFF on desktop (>= 44px hit target, >= 12px mono copy)
+    await expect(snapToggle).toBeVisible();
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(snapToggle).toBeEnabled();
+    await expect(snapLabel).toHaveText("Snap: OFF");
+    const snapBtnMetrics = await snapToggle.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        w: rect.width,
+        h: rect.height,
+        fontSize: Number.parseFloat(getComputedStyle(el).fontSize),
+        snapType: getComputedStyle(document.documentElement).scrollSnapType,
+      };
+    });
+    expect(snapBtnMetrics.w).toBeGreaterThanOrEqual(44);
+    expect(snapBtnMetrics.h).toBeGreaterThanOrEqual(44);
+    expect(snapBtnMetrics.fontSize).toBeGreaterThanOrEqual(12);
+    expect(snapBtnMetrics.snapType).toBe("none");
+
+    // Toggle Snap ON -> applies native scroll snap and persists across reload
+    await snapToggle.click();
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(snapLabel).toHaveText("Snap: ON");
+    expect(await page.evaluate(() => localStorage.getItem("drafting-bench-snap"))).toBe("on");
+
+    const desktopSnapOn = await page.evaluate(() => ({
+      type: getComputedStyle(document.documentElement).scrollSnapType,
+      sectionStops: Array.from(document.querySelectorAll(".home-snap-section")).map((el) => ({
+        id: el.id || el.getAttribute("data-home-section") || "",
+        align: getComputedStyle(el).scrollSnapAlign,
+        stop: getComputedStyle(el).scrollSnapStop,
+      })),
+    }));
+    expect(desktopSnapOn.type).toContain("mandatory");
+    expect(desktopSnapOn.type).toMatch(/^y\b/);
+    expect(desktopSnapOn.sectionStops.length).toBeGreaterThanOrEqual(3);
+    for (const sec of desktopSnapOn.sectionStops) {
+      expect(sec.align, `Expected scroll-snap-align: start on ${sec.id}`).toBe("start");
+      expect(sec.stop, `Expected scroll-snap-stop: always on ${sec.id}`).toBe("always");
+    }
+
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(snapLabel).toHaveText("Snap: ON");
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toMatch(/^y\b.*mandatory/);
+
+    // Click Secondary Hero CTA (#selected-work) -> scrolls to Section 2 cleanly below sticky navbar, Hero pauses rAF
+    await labsCta.click();
+    await expect
+      .poll(async () =>
+        Math.round(
+          await page.locator("#selected-work").evaluate((el) => el.getBoundingClientRect().top),
+        ),
+      )
+      .toBe(0);
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+
+    const [headerBox, workHeadingBox, workContainerBox] = await Promise.all([
+      header.boundingBox(),
+      page.locator("#selected-work-heading").boundingBox(),
+      page.locator("#selected-work > .bench-container").boundingBox(),
+    ]);
+    expect(headerBox).not.toBeNull();
+    expect(workHeadingBox).not.toBeNull();
+    expect(workContainerBox).not.toBeNull();
+    if (headerBox && workHeadingBox && workContainerBox) {
+      const headerBottom = headerBox.y + headerBox.height;
+      expect(workHeadingBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
+      const expectedCenterY = headerBottom + (900 - headerBottom) / 2;
+      const actualCenterY = workContainerBox.y + workContainerBox.height / 2;
+      expect(Math.abs(actualCenterY - expectedCenterY)).toBeLessThanOrEqual(4);
+    }
+
+    // Header ThemeToggle stays synced with Hero toggle
+    const toggle = header.locator("[data-theme-toggle]");
+    const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(heroToggle).toHaveAttribute("aria-pressed", "true");
+    await expect(heroToggle.locator("[data-theme-label]")).toHaveText("CARBON");
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(heroToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(heroToggle.locator("[data-theme-label]")).toHaveText("PAPER");
+
+    // Scroll to Section 3: heading clears sticky navbar and card fits cleanly in viewport
+    await page.evaluate(() => {
+      document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
+    });
+    const [headerBox3, cardHeadingBox, cardStageBox] = await Promise.all([
+      header.boundingBox(),
+      page.locator("#engineering-card-heading").boundingBox(),
+      page.locator("[data-card-stage]").boundingBox(),
+    ]);
+    expect(headerBox3).not.toBeNull();
+    expect(cardHeadingBox).not.toBeNull();
+    expect(cardStageBox).not.toBeNull();
+    if (headerBox3 && cardHeadingBox && cardStageBox) {
+      expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBox3.y + headerBox3.height + 8);
+      expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(905);
+    }
+
+    // Reduced motion forces Snap OFF (inactive & disabled) even when localStorage has "on"
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(snapToggle).toBeDisabled();
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(snapLabel).toHaveText("Snap: OFF");
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
+
+    // Short viewport (< 700px height) disables scroll snap even when Snap preference is ON
+    await page.setViewportSize({ width: 1440, height: 650 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(snapToggle).toBeEnabled();
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
+
+    // Tablet boundary (768x900): Snap toggle visible and zero horizontal overflow
+    await page.setViewportSize({ width: 768, height: 900 });
+    await waitForAnimationFrame(page);
+    await expect(snapToggle).toBeVisible();
+    await expectNoHorizontalOverflow(page, "Horizontal overflow on / at 768x900");
+
+    // Mobile (390x844): Navbar visible at y=0, Hero CTAs visible, Snap toggle hidden & inactive
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+    await expect(header).toBeVisible();
+    await expect(snapToggle).toBeHidden();
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
+    await expect(cvCta).toBeVisible();
+    await expect(labsCta).toBeVisible();
+    const [mobileHeaderBox, mobileHeroBox] = await Promise.all([
+      header.boundingBox(),
+      hero.boundingBox(),
+    ]);
+    expect(mobileHeaderBox).not.toBeNull();
+    expect(mobileHeroBox).not.toBeNull();
+    if (mobileHeaderBox && mobileHeroBox) {
+      expect(mobileHeroBox.y).toBeGreaterThanOrEqual(
+        mobileHeaderBox.y + mobileHeaderBox.height - 1,
+      );
+    }
+    await expectNoHorizontalOverflow(page, "Horizontal overflow on / at 390x844");
+
+    // Toggle Snap back OFF on desktop and verify persistence as OFF
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await snapToggle.click();
+    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(snapLabel).toHaveText("Snap: OFF");
+    expect(await page.evaluate(() => localStorage.getItem("drafting-bench-snap"))).toBe("off");
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
+
+    // Inner routes never render Snap toggle or apply scroll snap even if storage is "on"
+    await page.evaluate(() => localStorage.setItem("drafting-bench-snap", "on"));
+    await page.goto("/about", { waitUntil: "networkidle" });
+    const innerHeader = page.locator("header[data-site-header]");
+    await expect(innerHeader).toBeVisible();
+    await expect(innerHeader).toHaveJSProperty("inert", false);
+    await expect(innerHeader.locator("[data-snap-toggle]")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
+
+    await page.evaluate(() => {
+      localStorage.removeItem("drafting-bench-snap");
+      localStorage.removeItem("drafting-bench-theme");
+    });
+
+    await monitor.assertClean();
+  } finally {
+    monitor.detach();
   }
-
-  // Scroll to Section 2: header reveals smoothly, heading clears revealed navbar, Hero pauses rAF
-  await page.evaluate(() => {
-    document.getElementById("selected-work")?.scrollIntoView({ behavior: "instant" });
-  });
-  await expect(header).toHaveAttribute("data-header-visible", "true");
-  await expect(header).toHaveJSProperty("inert", false);
-  await expect(header).not.toHaveAttribute("aria-hidden", "true");
-  await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
-  await expect.poll(async () => Math.round((await header.boundingBox())?.y ?? -999)).toBe(0);
-
-  const [headerBox, workHeadingBox, workContainerBox] = await Promise.all([
-    header.boundingBox(),
-    page.locator("#selected-work-heading").boundingBox(),
-    page.locator("#selected-work > .bench-container").boundingBox(),
-  ]);
-  expect(headerBox).not.toBeNull();
-  expect(workHeadingBox).not.toBeNull();
-  expect(workContainerBox).not.toBeNull();
-  if (headerBox && workHeadingBox && workContainerBox) {
-    const headerBottom = headerBox.y + headerBox.height;
-    expect(workHeadingBox.y).toBeGreaterThanOrEqual(headerBottom + 8);
-    // Default Selected Work sits vertically centered in the visible space below the revealed navbar
-    const expectedCenterY = headerBottom + (900 - headerBottom) / 2;
-    const actualCenterY = workContainerBox.y + workContainerBox.height / 2;
-    expect(Math.abs(actualCenterY - expectedCenterY)).toBeLessThanOrEqual(4);
-  }
-
-  // Revealed header ThemeToggle works cleanly on homepage and stays synced with Hero toggle
-  const toggle = header.locator("[data-theme-toggle]");
-  const heroToggle = hero.locator("[data-wb-theme-slot] [data-theme-toggle]");
-  await toggle.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(heroToggle).toHaveAttribute("aria-pressed", "true");
-  await expect(heroToggle.locator("[data-theme-label]")).toHaveText("CARBON");
-  await toggle.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(heroToggle).toHaveAttribute("aria-pressed", "false");
-  await expect(heroToggle.locator("[data-theme-label]")).toHaveText("PAPER");
-
-  // Scroll to Section 3: heading clears revealed navbar and card fits cleanly in viewport
-  await page.evaluate(() => {
-    document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
-  });
-  await expect(header).toHaveAttribute("data-header-visible", "true");
-  const [headerBox3, cardHeadingBox, cardStageBox] = await Promise.all([
-    header.boundingBox(),
-    page.locator("#engineering-card-heading").boundingBox(),
-    page.locator("[data-card-stage]").boundingBox(),
-  ]);
-  expect(headerBox3).not.toBeNull();
-  expect(cardHeadingBox).not.toBeNull();
-  expect(cardStageBox).not.toBeNull();
-  if (headerBox3 && cardHeadingBox && cardStageBox) {
-    expect(cardHeadingBox.y).toBeGreaterThanOrEqual(headerBox3.y + headerBox3.height + 8);
-    expect(cardStageBox.y + cardStageBox.height).toBeLessThanOrEqual(905);
-  }
-
-  // Scroll back to top: header hides again and becomes inert
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await expect(header).toHaveAttribute("data-header-visible", "false");
-  await expect(header).toHaveJSProperty("inert", true);
-
-  // Reduced motion disables scroll snap on desktop
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const reducedSnap = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollSnapType,
-  );
-  expect(reducedSnap).toBe("none");
-
-  // Short viewport (< 700px height) disables scroll snap even on desktop width
-  await page.setViewportSize({ width: 1440, height: 650 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  const shortViewportSnap = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollSnapType,
-  );
-  expect(shortViewportSnap).toBe("none");
-
-  // Mobile disables scroll snap even with normal motion
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  const mobileSnap = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollSnapType,
-  );
-  expect(mobileSnap).toBe("none");
-
-  // Inner routes are completely unaffected (header visible at top, no scroll snap)
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/about", { waitUntil: "networkidle" });
-  const innerHeader = page.locator("header[data-site-header]");
-  await expect(innerHeader).not.toHaveAttribute("data-hide-at-top", "true");
-  await expect(innerHeader).toHaveJSProperty("inert", false);
-  await expect(innerHeader).toBeVisible();
-  const innerSnap = await page.evaluate(
-    () => getComputedStyle(document.documentElement).scrollSnapType,
-  );
-  expect(innerSnap).toBe("none");
 });
 
 test("WorkSelector regressions: collapseToList preserves scroll position for units 04/05 and view toggle collapses State B", async ({

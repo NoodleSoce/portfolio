@@ -527,9 +527,6 @@ mountWorkSelectors();
     align-items: start;
     grid-template-columns: minmax(0, 10fr) minmax(0, 0fr);
     column-gap: 0;
-    transition:
-      grid-template-columns 440ms var(--ws-spring),
-      column-gap 320ms var(--ws-ease);
   }
 
   .ws-root[data-ws-state="list"] .ws-spotlight-col {
@@ -555,7 +552,7 @@ mountWorkSelectors();
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    transition: opacity 220ms ease;
+    transition: opacity 220ms var(--ws-ease);
   }
 }
 
@@ -1132,7 +1129,6 @@ mountWorkSelectors();
 
 /* Reduced motion: instant zero-motion state swap */
 @media (prefers-reduced-motion: reduce) {
-  .ws-workspace,
   .ws-spotlight-col,
   .ws-ctrl-btn,
   .ws-item,
