@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { lstatSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, extname, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -147,52 +154,92 @@ function writeReport(root, outArg, content, useStdout) {
 
 // --- sync ---
 
-function extractSummary(markdown) {
-  const fmMatch = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (fmMatch?.[1]) {
-    const descMatch = fmMatch[1].match(/^description:\s*(.+)$/m);
-    if (descMatch?.[1]) {
-      return descMatch[1].trim().replace(/^(['"])([\s\S]*)\1$/, "$2");
-    }
+const compareCodePoints = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+function readRequired(absPath, displayPath) {
+  const content = readOptional(absPath);
+  if (content === null) {
+    fail(`Missing required file for 'sync': ${displayPath}`);
   }
-  const headingMatch = markdown.match(/^#+\s+(.+)$/m);
-  return headingMatch?.[1]?.trim() ?? "(no description)";
+  const trimmed = content.trimEnd();
+  if (trimmed.length === 0) {
+    fail(`Required file for 'sync' is empty: ${displayPath}`);
+  }
+  return trimmed;
 }
 
-function listRulesAndSkills(root) {
-  const lines = [];
+function readRuleFiles(root) {
   const rulesDir = resolve(root, ".agents/rules");
-  for (const name of readdirSync(rulesDir)
-    .filter((entry) => entry.endsWith(".md"))
-    .sort((a, b) => a.localeCompare(b))) {
-    const content = readOptional(resolve(rulesDir, name)) ?? "";
-    lines.push(`- .agents/rules/${name}: ${extractSummary(content)}`);
+  let entries;
+  try {
+    entries = readdirSync(rulesDir);
+  } catch {
+    fail("Missing required directory for 'sync': .agents/rules");
   }
-
-  const skillsDir = resolve(root, ".agents/skills");
-  for (const name of readdirSync(skillsDir)
-    .filter((entry) => {
-      try {
-        return statSync(resolve(skillsDir, entry)).isDirectory();
-      } catch {
-        return false;
-      }
-    })
-    .sort((a, b) => a.localeCompare(b))) {
-    const content = readOptional(resolve(skillsDir, name, "SKILL.md"));
-    if (content !== null) {
-      lines.push(`- .agents/skills/${name}/SKILL.md: ${extractSummary(content)}`);
-    }
+  const names = entries.filter((entry) => entry.endsWith(".md")).sort(compareCodePoints);
+  if (names.length === 0) {
+    fail("No rule markdown files found in .agents/rules");
   }
-  return lines;
+  return names.map((name) => {
+    const relPath = `.agents/rules/${name}`;
+    return {
+      relPath,
+      content: readRequired(resolve(rulesDir, name), relPath),
+    };
+  });
 }
 
 function extractJustRecipes(justfileText) {
   const recipes = [];
-  for (const line of justfileText.split(/\r?\n/)) {
-    const match = line.match(/^([a-zA-Z0-9_-]+)(?:\s+[^:=]*)?:(?!=)/);
-    if (match?.[1]) recipes.push(match[1]);
+  let pendingComments = [];
+  let isPrivate = false;
+
+  for (const rawLine of justfileText.split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+
+    if (line.length === 0 || /^[ \t]/.test(line)) {
+      pendingComments = [];
+      isPrivate = false;
+      continue;
+    }
+
+    if (line.startsWith("#")) {
+      const comment = line.replace(/^#+\s?/, "").trim();
+      if (comment.length > 0) pendingComments.push(comment);
+      continue;
+    }
+
+    if (line.startsWith("[") && line.endsWith("]")) {
+      if (/\bprivate\b/.test(line)) isPrivate = true;
+      continue;
+    }
+
+    if (/^(?:set|export|alias|mod|import)\b/.test(line)) {
+      pendingComments = [];
+      isPrivate = false;
+      continue;
+    }
+
+    const match = line.match(/^([a-zA-Z0-9_-]+)(?:\s+([^:=]+?))?:(?!=)/);
+    if (match?.[1]) {
+      const name = match[1];
+      const params = match[2]?.trim() ?? "";
+      const signature = params.length > 0 ? `${name} ${params}` : name;
+      if (!isPrivate && !name.startsWith("_")) {
+        recipes.push({
+          signature,
+          description: pendingComments.join(" "),
+        });
+      }
+      pendingComments = [];
+      isPrivate = false;
+      continue;
+    }
+
+    pendingComments = [];
+    isPrivate = false;
   }
+
   return recipes;
 }
 
@@ -208,12 +255,60 @@ function extractQuotedStrings(block) {
   return items;
 }
 
-function extractUiSpecInfo(uiSpecText) {
-  const routesMatch = uiSpecText.match(/const\s+ROUTES\s*=\s*\[([\s\S]*?)\]/);
-  const disableMatch = uiSpecText.match(/\.disableRules\(\[([\s\S]*?)\]\)/);
+function collectPlaywrightSpecs(root) {
+  const specs = [];
+  const legacySpec = resolve(root, "tests/ui.spec.ts");
+  if (existsSync(legacySpec)) {
+    specs.push({ relPath: "tests/ui.spec.ts", absPath: legacySpec });
+  }
+  const e2eDir = resolve(root, "tests/e2e");
+  if (existsSync(e2eDir)) {
+    const names = readdirSync(e2eDir)
+      .filter((entry) => entry.endsWith(".spec.ts"))
+      .sort(compareCodePoints);
+    for (const name of names) {
+      specs.push({ relPath: `tests/e2e/${name}`, absPath: resolve(e2eDir, name) });
+    }
+  }
+  return specs;
+}
+
+function extractPlaywrightInventory(root) {
+  const specs = collectPlaywrightSpecs(root);
+  if (specs.length === 0) {
+    fail("No Playwright spec files found (expected tests/ui.spec.ts or tests/e2e/*.spec.ts).");
+  }
+
+  const routeSet = new Set();
+  const disabledSet = new Set();
+
+  for (const spec of specs) {
+    const text = readOptional(spec.absPath) ?? "";
+    for (const match of text.matchAll(
+      /(?:export\s+)?const\s+ROUTES\s*(?::[^=]+)?=\s*\[([\s\S]*?)\]/g,
+    )) {
+      if (match[1]) {
+        for (const route of extractQuotedStrings(match[1])) {
+          routeSet.add(route);
+        }
+      }
+    }
+    for (const match of text.matchAll(/page\.goto\(\s*["'](\/[^"']*)["']/g)) {
+      if (match[1]) routeSet.add(match[1]);
+    }
+    for (const match of text.matchAll(/\.disableRules\(\[([\s\S]*?)\]\)/g)) {
+      if (match[1]) {
+        for (const rule of extractQuotedStrings(match[1])) {
+          disabledSet.add(rule);
+        }
+      }
+    }
+  }
+
   return {
-    routes: routesMatch?.[1] ? extractQuotedStrings(routesMatch[1]) : [],
-    disabledRules: disableMatch?.[1] ? extractQuotedStrings(disableMatch[1]) : [],
+    sources: specs.map((spec) => spec.relPath),
+    routes: [...routeSet],
+    disabledRules: [...disabledSet].sort(compareCodePoints),
   };
 }
 
@@ -223,33 +318,55 @@ function runSync(root, argv) {
   }
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"], root).trimEnd();
   const statusShort = git(["status", "--short"], root).trimEnd();
-  const logLines = git(["log", "-n", "8", "--oneline"], root).trimEnd();
-  const agentsMd = (readOptional(resolve(root, "AGENTS.md")) ?? "").trimEnd();
-  const ruleSkillLines = listRulesAndSkills(root);
-  const recipes = extractJustRecipes(readOptional(resolve(root, "Justfile")) ?? "");
-  const { routes, disabledRules } = extractUiSpecInfo(
-    readOptional(resolve(root, "tests/ui.spec.ts")) ?? "",
+  const logLines = git(["log", "-n", "10", "--oneline"], root).trimEnd();
+  const stateMd = readRequired(resolve(root, "docs/STATE.md"), "docs/STATE.md");
+  const agentsMd = readRequired(resolve(root, "AGENTS.md"), "AGENTS.md");
+  const rules = readRuleFiles(root);
+  const justfileText = readRequired(resolve(root, "Justfile"), "Justfile");
+  const recipes = extractJustRecipes(justfileText);
+  if (recipes.length === 0) {
+    fail("No public recipes parsed from Justfile.");
+  }
+  const { sources, routes, disabledRules } = extractPlaywrightInventory(root);
+  if (routes.length === 0) {
+    fail(`No Playwright routes parsed from: ${sources.join(", ")}`);
+  }
+
+  const ruleSections = rules.flatMap((rule, index) => [
+    ...(index > 0 ? [""] : []),
+    `### ${rule.relPath}`,
+    "",
+    rule.content,
+  ]);
+  const recipeLines = recipes.map((recipe) =>
+    recipe.description.length > 0
+      ? `- \`${recipe.signature}\` — ${recipe.description}`
+      : `- \`${recipe.signature}\` — (no description)`,
   );
 
   const report = [
-    "## Git",
+    "## 1. Git Snapshot",
     `Branch: ${branch}`,
     "Status:",
     statusShort || "(clean)",
-    "Recent commits:",
+    "Recent commits (last 10):",
     logLines,
     "",
-    "## AGENTS.md",
+    "## 2. docs/STATE.md",
+    stateMd,
+    "",
+    "## 3. AGENTS.md",
     agentsMd,
     "",
-    "## .agents Rules & Skills",
-    ...ruleSkillLines,
+    "## 4. .agents/rules",
+    ...ruleSections,
     "",
-    "## Justfile Recipes",
-    recipes.join(", "),
+    "## 5. Justfile Recipe Inventory",
+    ...recipeLines,
     "",
-    "## tests/ui.spec.ts",
-    `ROUTES: ${routes.join(", ")}`,
+    "## 6. Playwright Route Inventory",
+    `Spec files: ${sources.join(", ")}`,
+    `Routes (${routes.length}): ${routes.join(", ")}`,
     `Disabled axe rules: ${disabledRules.length > 0 ? disabledRules.join(", ") : "(none)"}`,
     "",
   ].join("\n");

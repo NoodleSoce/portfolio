@@ -15,7 +15,7 @@ Source code for my personal portfolio and engineering lab site, built to stay fa
 - **Interactive labs** that run completely client-side with zero backend:
   - `/labs/stm32-env-monitor` — Hand-ported `no_std` Rust-WASM behavioral model reproducing the `30.0% RH` 12-bit quantization edge and comparing `Delay(500)` loop lag against a simulated `16 ms` polling mode. (It models behavior and thresholds, not cycle-accurate STM32 hardware registers.)
   - `/labs/robot-car-sim` — 240 Hz planar bicycle/tire-friction simulation pitting the timed open-loop run against a proposed 100 Hz Rev 2 closed-loop controller (speed PI, gyro yaw-hold, optional IR edge centering) on the `13.14 m` U-hairpin track, with a top-down orthographic fallback for `prefers-reduced-motion`.
-- **Reproducible 1-page CV** compiled from [`cv/omar-hamdan-cv.typ`](cv/omar-hamdan-cv.typ) to [`public/omar-hamdan-cv.pdf`](public/omar-hamdan-cv.pdf).
+- **Reproducible 1-page CV** compiled deterministically from [`cv/omar-hamdan-cv.typ`](cv/omar-hamdan-cv.typ) to [`public/omar-hamdan-cv.pdf`](public/omar-hamdan-cv.pdf) using IBM Plex unpacked from pinned `@fontsource` packages and a fixed creation timestamp.
 
 ---
 
@@ -33,7 +33,7 @@ Most student portfolios ship megabytes of client JavaScript for a handful of sta
 | **Robotics Simulator**   | Strict TypeScript + Canvas 2D pinhole-3D projection                    | Pure TS keeps physics deterministic and fast to test in Node while avoiding a heavy WebGL runtime for a focused 2D-track simulation.                                                                                                                                    |
 | **Security & Headers**   | Astro `security.csp` + `public/_headers`                               | Strict CSP allowing `'wasm-unsafe-eval'` and only the SHA-256 hash of the pre-paint theme script (no `'unsafe-inline'` scripts), paired with `frame-ancestors 'none'` and immutable 1-year `/_astro/*` caching.                                                         |
 | **Code Quality & Tests** | Biome v2, Knip, `node --test`, Playwright + `@axe-core/playwright`     | Biome replaces ESLint + Prettier in one fast binary. Knip catches orphaned files and exports. Pure physics math runs in ~150 ms via Node's native test runner; Playwright checks rendered routes, CSP violations, themes, and WCAG 2.1 AA with zero disabled axe rules. |
-| **CV & Tasks**           | Typst, `just`                                                          | `typst` keeps the CV version-controlled and deterministic. `just` unifies Node, Cargo, Typst, Playwright, and Wrangler commands under one readable file.                                                                                                                |
+| **CV & Tasks**           | Typst, `just`                                                          | `typst` compiles with pinned `@fontsource` IBM Plex fonts (WOFF1→TTF) and a fixed creation timestamp so PDF output stays byte-for-byte deterministic; `just` unifies Node, Cargo, Typst, Playwright, and Wrangler.                                                      |
 | **Hosting**              | Cloudflare Workers Static Assets (`wrangler.jsonc`)                    | Serves `dist/` globally with `404-page` handling and trailing-slash normalization; `wrangler` is installed globally rather than adding ~276 MB to `node_modules` and CI.                                                                                                |
 
 ---
@@ -57,7 +57,7 @@ Most student portfolios ship megabytes of client JavaScript for a handful of sta
 - **pnpm** (`packageManager` pinned to `pnpm@12.28.0`)
 - **Rust** with the `wasm32-unknown-unknown` target (for `just verify` and `just wasm`)
 - **`just`** task runner
-- **`typst`** (for `just pdf` and `just check-pdf`)
+- **`typst`** (for `just verify`, `just pdf`, and `just check-pdf`)
 - **Chromium for Playwright** (`pnpm exec playwright install chromium`, for `just test-ui`)
 - **Global `wrangler`** (`pnpm add -g wrangler`, only needed for `just preview` and `just ship`)
 
@@ -73,18 +73,18 @@ just dev
 
 Run `just` with no arguments to list all recipes.
 
-| Command                         | What it does                                                                                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `just dev`                      | Start the local Astro dev server.                                                                                                                             |
-| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `astro build`, and non-math KaTeX guard. |
-| `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                  |
-| `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                  |
-| `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                             |
-| `just pdf`                      | Compile `cv/omar-hamdan-cv.typ` to `public/omar-hamdan-cv.pdf`.                                                                                               |
-| `just check-pdf`                | Verify the Typst CV compiles to a temp file without modifying tracked files.                                                                                  |
-| `just preview`                  | Build and serve `dist/` locally via global `wrangler dev`.                                                                                                    |
-| `just ctx <sync\|diff\|bundle>` | Export compact repo snapshots, diffs, or XML context bundles via `scripts/context.mjs`.                                                                       |
-| `just push` / `just ship`       | Release recipes (`ship` verifies once, runs Playwright once, pushes `main`, and deploys via global `wrangler`).                                               |
+| Command                         | What it does                                                                                                                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just dev`                      | Start the local Astro dev server.                                                                                                                                                                           |
+| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, `astro build`, and non-math KaTeX guard.                                  |
+| `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                                                                |
+| `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                                                                |
+| `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                                                                           |
+| `just pdf`                      | Unpack pinned `@fontsource` IBM Plex WOFF1 files to static TTFs and compile `cv/omar-hamdan-cv.typ` deterministically to `public/omar-hamdan-cv.pdf`.                                                       |
+| `just check-pdf`                | Compile `cv/omar-hamdan-cv.typ` deterministically to a temp file and verify byte equality with `public/omar-hamdan-cv.pdf` (read-only; also run inside `just verify`).                                      |
+| `just preview`                  | Build and serve `dist/` locally via global `wrangler dev`.                                                                                                                                                  |
+| `just ctx <sync\|diff\|bundle>` | Export live state (`portfolio-sync.txt` with Git snapshot, `docs/STATE.md`, `AGENTS.md`, `.agents/rules/*.md`, `Justfile` recipes, and Playwright routes), diffs, or XML bundles via `scripts/context.mjs`. |
+| `just push` / `just ship`       | Release recipes (`ship` verifies once, runs Playwright once, pushes `main`, and deploys via global `wrangler`).                                                                                             |
 
 `package.json` intentionally keeps only `dev`, `build`, and `preview` so `just` remains the single place for multi-toolchain commands.
 
@@ -94,10 +94,12 @@ Run `just` with no arguments to list all recipes.
 
 Every change goes through two layers before shipping:
 
-1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, a clean static build, and a guard confirming non-math project pages carry zero KaTeX references.
+1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, deterministic CV PDF freshness (`just check-pdf`), a clean static build, and a guard confirming non-math project pages carry zero KaTeX references.
 2. **Playwright + axe** (`tests/ui.spec.ts`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, and local-only font loading.
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this exact pipeline (`just verify`, `just check-pdf`, and `pnpm playwright test`) with cached `pnpm` and Rust build artifacts.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this pipeline (`just verify`, an explicit `just check-pdf` check, and `pnpm playwright test`) with cached `pnpm` and Rust build artifacts plus pinned `typst`.
+
+Project status, locked decisions, overhaul slices, and model routing live in [`docs/STATE.md`](docs/STATE.md), which is updated alongside every coding slice.
 
 ---
 
@@ -105,16 +107,21 @@ Every change goes through two layers before shipping:
 
 ```text
 .
+├── .agents/                     # Auto-loaded rules, shared skills, and mcp_config.json
 ├── .cargo/config.toml           # 16 KiB stack cap for wasm32-unknown-unknown
 ├── .github/workflows/ci.yml     # CI: verify, check-pdf, Playwright + axe
 ├── crates/stm32-env-sim/        # Zero-dep no_std Rust-WASM behavioral model
 ├── cv/omar-hamdan-cv.typ        # Typst source for the 1-page public CV
+├── docs/STATE.md                # Tracked state, overhaul checklist, decisions, history
 ├── firmware/stm32-env-monitor/  # Verbatim COE 241L C firmware (main.c)
 ├── public/                      # Static root assets, _headers, robots.txt, compiled CV PDF
 ├── scripts/context.mjs          # Node CLI backing `just ctx sync|diff|bundle`
 ├── src/
 │   ├── assets/wasm/             # Committed stm32_env_sim.wasm (8.6 KB)
 │   ├── components/
+│   │   ├── BusinessCard3D.astro # Interactive 3D engineering card section
+│   │   ├── WorkbenchHero.astro  # Top-down Canvas 2D workbench hero section
+│   │   ├── WorkSelector.astro   # Interactive project/lab index and spotlight
 │   │   ├── chrome/              # Navbar, Footer, ThemeToggle
 │   │   ├── datasheet/           # ProjectCard, SpecHeader, TableOfContents
 │   │   ├── diagrams/            # Zero-JS token-driven SVG diagrams
@@ -122,14 +129,15 @@ Every change goes through two layers before shipping:
 │   │   ├── stm32-sim/           # Stm32EnvBench component
 │   │   └── ui/                  # Badge, ButtonLink, CornerMarks, PageHeader
 │   ├── content/projects/        # MDX project datasheets + Zod schema (src/content.config.ts)
-│   ├── data/                    # site.ts, projects.ts (status & domain accent tokens)
+│   ├── data/                    # site.ts, projects.ts (status, accents, work catalog)
 │   ├── layouts/                 # BaseLayout (CSP, fonts, SEO) & ArticleLayout
 │   ├── pages/                   # Static routes (/, /about, /projects, /labs, /404)
-│   ├── scripts/                 # Theme, TOC spy, stm32-sim modules, robot-car-sim engine
+│   ├── scripts/                 # Theme, TOC spy, homepage modules, stm32-sim, robot-car-sim
 │   └── styles/                  # OKLCH tokens.css, global.css, scoped prose.css
 ├── tests/
 │   ├── ui.spec.ts               # Playwright + axe E2E, CSP, theme, and motion suite
 │   └── unit/                    # Fast Node native TypeScript physics tests
+├── AGENTS.md                    # Repo map, stack invariants, commands, local git rules
 ├── Justfile                     # Single task runner for all toolchains
 └── wrangler.jsonc               # Cloudflare Workers Static Assets configuration
 ```

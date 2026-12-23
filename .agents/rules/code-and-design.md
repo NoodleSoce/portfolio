@@ -2,7 +2,7 @@
 
 trigger: glob
 globs: "src/**"
-description: "Drafting Bench OKLCH design tokens, accessibility, Astro 7 static MPA, TypeScript, and CSP standards."
+description: "Drafting Bench OKLCH design tokens, accessibility, Astro 7 static MPA, TypeScript, CSP, CV build, and tracked-state standards."
 ---
 
 # Code & Design Standards
@@ -11,8 +11,11 @@ description: "Drafting Bench OKLCH design tokens, accessibility, Astro 7 static 
 
 - **Static MPA:** Keep `output: "static"` on Astro 7.x + Vite 8/Rolldown and native `@view-transition { navigation: auto; }`. Never add `ClientRouter`, Lenis, `@astrojs/tailwind`, `tailwind.config.*`, ESLint, or Prettier.
 - **TypeScript strictness:** Satisfy `strict`, `noUncheckedIndexedAccess`, and `exactOptionalPropertyTypes`. Use `@components/*`, `@layouts/*`, `@scripts/*`, `@styles/*`, `@data/*`, and `@assets/*` aliases instead of deep relative imports.
-- **CSP discipline:** Keep `security.csp` free of `'unsafe-inline'` scripts. Any `<script is:inline>` must register its SHA-256 hash via `Astro.csp?.insertScriptHash(...)`. Prefer bundled `<script>` tags unless pre-paint execution is required.
+- **Current homepage modules:** `src/pages/index.astro` mounts `WorkbenchHero.astro` (`src/scripts/workbench-hero.ts`, `src/scripts/workbench/`), `WorkSelector.astro` (`src/scripts/work-selector.ts`), and `BusinessCard3D.astro` (`src/scripts/business-card-3d.ts`, currently `max-w-[58rem]`) on `BaseLayout` with `hideHeaderAtTop scrollSnap`. Phase 2–5 changes are queued in `docs/STATE.md` — do not treat them as implemented.
+- **CSP discipline:** Keep `security.csp` free of `'unsafe-inline'` scripts. Any `<script is:inline>` must register its SHA-256 hash via `Astro.csp?.insertScriptHash(...)`. Prefer bundled `<script>` tags unless pre-paint execution is required. Resolve Canvas 2D colors via hidden CSS token probe elements (as in `WorkbenchHero.astro`) rather than hardcoded hex/rgb values.
 - **Conditional assets:** Load page-specific heavy assets (such as KaTeX CSS via `math: true` or future Three.js via dynamic `import()`) strictly on the routes that use them.
+- **Deterministic CV build & gate:** `just pdf` unpacks pinned `@fontsource` IBM Plex WOFF1 files into static TTFs and compiles `cv/omar-hamdan-cv.typ` with `--ignore-system-fonts --ignore-embedded-fonts` and a fixed creation timestamp. `just check-pdf` runs inside `just verify` and checks byte equality with `public/omar-hamdan-cv.pdf`.
+- **Tracked state:** Every coding slice must append or update 2–3 lines in `docs/STATE.md` inside the same feature commit.
 
 ## Drafting Bench Styling & Tokens
 
@@ -24,5 +27,5 @@ description: "Drafting Bench OKLCH design tokens, accessibility, Astro 7 static 
 ## Accessibility & Responsive Layout
 
 - **Contrast & sizing:** Meet WCAG 2.1 AA with zero disabled axe rules, `>= 12px` readable UI copy floor, and `>= 44px` hit areas on interactive chrome controls and links.
-- **Semantics & motion:** Maintain landmarks (`header`, `nav`, `main`, `footer`), logical heading hierarchy, keyboard `Tab`/`Enter` support, skip link, visible `:focus-visible` rings, and real `prefers-reduced-motion: reduce` handling in both CSS and JS animation loops.
+- **Semantics & motion:** Maintain landmarks (`header`, `nav`, `main`, `footer`), logical heading hierarchy, keyboard `Tab`/`Enter` support, skip link, visible `:focus-visible` rings, and real `prefers-reduced-motion: reduce` handling in both CSS and JS animation loops (including disabling 3D perspective/drag motion where applicable).
 - **Viewports & themes:** Verify zero horizontal overflow at desktop (`1440x900`) and mobile (`390x844`) across Light (Drafting Paper) and Dark (Anodized Carbon) with zero-flicker theme persistence.
