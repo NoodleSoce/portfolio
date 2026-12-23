@@ -1,7 +1,7 @@
 ---
 import Badge from "@components/ui/Badge.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import type { ProjectDomain } from "@data/domains";
+import { DOMAIN_LABELS, type ProjectDomain } from "@data/domains";
 import { type ProjectStatus, STATUS_DOT_TONE, STATUS_LABEL } from "@data/projects";
 
 interface Props {
@@ -49,7 +49,7 @@ const isoDate = date.toISOString().slice(0, 10);
       <CornerMarks />
 
       <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-        <Badge tone="accent" inline>{domain}</Badge>
+        <Badge tone="accent" inline>{DOMAIN_LABELS[domain]}</Badge>
         <Badge tone="surface" inline dot={STATUS_DOT_TONE[status]}>
           {STATUS_LABEL[status]}
         </Badge>

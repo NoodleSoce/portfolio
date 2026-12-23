@@ -51,14 +51,6 @@
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
-  --color-sim-surface: var(--sim-surface);
-  --color-sim-panel-bg: var(--sim-panel-bg);
-  --color-sim-border: var(--sim-border);
-  --color-sim-border-subtle: var(--sim-border-subtle);
-  --color-sim-ink: var(--sim-ink);
-  --color-sim-ink-secondary: var(--sim-ink-secondary);
-  --color-sim-ink-muted: var(--sim-ink-muted);
-  --color-sim-status: var(--sim-status);
 }
 
 @view-transition {
@@ -112,6 +104,18 @@
     background-color: var(--accent-subtle);
     color: var(--text-primary);
   }
+}
+
+.domain-scope {
+  --accent-primary: light-dark(
+    oklch(var(--domain-l-light, 0.61) var(--domain-c-light, 0.19) var(--domain-hue, 40)),
+    oklch(var(--domain-l-dark, 0.72) var(--domain-c-dark, 0.18) var(--domain-hue, 40))
+  );
+  --accent-text: light-dark(
+    oklch(var(--domain-text-l-light, 0.5) var(--domain-text-c-light, 0.155) var(--domain-hue, 40)),
+    oklch(var(--domain-l-dark, 0.72) var(--domain-c-dark, 0.18) var(--domain-hue, 40))
+  );
+  --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 }
 
 .bench-container {

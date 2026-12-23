@@ -1,6 +1,6 @@
 import type { CollectionEntry } from "astro:content";
 import { DOMAIN_LABELS, type ProjectDomain } from "./domains";
-import { LAB_SELECTOR_ITEMS } from "./labs";
+import { getLabHref, LABS, type LabGraphicId, type LabId } from "./labs";
 
 type ProjectData = CollectionEntry<"projects">["data"];
 
@@ -20,7 +20,7 @@ export const STATUS_DOT_TONE = {
 
 type WorkCategory = "project" | "lab";
 
-type WorkGraphicId = "stm32-mcu" | "server-node" | "robot-chassis" | "stm32-sim" | "robot-sim";
+type WorkGraphicId = "stm32-mcu" | "server-node" | "robot-chassis" | LabGraphicId;
 
 interface WorkStatChip {
   readonly label: string;
@@ -38,11 +38,11 @@ export interface WorkSelectorItem {
   readonly serial: string;
   readonly category: WorkCategory;
   readonly title: string;
-  readonly shortTitle: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
   readonly domain: ProjectDomain;
   readonly domainLabel: string;
+  readonly accentHue?: number | undefined;
   readonly kindLabel: string;
   readonly statusLabel: string;
   readonly course?: string | undefined;
@@ -54,15 +54,13 @@ export interface WorkSelectorItem {
 }
 
 interface ProjectSelectorSupplement {
-  readonly title: string;
-  readonly shortTitle: string;
+  readonly title?: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
-  readonly domainLabel: string;
   readonly highlight: string;
   readonly stats: readonly [WorkStatChip, WorkStatChip, WorkStatChip];
   readonly graphic: WorkGraphicId;
-  readonly labHref?: string;
+  readonly labId?: LabId;
 }
 
 const PROJECT_ORDER = ["stm32-env-monitor", "debian-home-server", "robot-car"] as const;
@@ -72,12 +70,10 @@ type CuratedProjectId = (typeof PROJECT_ORDER)[number];
 const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupplement>> = {
   "stm32-env-monitor": {
     title: "STM32L476RG Environmental Monitor",
-    shortTitle: "STM32L476RG Monitor",
     pillSummary:
       "Bare-metal C monitor reading temperature, light, and humidity on 12-bit ADC1 to drive a 16×2 LCD, LEDs, and buzzer.",
     spotlightSummary:
       "Direct-register C firmware targeting STM32L476RG (simulated on STM32F401VE in Proteus) that polls TC1047A temperature, inverted APDS-9002 light, and HIH-5030 humidity on 12-bit ADC1, drives four alert LEDs and a 5 V piezo buzzer, and pairs with a browser Rust-WASM behavioral model.",
-    domainLabel: DOMAIN_LABELS.embedded,
     highlight: "12-bit ADC1 · 9/9 Proteus states · Paired Rust-WASM lab",
     stats: [
       { label: "ADC / Vref", value: "12-bit · 3.3 V" },
@@ -85,16 +81,13 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       { label: "Sensors & I/O", value: "3 ADC · 16×2 LCD" },
     ],
     graphic: "stm32-mcu",
-    labHref: "/labs/stm32-env-monitor",
+    labId: "lab-stm32-env-monitor",
   },
   "debian-home-server": {
-    title: "Self-Hosted Debian Home Server",
-    shortTitle: "Debian Home Server",
     pillSummary:
       "In-progress headless Debian 13.8 server on a spare HP EliteBook running native systemd networking and rootless Podman Quadlets.",
     spotlightSummary:
       "Headless Debian 13.8 (Trixie) server on a spare HP EliteBook for private Git, AdGuard DNS, and web tools with zero open router ports. Native systemd handles NetBird, Caddy, and restic backups while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live power and restore numbers remain TBD pending install.",
-    domainLabel: DOMAIN_LABELS.systems,
     highlight: "i5-8265U · 16 GB RAM · 512 GB LUKS · Telemetry TBD",
     stats: [
       { label: "Host Hardware", value: "i5-8265U · 16 GB" },
@@ -104,13 +97,10 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     graphic: "server-node",
   },
   "robot-car": {
-    title: "3D-Printed Autonomous Robot Car",
-    shortTitle: "Autonomous Robot Car",
     pillSummary:
       "Placed 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
     spotlightSummary:
       "Led a 5-person AUS team building a 3D-printed PLA+ robot car for the 13.14 m hairpin track. Competed with open-loop 50 Hz servo PWM timing (stopwatch/video estimate ~4.5–5.5 s; official time unpublished), then followed up with a proposed Rev 2 closed-loop controller modeled in the browser.",
-    domainLabel: DOMAIN_LABELS.hardware,
     highlight: "2nd / 700+ students · Est. ~4.5–5.5 s · Modeled Rev 2 lab",
     stats: [
       { label: "NGN 110 Rank", value: "2nd / 700+" },
@@ -118,9 +108,28 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       { label: "Race Weight", value: "~850 g · 13.14 m" },
     ],
     graphic: "robot-chassis",
-    labHref: "/labs/robot-car-sim",
+    labId: "lab-robot-car-sim",
   },
 };
+
+function isCuratedProjectId(id: string): id is CuratedProjectId {
+  return id in PROJECT_SUPPLEMENTS;
+}
+
+export function getProjectDisplayTitle(entry: CollectionEntry<"projects">): string {
+  if (!isCuratedProjectId(entry.id)) {
+    return entry.data.title;
+  }
+  return PROJECT_SUPPLEMENTS[entry.id].title ?? entry.data.title;
+}
+
+export function getProjectLabHref(id: string): string | undefined {
+  if (!isCuratedProjectId(id)) {
+    return undefined;
+  }
+  const { labId } = PROJECT_SUPPLEMENTS[id];
+  return labId ? getLabHref(labId) : undefined;
+}
 
 export function buildWorkSelectorItems(
   publishedProjects: readonly CollectionEntry<"projects">[],
@@ -135,19 +144,20 @@ export function buildWorkSelectorItems(
     const ctas: WorkCtaLink[] = [
       { label: "Read Writeup", href: `/projects/${entry.id}`, kind: "writeup" },
     ];
-    if (supplement.labHref) {
-      ctas.push({ label: "Launch Live Lab", href: supplement.labHref, kind: "lab" });
+    const labHref = supplement.labId ? getLabHref(supplement.labId) : undefined;
+    if (labHref) {
+      ctas.push({ label: "Launch Live Lab", href: labHref, kind: "lab" });
     }
 
     rawItems.push({
       id: entry.id,
       category: "project",
-      title: supplement.title,
-      shortTitle: supplement.shortTitle,
+      title: supplement.title ?? entry.data.title,
       pillSummary: supplement.pillSummary,
       spotlightSummary: supplement.spotlightSummary,
       domain: entry.data.domain,
-      domainLabel: supplement.domainLabel,
+      domainLabel: DOMAIN_LABELS[entry.data.domain],
+      accentHue: entry.data.accentHue,
       kindLabel: "PROJECT",
       statusLabel: STATUS_LABEL[entry.data.status],
       course: entry.data.course,
@@ -159,8 +169,27 @@ export function buildWorkSelectorItems(
     });
   }
 
-  for (const lab of LAB_SELECTOR_ITEMS) {
-    rawItems.push(lab);
+  for (const lab of LABS) {
+    rawItems.push({
+      id: lab.id,
+      category: "lab",
+      title: lab.selectorTitle,
+      pillSummary: lab.pillSummary,
+      spotlightSummary: lab.spotlightSummary,
+      domain: lab.domain,
+      domainLabel: DOMAIN_LABELS[lab.domain],
+      kindLabel: "LIVE LAB",
+      statusLabel: lab.statusLabel,
+      course: lab.course,
+      highlight: lab.highlight,
+      stats: lab.stats,
+      stack: lab.stack,
+      graphic: lab.graphic,
+      ctas: [
+        { label: "Launch Live Lab", href: lab.href, kind: "lab" },
+        { label: "Read Writeup", href: lab.writeupHref, kind: "writeup" },
+      ],
+    });
   }
 
   return rawItems.map((item, index) => ({

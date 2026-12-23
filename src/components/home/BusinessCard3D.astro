@@ -1,12 +1,12 @@
 ---
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { PROFILE } from "@data/profile";
-import { CONTACT_CHANNELS, HOME_SECTIONS, SITE } from "@data/site";
+import { CONTACT_CHANNELS, NAV_LINKS, SITE } from "@data/site";
 
 const githubChannel = CONTACT_CHANNELS.find((channel) => channel.label === "GitHub");
 const cvChannel = CONTACT_CHANNELS.find((channel) => channel.label === "CV");
-const aboutSection = HOME_SECTIONS.find((section) => section.href === "/about");
-const backQuickSections = HOME_SECTIONS.filter(
+const aboutSection = NAV_LINKS.find((section) => section.href === "/about");
+const backQuickSections = NAV_LINKS.filter(
   (section) => section.href === "/projects" || section.href === "/labs",
 );
 

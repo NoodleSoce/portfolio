@@ -1,10 +1,16 @@
 ---
+import type { CollectionEntry } from "astro:content";
 import ThemeToggle from "@components/chrome/ThemeToggle.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
 import { PROFILE } from "@data/profile";
+import { getProjectDisplayTitle, getProjectLabHref, STATUS_LABEL } from "@data/projects";
 import { SITE } from "@data/site";
 import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
+
+interface Props {
+  projects: readonly CollectionEntry<"projects">[];
+}
 
 interface PropLink {
   readonly label: string;
@@ -22,59 +28,93 @@ interface WorkbenchPropSpec {
   readonly summary: string;
   readonly specs: readonly [string, string, string];
   readonly domain: ProjectDomain;
+  readonly accentHue?: number | undefined;
   readonly cornerClass: string;
   readonly links: readonly PropLink[];
 }
 
+const { projects } = Astro.props;
+const projectById = new Map(projects.map((entry) => [entry.id, entry]));
+
+const robotCarEntry = projectById.get("robot-car");
+const stm32Entry = projectById.get("stm32-env-monitor");
+const serverEntry = projectById.get("debian-home-server");
+
+const robotCarLabHref = getProjectLabHref("robot-car");
+const stm32LabHref = getProjectLabHref("stm32-env-monitor");
+
 const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
-  {
-    id: "robot-car",
-    serial: "01",
-    benchLabel: "Robot Car",
-    mobileSubtitle: "NGN 110 · 2nd / 700+",
-    title: "3D-Printed Autonomous Robot Car",
-    meta: "NGN 110 · FALL 2024 · COMPLETED",
-    summary:
-      "Placed 2nd overall out of 700+ students in AUS NGN 110. Modified Carduino II PLA+ rear-wheel-drive chassis with an A2212 brushless motor, 4200 mAh 3S LiPo, and ELEGOO UNO R3 running open-loop timed steering, paired with a browser-modeled proposed Rev 2 simulator.",
-    specs: ["2nd / 700+ students", "~850 g · ~4.5–5.5 s est.", "ELEGOO UNO R3 · RWD"],
-    domain: "hardware",
-    cornerClass: "wb-corner-tl",
-    links: [
-      { label: "Read Writeup", href: "/projects/robot-car" },
-      { label: "Open Hairpin Sim", href: "/labs/robot-car-sim" },
-    ],
-  },
-  {
-    id: "stm32-env-monitor",
-    serial: "02",
-    benchLabel: "STM32L476RG",
-    mobileSubtitle: "COE 241L · Rust-WASM Lab",
-    title: "STM32L476RG Environmental Monitor",
-    meta: "COE 241L · FALL 2026 · COMPLETED",
-    summary:
-      "Bare-metal C firmware targeting STM32L476RG (simulated in Proteus on STM32F401VE) reading temperature, inverted light, and humidity on 12-bit ADC1 to drive an LM016L 16×2 LCD, four alert LEDs, and a 5 V piezo buzzer. Paired with a hand-ported no_std Rust-WASM behavioral model.",
-    specs: ["12-bit ADC1 · 3.3 V", "LM016L 16×2 LCD", "no_std Rust-WASM Sim"],
-    domain: "embedded",
-    cornerClass: "wb-corner-tr",
-    links: [
-      { label: "Read Writeup", href: "/projects/stm32-env-monitor" },
-      { label: "Launch Live Lab", href: "/labs/stm32-env-monitor" },
-    ],
-  },
-  {
-    id: "debian-home-server",
-    serial: "03",
-    benchLabel: "Debian Server",
-    mobileSubtitle: "Debian 13.8 · In Progress",
-    title: "HP EliteBook Debian Home Server",
-    meta: "HOMELAB · IN PROGRESS",
-    summary:
-      "Repurposing a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS SSD) into a headless Debian 13.8 server with zero open router ports. Native systemd runs NetBird, Caddy, and restic while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live telemetry stays TBD pending install.",
-    specs: ["Debian 13.8 · In Progress", "i5-8265U · 16 GB · LUKS", "systemd + Podman"],
-    domain: "systems",
-    cornerClass: "wb-corner-bl",
-    links: [{ label: "Read Writeup", href: "/projects/debian-home-server" }],
-  },
+  ...(robotCarEntry
+    ? [
+        {
+          id: "robot-car" as const,
+          serial: "01",
+          benchLabel: "Robot Car",
+          mobileSubtitle: "NGN 110 · 2nd / 700+",
+          title: getProjectDisplayTitle(robotCarEntry),
+          meta: `${robotCarEntry.data.course ?? "NGN 110"} · FALL 2024 · ${STATUS_LABEL[robotCarEntry.data.status]}`,
+          summary:
+            "Placed 2nd overall out of 700+ students in AUS NGN 110. Modified Carduino II PLA+ rear-wheel-drive chassis with an A2212 brushless motor, 4200 mAh 3S LiPo, and ELEGOO UNO R3 running open-loop timed steering, paired with a browser-modeled proposed Rev 2 simulator.",
+          specs: [
+            "2nd / 700+ students",
+            "~850 g · ~4.5–5.5 s est.",
+            "ELEGOO UNO R3 · RWD",
+          ] as const,
+          domain: robotCarEntry.data.domain,
+          accentHue: robotCarEntry.data.accentHue,
+          cornerClass: "wb-corner-tl",
+          links: [
+            { label: "Read Writeup", href: `/projects/${robotCarEntry.id}` },
+            ...(robotCarLabHref ? [{ label: "Open Hairpin Sim", href: robotCarLabHref }] : []),
+          ],
+        },
+      ]
+    : []),
+  ...(stm32Entry
+    ? [
+        {
+          id: "stm32-env-monitor" as const,
+          serial: "02",
+          benchLabel: "STM32L476RG",
+          mobileSubtitle: "COE 241L · Rust-WASM Lab",
+          title: getProjectDisplayTitle(stm32Entry),
+          meta: `${stm32Entry.data.course ?? "COE 241L"} · FALL 2026 · ${STATUS_LABEL[stm32Entry.data.status]}`,
+          summary:
+            "Bare-metal C firmware targeting STM32L476RG (simulated in Proteus on STM32F401VE) reading temperature, inverted light, and humidity on 12-bit ADC1 to drive an LM016L 16×2 LCD, four alert LEDs, and a 5 V piezo buzzer. Paired with a hand-ported no_std Rust-WASM behavioral model.",
+          specs: ["12-bit ADC1 · 3.3 V", "LM016L 16×2 LCD", "no_std Rust-WASM Sim"] as const,
+          domain: stm32Entry.data.domain,
+          accentHue: stm32Entry.data.accentHue,
+          cornerClass: "wb-corner-tr",
+          links: [
+            { label: "Read Writeup", href: `/projects/${stm32Entry.id}` },
+            ...(stm32LabHref ? [{ label: "Launch Live Lab", href: stm32LabHref }] : []),
+          ],
+        },
+      ]
+    : []),
+  ...(serverEntry
+    ? [
+        {
+          id: "debian-home-server" as const,
+          serial: "03",
+          benchLabel: "Debian Server",
+          mobileSubtitle: "Debian 13.8 · In Progress",
+          title: "HP EliteBook Debian Home Server",
+          meta: `HOMELAB · ${STATUS_LABEL[serverEntry.data.status]}`,
+          summary:
+            "Repurposing a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS SSD) into a headless Debian 13.8 server with zero open router ports. Native systemd runs NetBird, Caddy, and restic while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live telemetry stays TBD pending install.",
+          specs: [
+            "Debian 13.8 · In Progress",
+            "i5-8265U · 16 GB · LUKS",
+            "systemd + Podman",
+          ] as const,
+          domain: serverEntry.data.domain,
+          accentHue: serverEntry.data.accentHue,
+          cornerClass: "wb-corner-bl",
+          links: [{ label: "Read Writeup", href: `/projects/${serverEntry.id}` }],
+        },
+      ]
+    : []),
   {
     id: "cv-about",
     serial: "04",
@@ -148,11 +188,11 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
     <!-- Desktop Keyboard-Focusable & Clickable Prop Hotspots (synced to 3D prop bounds) -->
     <div class="pointer-events-none absolute inset-0 z-10 hidden md:block">
       {WORKBENCH_PROPS.map((prop) => {
-        const accentStyle = getDomainAccentStyle(prop.domain);
+        const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
         return (
           <button
             type="button"
-            class={`wb-hotspot wb-accent-scope ${prop.cornerClass}`}
+            class={`wb-hotspot domain-scope ${prop.cornerClass}`}
             style={accentStyle}
             data-wb-hotspot
             data-wb-prop={prop.id}
@@ -221,11 +261,11 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
       <!-- Mobile (< 768px) Crisp Style B 2x2 Tactile Bench Card Grid -->
       <div class="mt-6 grid grid-cols-2 gap-3 md:hidden" data-wb-mobile-grid>
         {WORKBENCH_PROPS.map((prop) => {
-          const accentStyle = getDomainAccentStyle(prop.domain);
+          const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
           return (
             <button
               type="button"
-              class="wb-mobile-card wb-accent-scope flex min-h-[6.75rem] flex-col justify-between rounded-md border border-border-subtle bg-elevated p-3.5 text-left"
+              class="wb-mobile-card domain-scope flex min-h-[6.75rem] flex-col justify-between rounded-md border border-border-subtle bg-elevated p-3.5 text-left"
               style={accentStyle}
               data-wb-mobile-card
               data-wb-prop={prop.id}
@@ -326,10 +366,10 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         hidden
       >
         {WORKBENCH_PROPS.map((prop) => {
-          const accentStyle = getDomainAccentStyle(prop.domain);
+          const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
           return (
             <article
-              class="wb-detail-card wb-accent-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated p-5 shadow-lg"
+              class="wb-detail-card domain-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated p-5 shadow-lg"
               style={accentStyle}
               data-wb-detail={prop.id}
               hidden
@@ -474,27 +514,19 @@ mountWorkbenchHeroes();
 }
 
 /* Domain Accent Scope */
-.wb-accent-scope {
-  --item-accent: light-dark(
-    oklch(var(--item-l-light, 0.61) var(--item-c-light, 0.19) var(--item-hue, 40)),
-    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+.wb-hero .domain-scope {
+  --wb-accent-ink: light-dark(
+    color-mix(in oklab, var(--accent-text) 84%, var(--text-primary)),
+    var(--accent-text)
   );
-  --item-accent-text: light-dark(
-    color-mix(
-      in oklab,
-      oklch(var(--item-text-l-light, 0.5) var(--item-text-c-light, 0.155) var(--item-hue, 40)) 84%,
-      var(--text-primary)
-    ),
-    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
-  );
-  --item-accent-tint: light-dark(
-    color-mix(in oklab, var(--item-accent) 13%, var(--bg-elevated)),
-    color-mix(in oklab, var(--item-accent) 17%, var(--bg-elevated))
+  --wb-accent-tint: light-dark(
+    color-mix(in oklab, var(--accent-primary) 13%, var(--bg-elevated)),
+    color-mix(in oklab, var(--accent-primary) 17%, var(--bg-elevated))
   );
 }
 
 .wb-accent-ink {
-  color: var(--item-accent-text);
+  color: var(--wb-accent-ink);
 }
 
 .wb-hero-theme-slot {
@@ -629,8 +661,8 @@ mountWorkbenchHeroes();
 .wb-hotspot:hover .wb-hotspot-tag,
 .wb-hotspot:focus-visible .wb-hotspot-tag,
 .wb-hotspot[data-active="true"] .wb-hotspot-tag {
-  border-color: var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border-color: var(--accent-primary);
+  background-color: var(--wb-accent-tint);
   transform: translateY(0.65rem);
 }
 
@@ -639,7 +671,7 @@ mountWorkbenchHeroes();
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 9999px;
-  background-color: var(--item-accent);
+  background-color: var(--accent-primary);
   flex-shrink: 0;
 }
 
@@ -657,14 +689,14 @@ mountWorkbenchHeroes();
 
 @media (hover: hover) {
   .wb-mobile-card:hover {
-    border-color: var(--item-accent);
-    background-color: var(--item-accent-tint);
+    border-color: var(--accent-primary);
+    background-color: var(--wb-accent-tint);
   }
 }
 
 .wb-mobile-card[data-active="true"] {
-  border-color: var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border-color: var(--accent-primary);
+  background-color: var(--wb-accent-tint);
 }
 
 @media (max-width: 767px) {
@@ -687,12 +719,12 @@ mountWorkbenchHeroes();
 }
 
 .wb-mobile-icon {
-  color: var(--item-accent-text);
+  color: var(--wb-accent-ink);
 }
 
 /* Inspection panel card */
 .wb-detail-card {
-  border-color: color-mix(in oklab, var(--item-accent) 65%, var(--border-strong));
+  border-color: color-mix(in oklab, var(--accent-primary) 65%, var(--border-strong));
   box-shadow: 0 18px 40px
     light-dark(
       color-mix(in oklab, var(--text-primary) 16%, transparent),
@@ -701,13 +733,13 @@ mountWorkbenchHeroes();
 }
 
 .wb-detail-cta-primary {
-  border: 1px solid var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border: 1px solid var(--accent-primary);
+  background-color: var(--wb-accent-tint);
 }
 
 .wb-detail-cta-primary:hover {
   border-color: var(--border-strong);
-  background-color: color-mix(in oklab, var(--item-accent) 22%, var(--bg-elevated));
+  background-color: color-mix(in oklab, var(--accent-primary) 22%, var(--bg-elevated));
 }
 
 .wb-kbd {

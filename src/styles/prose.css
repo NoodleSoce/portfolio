@@ -1,15 +1,3 @@
-.datasheet-scope {
-  --accent-primary: light-dark(
-    oklch(var(--accent-l-light, 0.48) var(--accent-chroma-light, 0.08) var(--accent-hue)),
-    oklch(var(--accent-l-dark, 0.78) var(--accent-chroma-dark, 0.1) var(--accent-hue))
-  );
-  --accent-text: light-dark(
-    oklch(var(--accent-text-l-light, 0.48) var(--accent-text-chroma-light, 0.08) var(--accent-hue)),
-    oklch(var(--accent-l-dark, 0.78) var(--accent-chroma-dark, 0.1) var(--accent-hue))
-  );
-  --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
-}
-
 .datasheet-progress {
   position: fixed;
   top: 0;

@@ -4,7 +4,7 @@ type ProjectData = CollectionEntry<"projects">["data"];
 
 export type ProjectDomain = ProjectData["domain"];
 
-export interface DomainAccentTokens {
+interface DomainAccentTokens {
   readonly hue: number;
   readonly lLight: number;
   readonly cLight: number;
@@ -22,7 +22,7 @@ export const DOMAIN_LABELS = {
   software: "SOFTWARE",
 } as const satisfies Readonly<Record<ProjectDomain, string>>;
 
-export const DOMAIN_ACCENT_TOKENS = {
+const DOMAIN_ACCENT_TOKENS = {
   embedded: {
     hue: 178,
     lLight: 0.48,
@@ -70,15 +70,16 @@ export const DOMAIN_ACCENT_TOKENS = {
   },
 } as const satisfies Readonly<Record<ProjectDomain, DomainAccentTokens>>;
 
-export function getDomainAccentStyle(domain: ProjectDomain): string {
+export function getDomainAccentStyle(domain: ProjectDomain, hueOverride?: number): string {
   const token = DOMAIN_ACCENT_TOKENS[domain];
+  const hue = hueOverride ?? token.hue;
   return [
-    `--item-hue: ${token.hue}`,
-    `--item-l-light: ${token.lLight}`,
-    `--item-c-light: ${token.cLight}`,
-    `--item-text-l-light: ${token.textLLight}`,
-    `--item-text-c-light: ${token.textCLight}`,
-    `--item-l-dark: ${token.lDark}`,
-    `--item-c-dark: ${token.cDark}`,
+    `--domain-hue: ${hue}`,
+    `--domain-l-light: ${token.lLight}`,
+    `--domain-c-light: ${token.cLight}`,
+    `--domain-text-l-light: ${token.textLLight}`,
+    `--domain-text-c-light: ${token.textCLight}`,
+    `--domain-l-dark: ${token.lDark}`,
+    `--domain-c-dark: ${token.cDark}`,
   ].join("; ");
 }

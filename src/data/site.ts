@@ -2,7 +2,6 @@ export interface NavLink {
   readonly label: string;
   readonly href: string;
   readonly description: string;
-  readonly showOnHome?: boolean;
 }
 
 export interface ContactChannel {
@@ -28,24 +27,19 @@ export const NAV_LINKS: readonly NavLink[] = [
     href: "/projects",
     description:
       "Writeups for an STM32 environmental monitor, a Debian home server, and a 3D-printed robot car.",
-    showOnHome: true,
   },
   {
     label: "Labs",
     href: "/labs",
     description:
       "Interactive browser simulators for the STM32 monitor and the robot car hairpin track.",
-    showOnHome: true,
   },
   {
     label: "About",
     href: "/about",
     description: "Coursework at AUS, tools I use, competition results, and my one-page CV.",
-    showOnHome: true,
   },
 ];
-
-export const HOME_SECTIONS: readonly NavLink[] = NAV_LINKS.filter((item) => item.showOnHome);
 
 export const CONTACT_CHANNELS: readonly ContactChannel[] = [
   {

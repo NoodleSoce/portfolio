@@ -2,7 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import SpecHeader from "@components/datasheet/SpecHeader.astro";
 import TableOfContents from "@components/datasheet/TableOfContents.astro";
-import { DOMAIN_ACCENT_TOKENS } from "@data/domains";
+import { getDomainAccentStyle } from "@data/domains";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import type { MarkdownHeading } from "astro";
@@ -17,13 +17,11 @@ const { entry, headings } = Astro.props;
 const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
   entry.data;
 
-const accentConfig = DOMAIN_ACCENT_TOKENS[domain];
-const resolvedHue = accentHue ?? accentConfig.hue;
-const scopeStyle = `--accent-hue: ${resolvedHue}; --accent-l-light: ${accentConfig.lLight}; --accent-chroma-light: ${accentConfig.cLight}; --accent-text-l-light: ${accentConfig.textLLight}; --accent-text-chroma-light: ${accentConfig.textCLight}; --accent-l-dark: ${accentConfig.lDark}; --accent-chroma-dark: ${accentConfig.cDark};`;
+const scopeStyle = getDomainAccentStyle(domain, accentHue);
 ---
 
 <BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
-  <div class="datasheet-scope" style={scopeStyle}>
+  <div class="domain-scope" style={scopeStyle}>
     <div class="datasheet-progress" aria-hidden="true"></div>
     <SpecHeader
       title={title}

@@ -1,6 +1,7 @@
 ---
 import Badge from "@components/ui/Badge.astro";
 import PageHeader from "@components/ui/PageHeader.astro";
+import { DOMAIN_LABELS } from "@data/domains";
 import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
@@ -28,7 +29,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
           <article class="group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong">
             <div class="space-y-3">
               <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                <Badge tone="accent">{lab.domain}</Badge>
+                <Badge tone="accent">{DOMAIN_LABELS[lab.domain]}</Badge>
                 <Badge tone="surface">{lab.runtime}</Badge>
                 <Badge tone="canvas">{lab.course}</Badge>
               </div>

@@ -1,6 +1,6 @@
 ---
 import Badge from "@components/ui/Badge.astro";
-import type { ProjectDomain } from "@data/domains";
+import { DOMAIN_LABELS, type ProjectDomain } from "@data/domains";
 import { type ProjectStatus, STATUS_LABEL } from "@data/projects";
 
 interface Props {
@@ -37,7 +37,7 @@ const isoDate = date.toISOString().slice(0, 10);
 >
   <div class="space-y-3">
     <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-      <Badge tone="accent">{domain}</Badge>
+      <Badge tone="accent">{DOMAIN_LABELS[domain]}</Badge>
       <Badge tone="surface">{STATUS_LABEL[status]}</Badge>
       {course && <Badge tone="canvas">{course}</Badge>}
       {featured && <span class="text-accent-text">FEATURED</span>}

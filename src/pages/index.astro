@@ -15,7 +15,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
 <BaseLayout hideHeaderAtTop scrollSnap>
-  <WorkbenchHero />
+  <WorkbenchHero projects={publishedProjects} />
 
   <section
     id="selected-work"

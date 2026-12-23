@@ -13,7 +13,9 @@ const totalCount = items.length;
 const projectCount = items.filter((item) => item.category === "project").length;
 const labCount = items.filter((item) => item.category === "lab").length;
 const firstItem = items[0];
-const firstAccentStyle = firstItem ? getDomainAccentStyle(firstItem.domain) : "";
+const firstAccentStyle = firstItem
+  ? getDomainAccentStyle(firstItem.domain, firstItem.accentHue)
+  : "";
 
 const WATERMARK_DIGIT_PATHS: Readonly<Record<string, string>> = {
   "0": "M 22 10 H 72 L 84 22 V 98 L 72 110 H 22 L 10 98 V 22 Z M 30 28 V 92 H 64 V 28 Z",
@@ -161,11 +163,11 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
     <div class="ws-roster-col min-w-0">
       <div class="ws-items" data-ws-items>
         {items.map((item) => {
-          const accentStyle = getDomainAccentStyle(item.domain);
+          const accentStyle = getDomainAccentStyle(item.domain, item.accentHue);
           return (
             <button
               type="button"
-              class="ws-item ws-accent-scope"
+              class="ws-item domain-scope"
               style={accentStyle}
               data-ws-item={item.id}
               data-ws-category={item.category}
@@ -305,7 +307,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
 
       {firstItem && (
         <div
-          class="ws-preview-bar ws-accent-scope mt-4 rounded-md border border-border-subtle bg-surface p-4 sm:px-5"
+          class="ws-preview-bar domain-scope mt-4 rounded-md border border-border-subtle bg-surface p-4 sm:px-5"
           style={firstAccentStyle}
           data-ws-preview-bar
           data-ws-domain={firstItem.domain}
@@ -369,11 +371,11 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
       inert
     >
       {items.map((item) => {
-        const accentStyle = getDomainAccentStyle(item.domain);
+        const accentStyle = getDomainAccentStyle(item.domain, item.accentHue);
         const [digitA, digitB] = getSerialDigitPaths(item.serial);
         return (
           <article
-            class="ws-panel ws-accent-scope relative overflow-hidden rounded-lg border border-border-strong bg-elevated"
+            class="ws-panel domain-scope relative overflow-hidden rounded-lg border border-border-strong bg-elevated"
             style={accentStyle}
             data-ws-panel={item.id}
             data-ws-domain={item.domain}
@@ -835,32 +837,24 @@ mountWorkSelectors();
   scroll-margin-top: var(--nav-height);
 }
 
-.ws-accent-scope {
-  --item-accent: light-dark(
-    oklch(var(--item-l-light, 0.61) var(--item-c-light, 0.19) var(--item-hue, 40)),
-    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+.ws-root .domain-scope {
+  --ws-accent-ink: light-dark(
+    color-mix(in oklab, var(--accent-text) 84%, var(--text-primary)),
+    var(--accent-text)
   );
-  --item-accent-text: light-dark(
-    color-mix(
-      in oklab,
-      oklch(var(--item-text-l-light, 0.5) var(--item-text-c-light, 0.155) var(--item-hue, 40)) 84%,
-      var(--text-primary)
-    ),
-    oklch(var(--item-l-dark, 0.72) var(--item-c-dark, 0.18) var(--item-hue, 40))
+  --ws-accent-tint: light-dark(
+    color-mix(in oklab, var(--accent-primary) 10%, var(--bg-elevated)),
+    color-mix(in oklab, var(--accent-primary) 14%, var(--bg-elevated))
   );
-  --item-accent-tint: light-dark(
-    color-mix(in oklab, var(--item-accent) 10%, var(--bg-elevated)),
-    color-mix(in oklab, var(--item-accent) 14%, var(--bg-elevated))
+  --ws-accent-hover: light-dark(
+    color-mix(in oklab, var(--accent-primary) 7%, var(--bg-elevated)),
+    color-mix(in oklab, var(--accent-primary) 10%, var(--bg-elevated))
   );
-  --item-accent-hover: light-dark(
-    color-mix(in oklab, var(--item-accent) 7%, var(--bg-elevated)),
-    color-mix(in oklab, var(--item-accent) 10%, var(--bg-elevated))
-  );
-  --item-accent-border: color-mix(in oklab, var(--item-accent) 56%, var(--border-subtle));
+  --ws-accent-border: color-mix(in oklab, var(--accent-primary) 56%, var(--border-subtle));
 }
 
 .ws-accent-ink {
-  color: var(--item-accent-text);
+  color: var(--ws-accent-ink);
 }
 
 /* Studio toolbar segmented controls */
@@ -994,8 +988,8 @@ mountWorkSelectors();
 
 .ws-item:hover {
   border-radius: 0.75rem;
-  border-color: var(--item-accent-border);
-  background-color: var(--item-accent-hover);
+  border-color: var(--ws-accent-border);
+  background-color: var(--ws-accent-hover);
   transform: translate3d(4px, 0, 0);
 }
 
@@ -1006,8 +1000,8 @@ mountWorkSelectors();
 
 .ws-item[data-active="true"] {
   border-radius: 0.625rem;
-  border-color: var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border-color: var(--accent-primary);
+  background-color: var(--ws-accent-tint);
 }
 
 /* Left accent edge rail */
@@ -1018,7 +1012,7 @@ mountWorkSelectors();
   left: 0.45rem;
   width: 3px;
   border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--item-accent) 45%, transparent);
+  background-color: color-mix(in oklab, var(--accent-primary) 45%, transparent);
   transition:
     background-color 180ms ease,
     transform 320ms var(--ws-spring);
@@ -1026,7 +1020,7 @@ mountWorkSelectors();
 
 .ws-item:hover .ws-item-edge,
 .ws-item[data-active="true"] .ws-item-edge {
-  background-color: var(--item-accent);
+  background-color: var(--accent-primary);
   transform: scaleY(1.08);
 }
 
@@ -1037,7 +1031,7 @@ mountWorkSelectors();
 }
 
 .ws-item-serial {
-  color: var(--item-accent-text);
+  color: var(--ws-accent-ink);
   letter-spacing: 0.04em;
 }
 
@@ -1059,7 +1053,7 @@ mountWorkSelectors();
 
 .ws-item:hover .ws-item-icon-box,
 .ws-item[data-active="true"] .ws-item-icon-box {
-  border-color: var(--item-accent-border);
+  border-color: var(--ws-accent-border);
   background-color: var(--bg-canvas);
 }
 
@@ -1069,12 +1063,12 @@ mountWorkSelectors();
 }
 
 .ws-svg-accent {
-  stroke: var(--item-accent);
+  stroke: var(--accent-primary);
 }
 
 .ws-svg-accent-fill {
-  fill: var(--item-accent);
-  stroke: var(--item-accent);
+  fill: var(--accent-primary);
+  stroke: var(--accent-primary);
 }
 
 .ws-grid-dot {
@@ -1082,7 +1076,7 @@ mountWorkSelectors();
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 9999px;
-  background-color: var(--item-accent);
+  background-color: var(--accent-primary);
 }
 
 .ws-item-body {
@@ -1134,8 +1128,8 @@ mountWorkSelectors();
 }
 
 .ws-meta-kind {
-  border-color: var(--item-accent-border);
-  background-color: var(--item-accent-tint);
+  border-color: var(--ws-accent-border);
+  background-color: var(--ws-accent-tint);
   color: var(--text-primary);
 }
 
@@ -1165,7 +1159,7 @@ mountWorkSelectors();
 }
 
 .ws-item:hover .ws-item-chevron {
-  color: var(--item-accent-text);
+  color: var(--ws-accent-ink);
   transform: translate3d(3px, 0, 0);
 }
 
@@ -1174,8 +1168,8 @@ mountWorkSelectors();
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
-  background-color: var(--item-accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--item-accent) 26%, transparent);
+  background-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-primary) 26%, transparent);
 }
 
 .ws-item[data-active="true"] .ws-chevron-arrow {
@@ -1281,7 +1275,7 @@ mountWorkSelectors();
 
 /* Grid Live Preview Bar */
 .ws-preview-bar {
-  border-left: 3px solid var(--item-accent);
+  border-left: 3px solid var(--accent-primary);
   transition: border-color 180ms ease;
 }
 
@@ -1294,12 +1288,12 @@ mountWorkSelectors();
   width: 0.45rem;
   height: 0.45rem;
   border-radius: 9999px;
-  background-color: var(--item-accent);
+  background-color: var(--accent-primary);
 }
 
 .ws-preview-open-btn {
-  border: 1px solid var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border: 1px solid var(--accent-primary);
+  background-color: var(--ws-accent-tint);
   cursor: pointer;
   transition:
     border-color 160ms ease,
@@ -1309,7 +1303,7 @@ mountWorkSelectors();
 
 .ws-preview-open-btn:hover {
   border-color: var(--border-strong);
-  background-color: color-mix(in oklab, var(--item-accent) 18%, var(--bg-elevated));
+  background-color: color-mix(in oklab, var(--accent-primary) 18%, var(--bg-elevated));
   transform: translate3d(2px, 0, 0);
 }
 
@@ -1374,7 +1368,7 @@ mountWorkSelectors();
   z-index: 0;
   pointer-events: none;
   clip-path: polygon(44% 0%, 100% 0%, 100% 100%, 16% 100%);
-  background-color: color-mix(in oklab, var(--item-accent) 9%, transparent);
+  background-color: color-mix(in oklab, var(--accent-primary) 9%, transparent);
 }
 
 .ws-slash-ribbon {
@@ -1384,11 +1378,11 @@ mountWorkSelectors();
   right: 1.4rem;
   width: 2px;
   transform: skewX(-22deg);
-  background-color: color-mix(in oklab, var(--item-accent) 48%, transparent);
+  background-color: color-mix(in oklab, var(--accent-primary) 48%, transparent);
 }
 
 .ws-watermark {
-  --ws-wm-base: color-mix(in oklab, var(--item-accent) 26%, var(--text-primary));
+  --ws-wm-base: color-mix(in oklab, var(--accent-primary) 26%, var(--text-primary));
   position: absolute;
   right: 0.75rem;
   bottom: 0.5rem;
@@ -1411,8 +1405,8 @@ mountWorkSelectors();
 }
 
 .ws-back-btn:hover {
-  border-color: var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border-color: var(--accent-primary);
+  background-color: var(--ws-accent-tint);
   transform: translate3d(-2px, 0, 0);
 }
 
@@ -1469,7 +1463,7 @@ mountWorkSelectors();
 
 .ws-sch-core {
   fill: var(--bg-surface);
-  stroke: var(--item-accent);
+  stroke: var(--accent-primary);
   stroke-width: 1.5;
 }
 
@@ -1487,7 +1481,7 @@ mountWorkSelectors();
 }
 
 .ws-sch-wire-accent {
-  stroke: var(--item-accent);
+  stroke: var(--accent-primary);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1511,7 +1505,7 @@ mountWorkSelectors();
 }
 
 .ws-sch-dot {
-  fill: var(--item-accent);
+  fill: var(--accent-primary);
 }
 
 .ws-sch-title {
@@ -1538,13 +1532,13 @@ mountWorkSelectors();
 
 /* Verified Stat Chips */
 .ws-stat-chip {
-  border-top: 2px solid var(--item-accent);
+  border-top: 2px solid var(--accent-primary);
 }
 
 /* CTAs */
 .ws-cta-primary {
-  border: 1px solid var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border: 1px solid var(--accent-primary);
+  background-color: var(--ws-accent-tint);
   transition:
     border-color 160ms ease,
     background-color 160ms ease,
@@ -1553,7 +1547,7 @@ mountWorkSelectors();
 
 .ws-cta-primary:hover {
   border-color: var(--border-strong);
-  background-color: color-mix(in oklab, var(--item-accent) 18%, var(--bg-elevated));
+  background-color: color-mix(in oklab, var(--accent-primary) 18%, var(--bg-elevated));
   transform: translate3d(2px, 0, 0);
 }
 
@@ -1565,8 +1559,8 @@ mountWorkSelectors();
 }
 
 .ws-cta-secondary:hover {
-  border-color: var(--item-accent);
-  background-color: var(--item-accent-tint);
+  border-color: var(--accent-primary);
+  background-color: var(--ws-accent-tint);
   transform: translate3d(2px, 0, 0);
 }
 
