@@ -20,7 +20,7 @@ export const STATUS_DOT_TONE = {
 
 type WorkCategory = "project" | "lab";
 
-type WorkGraphicId = "stm32-mcu" | "server-node" | "robot-chassis" | LabGraphicId;
+export type WorkGraphicId = "stm32-mcu" | "server-node" | "robot-chassis" | LabGraphicId;
 
 interface WorkStatChip {
   readonly label: string;

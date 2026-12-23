@@ -1,0 +1,106 @@
+---
+import type { WorkGraphicId } from "@data/projects";
+
+interface Props {
+  graphic: WorkGraphicId;
+}
+
+const { graphic } = Astro.props;
+---
+
+{graphic === "stm32-mcu" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <rect x="9" y="9" width="14" height="14" rx="1.5"></rect>
+    <rect x="13" y="13" width="6" height="6" rx="0.5" class="ws-svg-accent"></rect>
+    <path d="M12 4v5M16 4v5M20 4v5M12 23v5M16 23v5M20 23v5M4 12h5M4 16h5M4 20h5M23 12h5M23 16h5M23 20h5"></path>
+  </svg>
+)}
+{graphic === "server-node" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <rect x="5" y="6" width="22" height="8" rx="1.5"></rect>
+    <rect x="5" y="18" width="22" height="8" rx="1.5"></rect>
+    <circle cx="9.5" cy="10" r="1.25" class="ws-svg-accent-fill"></circle>
+    <circle cx="9.5" cy="22" r="1.25" class="ws-svg-accent-fill"></circle>
+    <path d="M14 10h9M14 22h5M16 14v4"></path>
+  </svg>
+)}
+{graphic === "robot-chassis" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <rect x="10" y="6" width="12" height="20" rx="2.5"></rect>
+    <rect x="5" y="8" width="3.5" height="6.5" rx="1"></rect>
+    <rect x="23.5" y="8" width="3.5" height="6.5" rx="1"></rect>
+    <rect x="5" y="17.5" width="3.5" height="6.5" rx="1"></rect>
+    <rect x="23.5" y="17.5" width="3.5" height="6.5" rx="1"></rect>
+    <path d="M8.5 11.25h15M8.5 20.75h15" class="ws-svg-accent"></path>
+    <path d="M16 9.5l2.5 3.5h-5l2.5-3.5z" class="ws-svg-accent-fill"></path>
+  </svg>
+)}
+{graphic === "stm32-sim" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <rect x="4.5" y="6" width="23" height="14" rx="1.5"></rect>
+    <path d="M8 14.5h3l2-4.5 2.5 6.5 2-4h6.5" class="ws-svg-accent"></path>
+    <circle cx="8.5" cy="24.5" r="1.5" class="ws-svg-accent-fill"></circle>
+    <circle cx="13.5" cy="24.5" r="1.5"></circle>
+    <circle cx="18.5" cy="24.5" r="1.5"></circle>
+    <circle cx="23.5" cy="24.5" r="1.5"></circle>
+  </svg>
+)}
+{graphic === "robot-sim" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="M7 25V12a9 9 0 0 1 18 0v13"></path>
+    <path d="M11 25V12a5 5 0 0 1 10 0v13" class="ws-svg-accent" stroke-dasharray="2.5 2"></path>
+    <circle cx="11" cy="23.5" r="1.75" class="ws-svg-accent-fill"></circle>
+    <circle cx="21" cy="23.5" r="1.75"></circle>
+  </svg>
+)}
+
+<style>
+.ws-item-icon {
+  width: var(--ws-icon-size, 1.35rem);
+  height: var(--ws-icon-size, 1.35rem);
+}
+
+.ws-svg-accent {
+  stroke: var(--accent-primary);
+}
+
+.ws-svg-accent-fill {
+  fill: var(--accent-primary);
+  stroke: var(--accent-primary);
+}
+</style>

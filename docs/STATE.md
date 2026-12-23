@@ -5,8 +5,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 ## Active Phase & Branch Target
 
 - **Active Phase:** Phase 3 — Codebase Restructure, Single-Source Data & Test Split
-- **Status:** **Phase 3** active (**Slice 3B** done); **Slice 3C** is next.
-- **Current Branch:** `feat/phase3b-single-source-cleanup` (local-only commit; branch Slice 3C from updated `main` once merged).
+- **Status:** **Phase 3** active (**Slice 3C** done); **Slice 3D** is next.
+- **Current Branch:** `feat/phase3c-split-work-selector` (local-only commit; branch Slice 3D from updated `main` once merged).
 
 ## 6-Phase Overhaul Checklist
 
@@ -20,8 +20,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 - [ ] **Phase 3 — Codebase Restructure, Single-Source Data & Test Split**
   - [x] **Slice 3A:** Moved homepage sections into `src/components/home/`, split `src/data/` into `{site,profile,domains,labs,projects}.ts`, organized `src/scripts/` into `{chrome,home,workbench,stm32-sim,robot-car-sim}/`, and deleted 1-line `src/scripts/stm32-sim.ts`.
   - [x] **Slice 3B:** Unified `LABS` (fixed `domain: "controls"` -> `"hardware"`, broke `labs.ts`/`projects.ts` cycle), deduplicated project metadata and `WorkbenchHero` links, removed dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope` across datasheets/home, and removed leaked `--color-sim-*` from global `@theme inline`.
-  - [ ] **Slice 3C (Next):** Split 1,672-line `WorkSelector.astro` into `WorkSelector.astro` + `WorkSchematic.astro` + `WorkIcon.astro`.
-  - [ ] **Slice 3D:** Split 2,082-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}`.
+  - [x] **Slice 3C:** Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size` custom property) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero `:global()` hacks or DOM/behavior changes.
+  - [ ] **Slice 3D (Next):** Split 2,082-line `tests/ui.spec.ts` into `tests/e2e/{helpers.ts,routes-a11y.spec.ts,home.spec.ts,labs.spec.ts,seo-privacy.spec.ts}`.
 - [ ] **Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish**
   - [ ] **Slice 4A:** Keep `<Navbar />` visible at load, add opt-in persisted desktop `Snap: OFF / ON` toggle (default OFF), add Hero CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), replace `WorkSelector` `grid-template-columns` layout-thrashing transition.
   - [ ] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
@@ -63,7 +63,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Overhaul Phase 2B        | `3b42774`                                                                   | Settled `WorkbenchHero` rAF to 0 FPS at idle, cached prop layouts on resize, replaced 13 `shadowBlur`/frame with pre-baked `ShadowSpriteCache`, and split desktop Canvas engine behind `>= 768px` dynamic `import()` (`-23,286` B / `-81.2%` mobile hero JS).                                                   |
 | Overhaul Phase 2C        | `d4283d3`                                                                   | Trimmed `<Font preload>` `4 -> 2` WOFF2s (`76,392 -> 37,236` B, `-51.3%`), added on-demand `IBM Plex Sans 400 italic` (`24,356` B, not preloaded), and merged `theme.ts` + `Navbar` + `ThemeToggle` scripts into `src/scripts/chrome.ts` (`1` chunk).                                                           |
 | Overhaul Phase 3A        | `e335c4e`                                                                   | Pure structural reorganization: moved homepage components to `src/components/home/`, split `src/data/` into `{site,profile,domains,labs,projects}.ts`, organized `src/scripts/` into `{chrome,home,workbench,stm32-sim,robot-car-sim}/`, and deleted `src/scripts/stm32-sim.ts`.                                |
-| Overhaul Phase 3B        | `feat/phase3b-single-source-cleanup` (this commit)                          | Single-source `LABS` (fixed `domain: "controls"` -> `"hardware"`, removed `labs.ts`/`projects.ts` cycle), deduplicated project/hero metadata, deleted dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope`, and removed leaked `--color-sim-*` from `@theme inline`. |
+| Overhaul Phase 3B        | `0b02edb`                                                                   | Single-source `LABS` (fixed `domain: "controls"` -> `"hardware"`, removed `labs.ts`/`projects.ts` cycle), deduplicated project/hero metadata, deleted dead `showOnHome`/`HOME_SECTIONS` and `Stm32EnvBench` `variant="hero"`, unified `.domain-scope`, and removed leaked `--color-sim-*` from `@theme inline`. |
+| Overhaul Phase 3C        | `feat/phase3c-split-work-selector` (this commit)                            | Exported `WorkGraphicId` from `src/data/projects.ts` and extracted `WorkSchematic.astro` (`352` lines) and `WorkIcon.astro` (`106` lines, `--ws-icon-size`) from `WorkSelector.astro` (`1,667` -> `1,175` lines) with zero DOM, copy, or SVG behavior changes.                                                  |
 
 ## 3-Lane Model Routing & Calibration Notes
 

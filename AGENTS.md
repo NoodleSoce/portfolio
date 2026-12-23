@@ -10,7 +10,7 @@
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/ui/`: Shared primitives (`Badge.astro`, `ButtonLink.astro`, `CornerMarks.astro`, `PageHeader.astro`).
 - `src/components/datasheet/` & `src/components/diagrams/`: `ProjectCard.astro`, `SpecHeader.astro`, `TableOfContents.astro`, and zero-JS token-driven SVG diagrams (`Stm32SignalChain.astro`, `HomelabTopology.astro`, `RobotCarControlArchitecture.astro`).
-- `src/components/home/`: Homepage sections `WorkbenchHero.astro`, `WorkSelector.astro`, and `BusinessCard3D.astro`.
+- `src/components/home/`: Homepage sections `WorkbenchHero.astro`, `WorkSelector.astro`, `WorkSchematic.astro`, `WorkIcon.astro`, and `BusinessCard3D.astro`.
 - `src/components/stm32-sim/` & `src/components/robot-car-sim/`: `Stm32EnvBench.astro` and `RobotCarBench.astro`.
 - `src/scripts/`: `chrome/` (`chrome.ts`, `toc-spy.ts`), `home/` (`workbench-hero.ts`, `work-selector.ts`, `business-card-3d.ts`), `workbench/` (`geometry.ts`, `mat.ts`, `props.ts`, `types.ts`), `stm32-sim/` (`types.ts`, `presets.ts`, `audio.ts`, `wasm.ts`, `controller.ts`), and `robot-car-sim/` (`physics.ts`, `renderer.ts`, `controller.ts`).
 - `src/content.config.ts` & `src/content/projects/`: Zod schema and MDX datasheets (`stm32-env-monitor.mdx`, `debian-home-server.mdx`, `robot-car.mdx`).

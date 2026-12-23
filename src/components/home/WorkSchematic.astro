@@ -1,0 +1,352 @@
+---
+import type { WorkGraphicId } from "@data/projects";
+
+interface Props {
+  graphic: WorkGraphicId;
+}
+
+const { graphic } = Astro.props;
+---
+
+{graphic === "stm32-mcu" && (
+  <svg class="ws-schematic" viewBox="0 0 560 148" fill="none" aria-hidden="true" focusable="false">
+    <!-- Sensor inputs -->
+    <rect x="14" y="18" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+    <text x="24" y="36" class="ws-sch-text">
+      PC0 · TC1047A
+    </text>
+    <rect x="14" y="60" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+    <text x="24" y="78" class="ws-sch-text">
+      PC1 · APDS-9002
+    </text>
+    <rect x="14" y="102" width="112" height="28" rx="3" class="ws-sch-box"></rect>
+    <text x="24" y="120" class="ws-sch-text">
+      PC2 · HIH-5030
+    </text>
+
+    <!-- Signal traces into MCU -->
+    <path d="M126 32h48v24h24M126 74h72M126 116h48V92h24" class="ws-sch-wire-accent"></path>
+
+    <!-- Central STM32L476RG block -->
+    <rect x="198" y="24" width="164" height="100" rx="4" class="ws-sch-core"></rect>
+    <rect x="208" y="34" width="144" height="80" rx="2" class="ws-sch-inner"></rect>
+    <text x="280" y="66" text-anchor="middle" class="ws-sch-title">
+      STM32L476RG
+    </text>
+    <text x="280" y="84" text-anchor="middle" class="ws-sch-sub">
+      12-BIT ADC1 · 3.3 V
+    </text>
+    <text x="280" y="101" text-anchor="middle" class="ws-sch-sub">
+      PC11-13 ACTIVE-LOW
+    </text>
+
+    <!-- Output traces -->
+    <path d="M362 48h42M362 74h42M362 100h42" class="ws-sch-wire"></path>
+
+    <!-- Outputs -->
+    <rect x="404" y="28" width="146" height="32" rx="3" class="ws-sch-box"></rect>
+    <text x="414" y="48" class="ws-sch-text">
+      LM016L 16×2 LCD
+    </text>
+    <rect x="404" y="66" width="146" height="28" rx="3" class="ws-sch-box"></rect>
+    <text x="414" y="84" class="ws-sch-text">
+      PA4-7 ALERT LEDS
+    </text>
+    <rect x="404" y="100" width="146" height="28" rx="3" class="ws-sch-box"></rect>
+    <text x="414" y="118" class="ws-sch-text">
+      PA9 · 2N2222 BUZZER
+    </text>
+
+    <!-- Terminal nodes -->
+    <circle cx="198" cy="56" r="3" class="ws-sch-dot"></circle>
+    <circle cx="198" cy="74" r="3" class="ws-sch-dot"></circle>
+    <circle cx="198" cy="92" r="3" class="ws-sch-dot"></circle>
+    <circle cx="362" cy="48" r="3" class="ws-sch-dot"></circle>
+    <circle cx="362" cy="74" r="3" class="ws-sch-dot"></circle>
+    <circle cx="362" cy="100" r="3" class="ws-sch-dot"></circle>
+  </svg>
+)}
+
+{graphic === "server-node" && (
+  <svg class="ws-schematic" viewBox="0 0 560 148" fill="none" aria-hidden="true" focusable="false">
+    <!-- WireGuard VPN Ingress -->
+    <rect x="10" y="34" width="112" height="80" rx="4" class="ws-sch-box"></rect>
+    <text x="66" y="62" text-anchor="middle" class="ws-sch-title">
+      WIREGUARD
+    </text>
+    <text x="66" y="80" text-anchor="middle" class="ws-sch-sub">
+      NETBIRD / TS
+    </text>
+    <text x="66" y="96" text-anchor="middle" class="ws-sch-sub">
+      0 OPEN PORTS
+    </text>
+
+    <path d="M122 74h28" class="ws-sch-wire-accent"></path>
+
+    <!-- EliteBook Host Container -->
+    <rect x="150" y="14" width="272" height="120" rx="4" class="ws-sch-core"></rect>
+    <text x="164" y="33" class="ws-sch-title">
+      HP ELITEBOOK · DEBIAN 13.8
+    </text>
+
+    <!-- systemd core row -->
+    <rect x="164" y="42" width="244" height="34" rx="3" class="ws-sch-inner"></rect>
+    <text x="174" y="63" class="ws-sch-text">
+      systemd: Caddy · AdGuard · restic
+    </text>
+
+    <!-- Podman Quadlets row -->
+    <rect x="164" y="84" width="244" height="38" rx="3" class="ws-sch-box"></rect>
+    <text x="174" y="101" class="ws-sch-text">
+      Podman Quadlets (rootless)
+    </text>
+    <text x="174" y="115" class="ws-sch-sub">
+      Authelia · Forgejo · Beszel · ntfy
+    </text>
+
+    <!-- Planned Pi 5 link -->
+    <path d="M422 74h28" class="ws-sch-wire-dashed"></path>
+    <rect x="450" y="30" width="100" height="88" rx="4" class="ws-sch-box-dashed"></rect>
+    <text x="500" y="58" text-anchor="middle" class="ws-sch-title">
+      PI 5 (16 GB)
+    </text>
+    <text x="500" y="76" text-anchor="middle" class="ws-sch-sub">
+      PLANNED
+    </text>
+    <text x="500" y="94" text-anchor="middle" class="ws-sch-sub">
+      PROM + LOKI
+    </text>
+
+    <circle cx="150" cy="74" r="3" class="ws-sch-dot"></circle>
+    <circle cx="422" cy="74" r="3" class="ws-sch-dot"></circle>
+  </svg>
+)}
+
+{graphic === "robot-chassis" && (
+  <svg class="ws-schematic" viewBox="0 0 560 148" fill="none" aria-hidden="true" focusable="false">
+    <!-- Dimension guides -->
+    <path d="M124 22h230M124 18v8M354 18v8" class="ws-sch-wire"></path>
+    <text x="239" y="16" text-anchor="middle" class="ws-sch-sub">
+      ~35 × 25 cm PLA+ CHASSIS · ~850 g
+    </text>
+
+    <!-- Chassis body -->
+    <rect x="124" y="36" width="230" height="82" rx="10" class="ws-sch-core"></rect>
+
+    <!-- Wheels -->
+    <rect x="148" y="24" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+    <rect x="148" y="118" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+    <rect x="286" y="24" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+    <rect x="286" y="118" width="44" height="12" rx="3" class="ws-sch-box"></rect>
+
+    <!-- Axles -->
+    <path d="M170 36v82" class="ws-sch-wire-accent"></path>
+    <path d="M308 36v82" class="ws-sch-wire-accent"></path>
+
+    <!-- Internal subsystems -->
+    <rect x="146" y="54" width="48" height="46" rx="3" class="ws-sch-inner"></rect>
+    <text x="170" y="75" text-anchor="middle" class="ws-sch-sub">
+      MG90S
+    </text>
+    <text x="170" y="90" text-anchor="middle" class="ws-sch-sub">
+      STEER
+    </text>
+
+    <rect x="206" y="48" width="70" height="58" rx="3" class="ws-sch-box"></rect>
+    <text x="241" y="72" text-anchor="middle" class="ws-sch-text">
+      UNO R3
+    </text>
+    <text x="241" y="88" text-anchor="middle" class="ws-sch-sub">
+      50 Hz PWM
+    </text>
+    <text x="241" y="100" text-anchor="middle" class="ws-sch-sub">
+      3S LiPo
+    </text>
+
+    <rect x="288" y="54" width="46" height="46" rx="3" class="ws-sch-inner"></rect>
+    <text x="311" y="75" text-anchor="middle" class="ws-sch-sub">
+      A2212
+    </text>
+    <text x="311" y="90" text-anchor="middle" class="ws-sch-sub">
+      2:1 RWD
+    </text>
+
+    <!-- Side callouts -->
+    <path d="M354 62h44M354 92h44" class="ws-sch-wire"></path>
+    <rect x="398" y="42" width="148" height="34" rx="3" class="ws-sch-box"></rect>
+    <text x="408" y="63" class="ws-sch-text">
+      2nd / 700+ (NGN 110)
+    </text>
+    <rect x="398" y="82" width="148" height="34" rx="3" class="ws-sch-box-dashed"></rect>
+    <text x="408" y="103" class="ws-sch-sub">
+      REV 2: MODELED IN SIM
+    </text>
+
+    <circle cx="170" cy="36" r="2.5" class="ws-sch-dot"></circle>
+    <circle cx="170" cy="118" r="2.5" class="ws-sch-dot"></circle>
+    <circle cx="308" cy="36" r="2.5" class="ws-sch-dot"></circle>
+    <circle cx="308" cy="118" r="2.5" class="ws-sch-dot"></circle>
+  </svg>
+)}
+
+{graphic === "stm32-sim" && (
+  <svg class="ws-schematic" viewBox="0 0 560 148" fill="none" aria-hidden="true" focusable="false">
+    <!-- Mini 16x2 LCD panel -->
+    <rect x="14" y="20" width="194" height="72" rx="4" class="ws-sch-core"></rect>
+    <rect x="24" y="30" width="174" height="52" rx="2" class="ws-sch-inner"></rect>
+    <text x="34" y="52" class="ws-sch-title">
+      RH: 29.99% [1402]
+    </text>
+    <text x="34" y="71" class="ws-sch-sub">
+      STATUS: Low (30.0% EDGE)
+    </text>
+
+    <!-- LED row -->
+    <circle cx="38" cy="116" r="6" class="ws-sch-dot"></circle>
+    <circle cx="68" cy="116" r="6" class="ws-sch-box"></circle>
+    <circle cx="98" cy="116" r="6" class="ws-sch-dot"></circle>
+    <circle cx="128" cy="116" r="6" class="ws-sch-box"></circle>
+    <text x="150" y="120" class="ws-sch-sub">
+      PA4-PA7
+    </text>
+
+    <!-- Timing waveform comparison -->
+    <rect x="232" y="18" width="314" height="112" rx="4" class="ws-sch-box"></rect>
+    <text x="246" y="38" class="ws-sch-sub">
+      DELAY(500) BLOCKING LOOP
+    </text>
+    <path d="M246 62h18V48h104v14h24V48h104v14h34" class="ws-sch-wire"></path>
+
+    <text x="246" y="88" class="ws-sch-sub">
+      16 MS SIMULATED POLLING
+    </text>
+    <path
+      d="M246 112h12v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14v-14h10v14h14"
+      class="ws-sch-wire-accent"
+    ></path>
+  </svg>
+)}
+
+{graphic === "robot-sim" && (
+  <svg class="ws-schematic" viewBox="0 0 560 148" fill="none" aria-hidden="true" focusable="false">
+    <!-- Hairpin U-track bounds -->
+    <path d="M36 30h236a44 44 0 0 1 0 88H36" class="ws-sch-track-outer"></path>
+    <path d="M36 58h236a16 16 0 0 1 0 32H36" class="ws-sch-track-inner"></path>
+
+    <!-- Closed-loop proposed Rev 2 path -->
+    <path d="M44 44h228a30 30 0 0 1 0 60H44" class="ws-sch-wire-accent"></path>
+
+    <!-- Open-loop drift path -->
+    <path d="M44 44h228c26 0 46 14 48 34" class="ws-sch-wire-dashed"></path>
+    <circle cx="320" cy="78" r="4" class="ws-sch-box"></circle>
+    <circle cx="62" cy="104" r="4.5" class="ws-sch-dot"></circle>
+
+    <!-- Telemetry callout cards -->
+    <rect x="356" y="20" width="190" height="46" rx="3" class="ws-sch-box"></rect>
+    <text x="368" y="40" class="ws-sch-title">
+      PROPOSED REV 2
+    </text>
+    <text x="368" y="56" class="ws-sch-sub">
+      100 Hz PI + YAW + IR EDGE
+    </text>
+
+    <rect x="356" y="78" width="190" height="48" rx="3" class="ws-sch-inner"></rect>
+    <text x="368" y="98" class="ws-sch-text">
+      13.14 m HAIRPIN
+    </text>
+    <text x="368" y="114" class="ws-sch-sub">
+      240 Hz MODEL · 850 g / 575 g
+    </text>
+  </svg>
+)}
+
+<style>
+.ws-schematic {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 9.75rem;
+}
+
+.ws-sch-box {
+  fill: var(--bg-elevated);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+}
+
+.ws-sch-box-dashed {
+  fill: var(--bg-surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+}
+
+.ws-sch-core {
+  fill: var(--bg-surface);
+  stroke: var(--accent-primary);
+  stroke-width: 1.5;
+}
+
+.ws-sch-inner {
+  fill: var(--bg-elevated);
+  stroke: var(--border-subtle);
+  stroke-width: 1.25;
+}
+
+.ws-sch-wire {
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ws-sch-wire-accent {
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ws-sch-wire-dashed {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.ws-sch-track-outer {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.ws-sch-track-inner {
+  stroke: var(--border-subtle);
+  stroke-width: 1.25;
+}
+
+.ws-sch-dot {
+  fill: var(--accent-primary);
+}
+
+.ws-sch-title {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.ws-sch-text {
+  fill: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.ws-sch-sub {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+}
+</style>
