@@ -4,15 +4,15 @@
 
 - `docs/STATE.md`: Git-owned project state, 6-phase overhaul checklist, locked decisions, shipped history, and 3-lane model routing.
 - `src/styles/`: `tokens.css` (Drafting Bench OKLCH `light-dark()` tokens), `global.css` (Tailwind v4 `@theme inline` mappings and base rules), `prose.css` (MDX/datasheet typography, `@scope`, print CSS).
-- `src/data/`: `site.ts` (identity, AUS `COE 497` status, nav, public links — zero email), `projects.ts` (shared project status labels, domain accent tokens, and `WorkSelector` catalog).
+- `src/data/`: `site.ts` (site metadata, nav, public links — zero email), `profile.ts` (AUS `COE 497` identity/status, coursework, skills, honors), `domains.ts` (domain keys, labels, accent tokens), `labs.ts` (interactive lab catalog), `projects.ts` (shared project status labels and `WorkSelector` catalog).
 - `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG, IBM Plex fonts, CSP hash registration, optional `hideHeaderAtTop`/`scrollSnap`, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, TOC).
 - `src/lib/`: `markdown-plugins.mjs` (Sätteri HAST plugins: build-time KaTeX `output: "mathml"` and table scroll wrapper).
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/ui/`: Shared primitives (`Badge.astro`, `ButtonLink.astro`, `CornerMarks.astro`, `PageHeader.astro`).
 - `src/components/datasheet/` & `src/components/diagrams/`: `ProjectCard.astro`, `SpecHeader.astro`, `TableOfContents.astro`, and zero-JS token-driven SVG diagrams (`Stm32SignalChain.astro`, `HomelabTopology.astro`, `RobotCarControlArchitecture.astro`).
-- `src/components/`: Homepage sections `WorkbenchHero.astro`, `WorkSelector.astro`, and `BusinessCard3D.astro`.
+- `src/components/home/`: Homepage sections `WorkbenchHero.astro`, `WorkSelector.astro`, and `BusinessCard3D.astro`.
 - `src/components/stm32-sim/` & `src/components/robot-car-sim/`: `Stm32EnvBench.astro` and `RobotCarBench.astro`.
-- `src/scripts/`: `chrome.ts`, `toc-spy.ts`, `workbench-hero.ts`, `workbench/` (`geometry.ts`, `mat.ts`, `props.ts`, `types.ts`), `work-selector.ts`, `business-card-3d.ts`, `stm32-sim.ts` + `stm32-sim/` (`types.ts`, `presets.ts`, `audio.ts`, `wasm.ts`, `controller.ts`), and `robot-car-sim/` (`physics.ts`, `renderer.ts`, `controller.ts`).
+- `src/scripts/`: `chrome/` (`chrome.ts`, `toc-spy.ts`), `home/` (`workbench-hero.ts`, `work-selector.ts`, `business-card-3d.ts`), `workbench/` (`geometry.ts`, `mat.ts`, `props.ts`, `types.ts`), `stm32-sim/` (`types.ts`, `presets.ts`, `audio.ts`, `wasm.ts`, `controller.ts`), and `robot-car-sim/` (`physics.ts`, `renderer.ts`, `controller.ts`).
 - `src/content.config.ts` & `src/content/projects/`: Zod schema and MDX datasheets (`stm32-env-monitor.mdx`, `debian-home-server.mdx`, `robot-car.mdx`).
 - `src/pages/`: `index.astro`, `projects/` (`index.astro`, `[...slug].astro`), `labs/` (`index.astro`, `stm32-env-monitor.astro`, `robot-car-sim.astro`), `about.astro`, `404.astro`.
 - `firmware/stm32-env-monitor/main.c`: Verbatim `COE 241L` C firmware source.

@@ -1,12 +1,8 @@
 ---
 import Badge from "@components/ui/Badge.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import {
-  type ProjectDomain,
-  type ProjectStatus,
-  STATUS_DOT_TONE,
-  STATUS_LABEL,
-} from "@data/projects";
+import type { ProjectDomain } from "@data/domains";
+import { type ProjectStatus, STATUS_DOT_TONE, STATUS_LABEL } from "@data/projects";
 
 interface Props {
   title: string;

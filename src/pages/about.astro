@@ -1,65 +1,14 @@
 ---
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import {
+  COMPLETED_COURSEWORK,
+  HONORS,
+  PROFILE_DETAILS,
+  SKILL_GROUPS,
+  UPCOMING_COURSEWORK,
+} from "@data/profile";
 import { CONTACT_CHANNELS, SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
-
-const DETAILS = [
-  { label: "Name", value: SITE.name },
-  { label: "Location", value: SITE.location },
-  { label: "University", value: SITE.institution },
-  { label: "Degree", value: "B.S. in Computer Engineering, Expected May 2028" },
-  { label: "Internship", value: "8-week Summer 2027 (COE 497)" },
-] as const;
-
-const COMPLETED_COURSEWORK = [
-  { code: "COE 221", title: "Digital Systems" },
-  { code: "COE 241", title: "Microcontrollers" },
-  { code: "COE 371", title: "Computer Networks I" },
-  { code: "ELE 211 / ELE 241 / ELE 340", title: "Circuits & Electronics" },
-  { code: "CMP 305", title: "Data Structures & Algorithms" },
-  { code: "MTH 221", title: "Linear Algebra" },
-  { code: "NGN 211", title: "Probability & Statistics" },
-] as const;
-
-const UPCOMING_COURSEWORK = [
-  { code: "COE 341", title: "Computer Architecture" },
-  { code: "CMP 310", title: "Operating Systems" },
-  { code: "ELE 320", title: "Signal Processing and Communications" },
-] as const;
-
-const SKILL_GROUPS = [
-  {
-    category: "Languages",
-    items: ["C", "C++", "Python", "TypeScript", "ARM Assembly", "Bash", "MATLAB"],
-  },
-  {
-    category: "Hardware & Systems",
-    items: ["STM32", "Linux", "Podman", "Git"],
-  },
-  {
-    category: "Software, Web & Data",
-    items: ["Astro", "SQLite", "NumPy", "Pandas"],
-  },
-  {
-    category: "Coursework & Familiar",
-    items: ["React", "PostgreSQL", "KiCad", "Docker"],
-  },
-] as const;
-
-const HONORS = [
-  {
-    title: "Academic Distinction Scholarship",
-    detail: "American University of Sharjah",
-  },
-  {
-    title: "Two-Time National 1st Place",
-    detail: "UAE iCodeJr Code Battle (Grades 11 & 12)",
-  },
-  {
-    title: "2nd Overall (out of 700+ students)",
-    detail: "22nd AUS NGN110 EcoVelocity Arduino Car Challenge (Fall 2024)",
-  },
-] as const;
 ---
 
 <BaseLayout
@@ -112,7 +61,7 @@ const HONORS = [
         <div class="rounded-md border border-border-subtle bg-elevated p-6">
           <h2 class="mb-4 font-mono text-xs uppercase tracking-widest text-ink-muted">Details</h2>
           <dl class="divide-y divide-border-subtle">
-            {DETAILS.map((item) => (
+            {PROFILE_DETAILS.map((item) => (
               <div class="grid gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_1fr] sm:items-baseline sm:gap-4">
                 <dt class="font-mono text-xs text-ink-muted">{item.label}</dt>
                 <dd class="text-sm text-ink-primary">{item.value}</dd>

@@ -3,8 +3,9 @@ import { Font } from "astro:assets";
 import { createHash } from "node:crypto";
 import Footer from "@components/chrome/Footer.astro";
 import Navbar from "@components/chrome/Navbar.astro";
+import { PROFILE } from "@data/profile";
 import { SITE } from "@data/site";
-import { THEME_INIT_SCRIPT } from "@scripts/chrome";
+import { THEME_INIT_SCRIPT } from "@scripts/chrome/chrome";
 import "@styles/global.css";
 
 interface Props {
@@ -26,7 +27,7 @@ const {
 const siteUrl = Astro.site ?? new URL(SITE.portfolioUrl);
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl);
 const ogImageUrl = new URL("/og-image.png", siteUrl);
-const ogImageAlt = `${SITE.name} — ${SITE.institution} · ${SITE.statusLine}`;
+const ogImageAlt = `${SITE.name} — ${PROFILE.institution} · ${PROFILE.statusLine}`;
 
 const themeScriptHash = createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64");
 Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
@@ -71,7 +72,7 @@ Astro.csp?.insertScriptHash(`sha256-${themeScriptHash}`);
     </main>
     <Footer />
     <script>
-    import { initChrome } from "@scripts/chrome";
+    import { initChrome } from "@scripts/chrome/chrome";
 
     initChrome();
     </script>

@@ -1,47 +1,9 @@
 ---
 import Badge from "@components/ui/Badge.astro";
 import PageHeader from "@components/ui/PageHeader.astro";
+import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
-
-interface LabEntry {
-  readonly href: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly domain: string;
-  readonly course: string;
-  readonly runtime: string;
-  readonly stack: readonly string[];
-}
-
-const LABS: readonly LabEntry[] = [
-  {
-    href: "/labs/stm32-env-monitor",
-    title: "STM32 Environmental Monitor (Rust-WASM)",
-    summary:
-      "Hand-ported Rust-WASM behavioral model of the COE 241L STM32L476RG monitor. Adjust temperature, light, and humidity sliders, press the buttons, watch the 16×2 LCD and alert LEDs, and compare Delay(500) lag against 16 ms polling.",
-    domain: "embedded",
-    course: "COE 241L",
-    runtime: "RUST-WASM",
-    stack: ["Rust no_std", "WebAssembly", "STM32L476RG", "ADC1 / GPIO", "HD44780 LCD"],
-  },
-  {
-    href: "/labs/robot-car-sim",
-    title: "Robot Car Hairpin Simulator (Projected 3D)",
-    summary:
-      "Browser physics simulation of the 13.14 m NGN 110 hairpin track. Race the competition's timed open-loop car against a proposed Rev 2 closed-loop controller as you change weight, tire grip, steering play, and battery charge.",
-    domain: "controls",
-    course: "NGN 110",
-    runtime: "TS / CANVAS 3D",
-    stack: [
-      "TypeScript",
-      "Canvas 2D 3D",
-      "Bicycle Model",
-      "100 Hz PI + Yaw Hold",
-      "Deterministic PRNG",
-    ],
-  },
-];
 ---
 
 <BaseLayout

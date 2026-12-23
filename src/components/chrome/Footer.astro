@@ -1,4 +1,5 @@
 ---
+import { PROFILE } from "@data/profile";
 import { CONTACT_CHANNELS, SITE } from "@data/site";
 ---
 
@@ -8,9 +9,9 @@ import { CONTACT_CHANNELS, SITE } from "@data/site";
   >
     <div class="space-y-1">
       <p class="font-mono text-xs uppercase tracking-wider text-ink-primary">
-        {SITE.name} · {SITE.institution}
+        {SITE.name} · {PROFILE.institution}
       </p>
-      <p class="font-mono text-xs text-ink-muted">{SITE.location} · {SITE.targetRole}</p>
+      <p class="font-mono text-xs text-ink-muted">{PROFILE.location} · {PROFILE.targetRole}</p>
     </div>
 
     <ul class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Public links">

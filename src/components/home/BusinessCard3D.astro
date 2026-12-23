@@ -1,5 +1,6 @@
 ---
 import CornerMarks from "@components/ui/CornerMarks.astro";
+import { PROFILE } from "@data/profile";
 import { CONTACT_CHANNELS, HOME_SECTIONS, SITE } from "@data/site";
 
 const githubChannel = CONTACT_CHANNELS.find((channel) => channel.label === "GitHub");
@@ -108,7 +109,7 @@ const FOCUS_AREAS = [
               <span class="text-ink-muted" aria-hidden="true">/</span>
               <span class="uppercase tracking-wider text-ink-secondary">Front · Contact</span>
             </div>
-            <span class="text-ink-secondary">{SITE.location}</span>
+            <span class="text-ink-secondary">{PROFILE.location}</span>
           </header>
 
           <div class="space-y-5">
@@ -117,7 +118,7 @@ const FOCUS_AREAS = [
                 {SITE.name}
               </h3>
               <p class="max-w-2xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-                Computer Engineering student at {SITE.institution}, UAE.
+                Computer Engineering student at {PROFILE.institution}, UAE.
               </p>
             </div>
 
@@ -256,7 +257,7 @@ const FOCUS_AREAS = [
               <span class="text-ink-muted" aria-hidden="true">/</span>
               <span class="uppercase tracking-wider text-ink-secondary">Back · Spec</span>
             </div>
-            <span class="text-ink-secondary">{SITE.program}</span>
+            <span class="text-ink-secondary">{PROFILE.program}</span>
           </header>
 
           <div class="space-y-3.5">
@@ -326,7 +327,7 @@ const FOCUS_AREAS = [
               </a>
             </div>
 
-            <span class="font-mono text-xs text-ink-secondary">{SITE.location}</span>
+            <span class="font-mono text-xs text-ink-secondary">{PROFILE.location}</span>
           </div>
         </div>
       </article>
@@ -338,7 +339,7 @@ const FOCUS_AREAS = [
 </div>
 
 <script>
-import { mountBusinessCards } from "@scripts/business-card-3d";
+import { mountBusinessCards } from "@scripts/home/business-card-3d";
 
 mountBusinessCards();
 </script>

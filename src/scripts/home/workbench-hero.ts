@@ -1,4 +1,4 @@
-import type { WorkbenchEngineHandle, WorkbenchPropId } from "./workbench/types";
+import type { WorkbenchEngineHandle, WorkbenchPropId } from "../workbench/types";
 
 const DESKTOP_MEDIA = "(min-width: 768px)";
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
@@ -64,7 +64,7 @@ function initWorkbenchHero(root: HTMLElement): void {
     }
 
     if (!engineLoadPromise) {
-      engineLoadPromise = import("./workbench/engine")
+      engineLoadPromise = import("../workbench/engine")
         .then((mod) => {
           if (disposed || !isDesktop) return;
           engine = mod.createWorkbenchEngine({

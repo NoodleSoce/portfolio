@@ -17,11 +17,6 @@ export const SITE = {
   title: "Omar Hamdan — Computer Engineering",
   description:
     "Third-year Computer Engineering student at AUS building STM32 firmware, a self-hosted Debian server, and an autonomous robot car (2nd of 700+). Seeking an 8-week Summer 2027 internship.",
-  institution: "American University of Sharjah (AUS)",
-  location: "Dubai, UAE",
-  program: "B.S. Computer Engineering · Expected May 2028",
-  targetRole: "Summer 2027 · COE 497 Internship",
-  statusLine: "Seeking Summer 2027 Internship (COE 497)",
   cvHref: "/omar-hamdan-cv.pdf",
   githubHref: "https://github.com/NoodleSoce",
   portfolioUrl: "https://portfolio.omarmaherh.workers.dev",

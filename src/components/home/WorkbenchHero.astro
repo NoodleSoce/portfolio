@@ -1,7 +1,8 @@
 ---
 import ThemeToggle from "@components/chrome/ThemeToggle.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import { getDomainAccentStyle, type ProjectDomain } from "@data/projects";
+import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
+import { PROFILE } from "@data/profile";
 import { SITE } from "@data/site";
 import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
 
@@ -193,7 +194,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
             aria-hidden="true"
             class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
           ></span>
-          <span>AUS · {SITE.location} · Expected May 2028</span>
+          <span>AUS · {PROFILE.location} · Expected May 2028</span>
         </p>
 
         <h1
@@ -422,7 +423,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
 </section>
 
 <script>
-import { mountWorkbenchHeroes } from "@scripts/workbench-hero";
+import { mountWorkbenchHeroes } from "@scripts/home/workbench-hero";
 
 mountWorkbenchHeroes();
 </script>

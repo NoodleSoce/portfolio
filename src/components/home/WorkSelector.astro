@@ -1,6 +1,7 @@
 ---
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import { getDomainAccentStyle, type WorkSelectorItem } from "@data/projects";
+import { getDomainAccentStyle } from "@data/domains";
+import type { WorkSelectorItem } from "@data/projects";
 
 interface Props {
   items: readonly WorkSelectorItem[];
@@ -822,7 +823,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
 </div>
 
 <script>
-import { mountWorkSelectors } from "@scripts/work-selector";
+import { mountWorkSelectors } from "@scripts/home/work-selector";
 
 mountWorkSelectors();
 </script>
