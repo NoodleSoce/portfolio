@@ -1858,3 +1858,104 @@ test("WorkbenchHero desktop (1440x900) renders Light/Dark canvas with zero shado
     }
   }
 });
+
+test("WorkbenchHero survives / -> /projects/stm32-env-monitor -> Back (bfcache) with intact canvas pixels, prop inspection, and Escape close", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await installCspObserver(page);
+  const monitor = attachRuntimeMonitors(page);
+
+  const inspectCanvasPixels = async () =>
+    page.locator("[data-workbench-hero] [data-wb-canvas]").evaluate((node) => {
+      const canvas = node as HTMLCanvasElement;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || canvas.width === 0 || canvas.height === 0) {
+        return { width: canvas.width, height: canvas.height, nonZeroSamples: 0 };
+      }
+      const samplePoints: readonly [number, number][] = [
+        [0.5, 0.5],
+        [0.17, 0.24],
+        [0.83, 0.24],
+        [0.17, 0.75],
+        [0.83, 0.75],
+      ];
+      let nonZeroSamples = 0;
+      for (const [fx, fy] of samplePoints) {
+        const x = Math.min(canvas.width - 1, Math.floor(canvas.width * fx));
+        const y = Math.min(canvas.height - 1, Math.floor(canvas.height * fy));
+        const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(x, y, 1, 1).data;
+        if (a > 0 && r + g + b > 0) {
+          nonZeroSamples += 1;
+        }
+      }
+      return { width: canvas.width, height: canvas.height, nonZeroSamples };
+    });
+
+  try {
+    await page.goto("/", { waitUntil: "networkidle" });
+
+    const hero = page.locator("[data-workbench-hero]");
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+    await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+
+    // Navigate from / to /projects/stm32-env-monitor via the hero STM32 prop inspector link
+    await hero.locator('[data-wb-hotspot][data-wb-prop="stm32-env-monitor"]').click();
+    await expect(hero).toHaveAttribute("data-wb-selected", "stm32-env-monitor");
+    const stm32Link = hero.locator(
+      '[data-wb-detail="stm32-env-monitor"] a[href="/projects/stm32-env-monitor"]',
+    );
+    await expect(stm32Link).toBeVisible();
+    await Promise.all([page.waitForURL("**/projects/stm32-env-monitor"), stm32Link.click()]);
+    await expect(page.locator("h1")).toContainText("STM32");
+
+    // Browser Back returns to /
+    await page.goBack({ waitUntil: "load" });
+    await expect(page).toHaveURL(/\/$/);
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+    await expect(hero).toHaveAttribute("data-wb-mode", "workbench-3d");
+    await waitForAnimationFrame(page);
+
+    const afterBackCanvas = await inspectCanvasPixels();
+    expect(afterBackCanvas.width).toBeGreaterThanOrEqual(1400);
+    expect(afterBackCanvas.height).toBeGreaterThanOrEqual(800);
+    expect(afterBackCanvas.nonZeroSamples).toBe(5);
+
+    // Also exercise persisted pagehide -> pageshow directly so bfcache handler is covered even when CDP disables Chromium bfcache
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await waitForAnimationFrame(page);
+    await expect(hero).toHaveAttribute("data-wb-state", "ready");
+
+    const afterPersistedCanvas = await inspectCanvasPixels();
+    expect(afterPersistedCanvas.width).toBeGreaterThanOrEqual(1400);
+    expect(afterPersistedCanvas.height).toBeGreaterThanOrEqual(800);
+    expect(afterPersistedCanvas.nonZeroSamples).toBe(5);
+
+    // If bfcache preserved open inspection panel, Escape closes it cleanly first
+    if ((await hero.getAttribute("data-wb-inspecting")) === "true") {
+      await page.keyboard.press("Escape");
+      await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+    }
+
+    // Verify prop inspection and Escape close still work cleanly after Back + bfcache restore
+    const robotHotspot = hero.locator('[data-wb-hotspot][data-wb-prop="robot-car"]');
+    await robotHotspot.click();
+    await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
+    await expect(hero).toHaveAttribute("data-wb-selected", "robot-car");
+    await expect(hero.locator('[data-wb-detail="robot-car"]')).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+    await expect(hero).toHaveAttribute("data-wb-selected", "");
+    await expect(robotHotspot).toBeFocused();
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+
+    await monitor.assertClean();
+  } finally {
+    monitor.detach();
+  }
+});

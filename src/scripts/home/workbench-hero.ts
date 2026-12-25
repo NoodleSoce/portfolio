@@ -240,18 +240,57 @@ function initWorkbenchHero(root: HTMLElement): void {
   };
   motionQuery.addEventListener("change", onMotionChange);
 
-  window.addEventListener(
-    "pagehide",
-    () => {
-      disposed = true;
-      engine?.dispose();
-      engine = null;
-      document.removeEventListener("keydown", onKeyDown);
-      desktopQuery.removeEventListener("change", onDesktopChange);
-      motionQuery.removeEventListener("change", onMotionChange);
-    },
-    { once: true },
-  );
+  const teardown = (): void => {
+    if (disposed) return;
+    disposed = true;
+    engine?.dispose();
+    engine = null;
+    document.removeEventListener("keydown", onKeyDown);
+    desktopQuery.removeEventListener("change", onDesktopChange);
+    motionQuery.removeEventListener("change", onMotionChange);
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
+  };
+
+  const onPageHide = (event: PageTransitionEvent): void => {
+    if (event.persisted) {
+      engine?.pause();
+      root.dataset.wbRafActive = "false";
+      return;
+    }
+    teardown();
+  };
+
+  const onPageShow = (event: PageTransitionEvent): void => {
+    if (!event.persisted || disposed) return;
+    isDesktop = desktopQuery.matches;
+    reducedMotion = motionQuery.matches;
+    hoveredId = null;
+    syncModeAttributes();
+    syncSelectionDom(false);
+    if (isDesktop) {
+      if (engine) {
+        engine.setDesktop(true);
+        engine.setReducedMotion(reducedMotion);
+        engine.setInteractionState(hoveredId, selectedId);
+        engine.resume();
+        root.dataset.wbState = "ready";
+      } else {
+        void ensureDesktopEngine().finally(() => {
+          if (!disposed) {
+            root.dataset.wbState = "ready";
+          }
+        });
+      }
+    } else {
+      engine?.setDesktop(false);
+      root.dataset.wbRafActive = "false";
+      root.dataset.wbState = "ready";
+    }
+  };
+
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
 
   syncModeAttributes();
   syncSelectionDom(false);

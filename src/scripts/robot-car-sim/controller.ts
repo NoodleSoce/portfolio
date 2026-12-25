@@ -129,6 +129,18 @@ function updateCarHud(hud: CarHudRefs, car: CarTelemetry): void {
   }
 }
 
+function isElementInViewport(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.top < window.innerHeight &&
+    rect.right > 0 &&
+    rect.left < window.innerWidth
+  );
+}
+
 function mountBench(root: HTMLElement): void {
   if (root.dataset.mounted === "true") return;
   root.dataset.mounted = "true";
@@ -162,6 +174,7 @@ function mountBench(root: HTMLElement): void {
   const colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
   let reducedMotion = motionQuery.matches;
+  let disposed = false;
   let params: SimParams = { ...DEFAULT_SIM_PARAMS };
   let sim: RobotCarSimulation = createSimulation(params);
   let snapshot: SimulationSnapshot = sim.getSnapshot();
@@ -170,7 +183,7 @@ function mountBench(root: HTMLElement): void {
   let rafId: number | null = null;
   let lastFrameMs = 0;
   let accumulator = 0;
-  let isIntersecting = true;
+  let isIntersecting = isElementInViewport(root);
   let lastAnnouncedSummary = "";
 
   const setReadout = (key: ReadoutKey, value: string): void => {
@@ -251,18 +264,22 @@ function mountBench(root: HTMLElement): void {
     announceIfCompleted();
   };
 
-  const stopLoop = (): void => {
+  const pauseRaf = (): void => {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
     }
+  };
+
+  const stopLoop = (): void => {
+    pauseRaf();
     running = false;
     syncStatusBadges();
   };
 
   const tick = (nowMs: number): void => {
     rafId = null;
-    if (!running || reducedMotion || document.hidden || !isIntersecting) {
+    if (disposed || !running || reducedMotion || document.hidden || !isIntersecting) {
       return;
     }
 
@@ -291,7 +308,24 @@ function mountBench(root: HTMLElement): void {
     rafId = requestAnimationFrame(tick);
   };
 
+  const resumeRaf = (): void => {
+    if (
+      !disposed &&
+      running &&
+      !reducedMotion &&
+      isIntersecting &&
+      !document.hidden &&
+      !snapshot.done &&
+      rafId === null
+    ) {
+      lastFrameMs = performance.now();
+      accumulator = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
   const startLoop = (): void => {
+    if (disposed) return;
     if (reducedMotion) {
       // Never start a rAF loop under reduced motion; compute final static trajectories immediately.
       if (snapshot.done) {
@@ -308,13 +342,8 @@ function mountBench(root: HTMLElement): void {
     }
 
     running = true;
-    lastFrameMs = performance.now();
-    accumulator = 0;
     syncStatusBadges();
-
-    if (!document.hidden && isIntersecting && rafId === null) {
-      rafId = requestAnimationFrame(tick);
-    }
+    resumeRaf();
   };
 
   const resetSimulation = (autoStartOrComplete: boolean): void => {
@@ -401,54 +430,42 @@ function mountBench(root: HTMLElement): void {
   });
 
   // Pause on hidden tab, resume cleanly if still running
-  document.addEventListener("visibilitychange", () => {
+  const handleVisibilityChange = (): void => {
     if (document.hidden) {
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    } else if (running && !reducedMotion && isIntersecting && !snapshot.done && rafId === null) {
-      lastFrameMs = performance.now();
-      accumulator = 0;
-      rafId = requestAnimationFrame(tick);
+      pauseRaf();
+    } else {
+      resumeRaf();
     }
-  });
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
 
   // Pause when scrolled offscreen
+  let intersectionObserver: IntersectionObserver | null = null;
   if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
+    intersectionObserver = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
+        const entry = entries[entries.length - 1];
         if (!entry) return;
         isIntersecting = entry.isIntersecting;
-        if (!isIntersecting && rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        } else if (
-          isIntersecting &&
-          running &&
-          !reducedMotion &&
-          !document.hidden &&
-          !snapshot.done &&
-          rafId === null
-        ) {
-          lastFrameMs = performance.now();
-          accumulator = 0;
-          rafId = requestAnimationFrame(tick);
+        if (!isIntersecting) {
+          pauseRaf();
+        } else {
+          resumeRaf();
         }
       },
       { threshold: 0.05 },
     );
-    observer.observe(root);
+    intersectionObserver.observe(root);
   }
 
   // Refresh canvas palette on light/dark theme toggle
   const refreshPalette = (): void => {
+    if (disposed) return;
     palette = readThemePalette(root);
     renderAll();
   };
 
-  const themeObserver = new MutationObserver(refreshPalette);
+  let themeObserver: MutationObserver | null = new MutationObserver(refreshPalette);
   themeObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["data-theme"],
@@ -456,7 +473,8 @@ function mountBench(root: HTMLElement): void {
   colorSchemeQuery.addEventListener("change", refreshPalette);
 
   // React to reduced-motion preference changes
-  motionQuery.addEventListener("change", (event) => {
+  const handleMotionChange = (event: MediaQueryListEvent): void => {
+    if (disposed) return;
     reducedMotion = event.matches;
     if (reducedMotion) {
       stopLoop();
@@ -466,15 +484,63 @@ function mountBench(root: HTMLElement): void {
     } else {
       renderAll();
     }
-  });
+  };
+  motionQuery.addEventListener("change", handleMotionChange);
 
   // Redraw crisply when canvas container resizes
+  let resizeObserver: ResizeObserver | null = null;
   if ("ResizeObserver" in window) {
-    const resizeObserver = new ResizeObserver(() => {
+    resizeObserver = new ResizeObserver(() => {
+      if (disposed) return;
       renderSimulationFrame(canvas, snapshot, palette, reducedMotion);
     });
     resizeObserver.observe(canvas);
   }
+
+  const teardown = (): void => {
+    if (disposed) return;
+    disposed = true;
+    stopLoop();
+    intersectionObserver?.disconnect();
+    intersectionObserver = null;
+    themeObserver?.disconnect();
+    themeObserver = null;
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    colorSchemeQuery.removeEventListener("change", refreshPalette);
+    motionQuery.removeEventListener("change", handleMotionChange);
+    window.removeEventListener("pagehide", handlePageHide);
+    window.removeEventListener("pageshow", handlePageShow);
+  };
+
+  const handlePageHide = (event: PageTransitionEvent): void => {
+    if (event.persisted) {
+      pauseRaf();
+    } else {
+      teardown();
+    }
+  };
+
+  const handlePageShow = (event: PageTransitionEvent): void => {
+    if (!event.persisted || disposed) return;
+    isIntersecting = isElementInViewport(root);
+    const nextReducedMotion = motionQuery.matches;
+    if (nextReducedMotion !== reducedMotion) {
+      reducedMotion = nextReducedMotion;
+      if (reducedMotion) {
+        stopLoop();
+        sim = createSimulation(params);
+        snapshot = sim.runToCompletion();
+      }
+    }
+    palette = readThemePalette(root);
+    renderAll();
+    resumeRaf();
+  };
+
+  window.addEventListener("pagehide", handlePageHide);
+  window.addEventListener("pageshow", handlePageShow);
 
   // Initial mount
   syncControlReadouts();

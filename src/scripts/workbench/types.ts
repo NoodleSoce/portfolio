@@ -94,6 +94,8 @@ export interface WorkbenchEngineHandle {
   setInteractionState(hoveredId: WorkbenchPropId | null, selectedId: WorkbenchPropId | null): void;
   setReducedMotion(reducedMotion: boolean): void;
   setDesktop(isDesktop: boolean): void;
+  pause(): void;
+  resume(): void;
   dispose(): void;
 }
 

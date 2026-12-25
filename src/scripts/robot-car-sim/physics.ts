@@ -557,7 +557,7 @@ function stepVehiclePhysics(
 }
 
 // Pre-solved nominal open-loop turn windows (mu=0.80, bias=0 deg, backlash=0 deg, charge=100%).
-// Verified by tests/ui.spec.ts to finish cleanly with >= 0.30 m minimum wall clearance.
+// Verified by tests/unit/robot-car-physics.test.ts to finish cleanly with >= 0.30 m minimum wall clearance.
 const NOMINAL_OPEN_LOOP_CALIBRATION: Readonly<Record<MassOption, OpenLoopCalibration>> = {
   850: { t1: 3.051, t2: 4.627 },
   575: { t1: 2.801, t2: 4.347 },

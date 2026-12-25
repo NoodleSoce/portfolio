@@ -10,7 +10,8 @@
       "@scripts/*": ["./src/scripts/*"],
       "@styles/*": ["./src/styles/*"],
       "@data/*": ["./src/data/*"],
-      "@assets/*": ["./src/assets/*"]
+      "@assets/*": ["./src/assets/*"],
+      "@firmware/*": ["./firmware/*"]
     }
   },
   "include": [".astro/types.d.ts", "**/*"],

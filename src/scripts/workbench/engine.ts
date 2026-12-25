@@ -33,12 +33,19 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
   let reducedMotion = options.initialReducedMotion;
   let isDocumentVisible = !document.hidden;
 
-  const initialRect = root.getBoundingClientRect();
-  let isIntersecting =
-    initialRect.width > 0 &&
-    initialRect.height > 0 &&
-    initialRect.bottom > 0 &&
-    initialRect.top < window.innerHeight;
+  const computeIsIntersecting = (): boolean => {
+    const rect = root.getBoundingClientRect();
+    return (
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.bottom > 0 &&
+      rect.top < window.innerHeight &&
+      rect.right > 0 &&
+      rect.left < window.innerWidth
+    );
+  };
+
+  let isIntersecting = computeIsIntersecting();
 
   let width = 0;
   let height = 0;
@@ -135,15 +142,18 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
     if (nextW <= 0 || nextH <= 0) return false;
 
     const nextDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    const targetBufW = Math.round(nextW * nextDpr);
+    const targetBufH = Math.round(nextH * nextDpr);
     const sizeChanged = nextW !== width || nextH !== height;
     const dprChanged = nextDpr !== dpr;
+    const bufferMismatch = canvas.width !== targetBufW || canvas.height !== targetBufH;
 
-    if (sizeChanged || dprChanged || !ctx || !cachedLayouts) {
+    if (sizeChanged || dprChanged || bufferMismatch || !ctx || !cachedLayouts) {
       width = nextW;
       height = nextH;
       dpr = nextDpr;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
+      canvas.width = targetBufW;
+      canvas.height = targetBufH;
       ctx = canvas.getContext("2d", { alpha: false });
       cachedLayouts = computePropLayouts(width, height);
       matDirty = true;
@@ -529,6 +539,42 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
         if (!isSettled()) {
           scheduleFrame();
         }
+      }
+    },
+
+    pause() {
+      if (disposed) return;
+      stopLoop();
+    },
+
+    resume() {
+      if (disposed) return;
+      stopLoop();
+      isDocumentVisible = !document.hidden;
+      isIntersecting = computeIsIntersecting();
+      targetParallaxX = 0;
+      targetParallaxY = 0;
+      parallaxX = 0;
+      parallaxY = 0;
+      paletteDirty = true;
+      matDirty = true;
+      sizeDirty = true;
+      needsPaint = true;
+      shadowCache.clear();
+      watchDpr();
+      if (!isDesktop) {
+        root.dataset.wbRafActive = "false";
+        return;
+      }
+      snapAnimsImmediate();
+      if (updateCanvasMetrics() && isIntersecting && isDocumentVisible) {
+        renderFrame();
+        if (!reducedMotion && !isSettled()) {
+          scheduleFrame();
+        }
+      }
+      if (rafId === 0) {
+        root.dataset.wbRafActive = "false";
       }
     },
 

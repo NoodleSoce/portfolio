@@ -364,7 +364,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
                         widths={[480, 960]}
                         sizes="(min-width: 1024px) 52rem, calc(100vw - 4rem)"
                         formats={["avif", "webp"]}
-                        fallbackFormat="jpeg"
+                        fallbackFormat={item.previewImage.src.format === "png" ? "png" : "jpeg"}
                         loading="lazy"
                         decoding="async"
                         class="block h-full w-full object-contain"

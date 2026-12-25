@@ -423,8 +423,16 @@
   .toc-rail,
   .stm32-bench,
   .rc-bench,
-  .datasheet-back-nav {
+  .datasheet-back-nav,
+  .datasheet-pager,
+  .fw-source-details,
+  video,
+  figure:has(video) > div {
     display: none;
+  }
+
+  figure:has(video) > figcaption {
+    border-top: 0;
   }
 
   .datasheet-grid {

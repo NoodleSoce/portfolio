@@ -48,7 +48,7 @@ const resolvedWidths = filteredWidths.length > 0 ? filteredWidths : [src.width];
       widths={resolvedWidths}
       sizes={sizes}
       formats={["avif", "webp"]}
-      fallbackFormat="jpeg"
+      fallbackFormat={src.format === "png" ? "png" : "jpeg"}
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       fetchpriority={priority ? "high" : "auto"}

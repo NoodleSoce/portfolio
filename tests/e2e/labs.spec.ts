@@ -142,6 +142,37 @@ test("project page /projects/robot-car embeds RobotCarBench cleanly across viewp
       }
     }
   }
+
+  // Normal motion at top of /projects/robot-car: embedded bench starts off-screen without advancing rAF frames,
+  // then begins stepping only once scrolled into view.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  const monitor = attachRuntimeMonitors(page);
+  try {
+    await page.goto("/projects/robot-car", { waitUntil: "networkidle" });
+    const bench = page.locator("[data-robot-car-bench]");
+    await expect(bench).toHaveAttribute("data-sim-state", "ready");
+    await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.00 s");
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          window.setTimeout(() => resolve(), 250);
+        }),
+    );
+    await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.00 s");
+
+    await bench.scrollIntoViewIfNeeded();
+    await expect
+      .poll(async () =>
+        Number.parseFloat((await bench.locator('[data-hud="cl-t"]').textContent()) ?? "0"),
+      )
+      .toBeGreaterThan(0);
+
+    await monitor.assertClean("on /projects/robot-car off-screen rAF guard");
+  } finally {
+    monitor.detach();
+  }
 });
 
 test("labs routes share unified h1 scale/padding and carry per-domain accent tokens", async ({

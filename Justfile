@@ -1,5 +1,7 @@
 set shell := ["bash", "-cu"]
 
+export ASTRO_TELEMETRY_DISABLED := "1"
+
 # Fixed Unix timestamp (2026-12-23T00:00:00Z) for deterministic CV PDF output
 cv_creation_timestamp := "1797984000"
 

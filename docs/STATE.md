@@ -4,9 +4,9 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 
 ## Active Phase & Branch Target
 
-- **Active Phase:** Phase 4 — Homepage UX, Hardware Media & Secondary-Route Polish
-- **Status:** `Phase 4` coding complete — **Slice 4D** done; **Phase 4 Audit Gate** is next.
-- **Current Branch:** `feat/phase4d-secondary-polish` (local-only commit).
+- **Active Phase:** Phase 4 — Post-Audit Cleanup (Part 1: Runtime Bugs, Media/Print, Tooling & Tests)
+- **Status:** Post-Phase-4 Audit Cleanup **Part 1** done on `fix/audit-bugs-and-hygiene`; remaining audit follow-ups / Phase 5 next.
+- **Current Branch:** `fix/audit-bugs-and-hygiene` (local-only commit).
 
 ## 6-Phase Overhaul Checklist
 
@@ -27,7 +27,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
   - [x] **Slice 4B:** Reusable Astro `<Picture formats={["avif", "webp"]} />` archival figure (`FIG 01 // ...`) + `src/assets/media/` support in datasheets & `WorkSelector`; collapsible verbatim `firmware/stm32-env-monitor/main.c` `?raw` viewer on `/projects/stm32-env-monitor`.
   - [x] **Slice 4C:** Scaled `BusinessCard3D` to `max-w-[34rem]` (`~1.58:1` ID-1 proportion) paired with an Availability & Spec block in Section 3, redesigned email-free front/back faces in plain engineering English, shortened `robot-car.mdx` `FIG 02` caption, and renamed `stm32-proteus-sim..png` -> `stm32-proteus-sim.png`.
   - [x] **Slice 4D:** Applied `DOMAIN_ACCENT_TOKENS` to `/projects`, `/labs`, `/labs/stm32-env-monitor`, and `/labs/robot-car-sim`; unified lab `h1`/padding; fixed `ThemeToggle` sun/moon + stable `aria-label` + removed hero duplicate; added `ProjectPager.astro`; sealed `BusinessCard3D` 3D corners; unified `#engineering-card` + `<Footer />` final snap stop.
-  - [ ] **Phase 4 Audit Gate:** Read-only cross-family review (`Claude Opus 5.5` / `Gemini 4 Carbon`) before Phase 5.
+  - [x] **Phase 4 Audit Cleanup Part 1:** Fixed `WorkbenchHero` bfcache canvas wipe + E2E regression, `RobotCarBench` off-screen rAF/observer teardown, PNG `<Picture>` fallbacks, `@media print` hiding, `Justfile`/CI/`@firmware/*` hygiene, and 5 new deterministic physics unit tests.
+  - [ ] **Phase 4 Audit Gate:** Remaining post-audit follow-ups before Phase 5.
 - [ ] **Phase 5 — Custom Domain, Public GitHub Mirror, SEO & Edge Hardening**
   - [ ] **Slice 5A:** Harden `public/_headers` (HSTS, `COOP`, `CORP`, `/omar-hamdan-cv.pdf` `Cache-Control`), add `Person` JSON-LD schema, build-time per-route OG cards.
   - [ ] **Slice 5B:** Prune 7 stale branches, attach custom `.dev` domain on Cloudflare Workers, mirror `main` publicly to `github.com/NoodleSoce` with code license + active CI, wire `repoUrl` into `SpecHeader`.
@@ -63,7 +64,8 @@ Git-owned source of truth for overhaul progress, locked decisions, shipped histo
 | Overhaul Phase 4A        | `cd9e156`                                                                   | Kept `<Navbar />` visible at load (deleted dead `hideHeaderAtTop`/`site-header-overlay`/sentinel code), added opt-in persisted desktop `Snap: OFF / ON` toggle (`drafting-bench-snap`, default OFF), added `WorkbenchHero` CTAs (`Open 1-Page CV ↗`, `Explore Live Labs ↓`), removed `WorkSelector` `grid-template-columns`/`column-gap` transitions, and closed out Phase 3 doc notes.                                            |
 | Overhaul Phase 4B        | `42ff2e8`                                                                   | Added `ArchivalFigure.astro` (`<Picture formats={["avif", "webp"]} />` + `FIG XX //` caption), `FirmwareSourceViewer.astro` (zero-JS collapsed `main.c?raw` viewer), hardware media in STM32/robot-car datasheets (including muted non-autoplaying `FIG 02` track clip) and `WorkSelector`, explicit `media-src 'self'` CSP, and E2E media/viewer tests.                                                                           |
 | Overhaul Phase 4C        | `ea65e72`                                                                   | Scaled `BusinessCard3D` to `max-w-[34rem]` (~1.58:1 ID-1 ratio) beside a compact Availability & Spec block in Section 3, redesigned email-free Credential & Links front face and plain-English build summary back face, shortened `robot-car.mdx` `FIG 02` caption, renamed `stm32-proteus-sim..png` -> `stm32-proteus-sim.png`, and expanded E2E geometry/clip/copy checks.                                                       |
-| Overhaul Phase 4D        | `feat/phase4d-secondary-polish` (this commit)                               | Applied per-domain `.domain-scope` accents to `/projects`, `/labs`, `/labs/stm32-env-monitor`, and `/labs/robot-car-sim`, unified lab `h1`/padding, fixed `ThemeToggle` sun/moon + stable `aria-label="Dark theme: Paper or Carbon"` (and removed redundant hero toggle), added `ProjectPager.astro`, sealed `BusinessCard3D` 3D rounded corners, and unified `#engineering-card` + `<Footer />` into one final desktop snap stop. |
+| Overhaul Phase 4D        | `810c780`                                                                   | Applied per-domain `.domain-scope` accents to `/projects`, `/labs`, `/labs/stm32-env-monitor`, and `/labs/robot-car-sim`, unified lab `h1`/padding, fixed `ThemeToggle` sun/moon + stable `aria-label="Dark theme: Paper or Carbon"` (and removed redundant hero toggle), added `ProjectPager.astro`, sealed `BusinessCard3D` 3D rounded corners, and unified `#engineering-card` + `<Footer />` into one final desktop snap stop. |
+| Phase 4 Audit Part 1     | `fix/audit-bugs-and-hygiene` (this commit)                                  | Fixed `WorkbenchHero` bfcache canvas wipe (`pagehide`/`pageshow` + E2E back-nav test) and `RobotCarBench` off-screen rAF/observer teardown, preserved lossless PNG `<Picture>` fallbacks, completed `@media print` hiding, added `ASTRO_TELEMETRY_DISABLED` / `@firmware/*` alias / CI dedupe, and expanded physics unit tests (`2 -> 7`).                                                                                         |
 
 ## 3-Lane Model Routing & Calibration Notes
 
