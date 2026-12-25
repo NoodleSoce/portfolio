@@ -488,3 +488,53 @@ test("projects index cards carry domain accents, hardware thumbnails, and canoni
     }
   }
 });
+
+test("project datasheets render Source Repository links with noopener noreferrer and 44px touch targets when repoUrl is set", async ({
+  page,
+}) => {
+  const expectedRepos = [
+    {
+      route: "/projects/stm32-env-monitor",
+      href: "https://github.com/NoodleSoce/portfolio/blob/main/firmware/stm32-env-monitor/main.c",
+    },
+    {
+      route: "/projects/robot-car",
+      href: "https://github.com/NoodleSoce/portfolio/tree/main/src/scripts/robot-car-sim",
+    },
+    {
+      route: "/projects/debian-home-server",
+      href: null,
+    },
+  ] as const;
+
+  for (const viewport of VIEWPORTS) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    for (const item of expectedRepos) {
+      await page.goto(item.route, { waitUntil: "networkidle" });
+      const repoLink = page.getByRole("link", { name: "Source Repository" });
+
+      if (item.href === null) {
+        await expect(repoLink).toHaveCount(0);
+        continue;
+      }
+
+      await expect(repoLink).toHaveCount(1);
+      await expect(repoLink).toBeVisible();
+      await expect(repoLink).toHaveAttribute("href", item.href);
+      await expect(repoLink).toHaveAttribute("target", "_blank");
+      await expect(repoLink).toHaveAttribute("rel", "noopener noreferrer");
+
+      const box = await repoLink.boundingBox();
+      expect(box, `Expected Source Repository bounding box on ${item.route}`).not.toBeNull();
+      expect(
+        box?.width ?? 0,
+        `Source Repository width < 44px on ${item.route} (${viewport.name})`,
+      ).toBeGreaterThanOrEqual(44);
+      expect(
+        box?.height ?? 0,
+        `Source Repository height < 44px on ${item.route} (${viewport.name})`,
+      ).toBeGreaterThanOrEqual(44);
+    }
+  }
+});

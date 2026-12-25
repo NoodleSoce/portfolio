@@ -22,11 +22,11 @@ description: "Verified identity, coursework, skills, project ground truth, do-no
   - `COE 341` — Computer Architecture
   - `CMP 310` — Operating Systems
   - `ELE 320` — Signal Processing and Communications
-- **Technical Skills Grouping (keep synced across `cv/omar-hamdan-cv.typ` and `src/pages/about.astro`):**
+- **Technical Skills Grouping (single-sourced in `src/data/profile.json` for `cv/omar-hamdan-cv.typ` and `src/pages/about.astro`):**
   - **Languages:** `C`, `C++`, `Python`, `TypeScript`, `ARM Assembly`, `Bash`, `MATLAB`
   - **Hardware & Systems:** `STM32`, `Linux`, `Podman`, `Git`
   - **Software, Web & Data:** `Astro`, `SQLite`, `NumPy`, `Pandas`
-  - **Coursework & Familiar:** `React`, `PostgreSQL`, `KiCad`, `Docker`
+  - **Coursework & Familiar:** `React`, `PostgreSQL`, `KiCad`, `Docker`, `Rust (WASM)`
 - **Honors & Competitions:**
   - Academic Distinction Scholarship — American University of Sharjah
   - Two-Time National 1st Place — UAE iCodeJr Code Battle (Grades 11 & 12)
@@ -54,8 +54,8 @@ description: "Verified identity, coursework, skills, project ground truth, do-no
 ## Privacy & GPA Placement (Locked)
 
 - Omit Omar's phone number and LinkedIn everywhere (`cv/`, `src/`, `docs/`, Git).
-- Keep `omarmaherh@tutamail.com` strictly in `cv/omar-hamdan-cv.typ` / `public/omar-hamdan-cv.pdf` only — zero email string, `mailto:` link, or copy-email UI in website HTML (`src/`).
-- Keep `GPA: 3.28/4.00` strictly in `cv/omar-hamdan-cv.typ` / `public/omar-hamdan-cv.pdf` only — omit from `/about` and all website pages.
+- Keep contact email strictly in `cv/omar-hamdan-cv.typ` and `public/omar-hamdan-cv.pdf` only — zero email string, `mailto:` link, or copy-email UI in website HTML (`src/`), and omit literal email strings from repo docs and rules.
+- Keep GPA strictly in `cv/omar-hamdan-cv.typ` and `public/omar-hamdan-cv.pdf` only — omit from `/about`, all website pages, and repo docs and rules.
 
 ## Plain-English Engineering Voice
 

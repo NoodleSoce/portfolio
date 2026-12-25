@@ -64,6 +64,7 @@ pdf:
     trap 'rm -rf "$tmp_dir"' EXIT; \
     {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
     typst compile \
+        --root . \
         --ignore-system-fonts \
         --ignore-embedded-fonts \
         --font-path "$tmp_dir/fonts" \
@@ -87,6 +88,7 @@ check-pdf:
     trap 'rm -rf "$tmp_dir"' EXIT; \
     {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
     typst compile \
+        --root . \
         --ignore-system-fonts \
         --ignore-embedded-fonts \
         --font-path "$tmp_dir/fonts" \

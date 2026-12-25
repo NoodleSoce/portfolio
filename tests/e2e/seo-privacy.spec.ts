@@ -183,4 +183,5 @@ test("hides /notes from primary navigation, keeps email and mailto off the websi
   expect(aboutText).not.toContain("3.28");
   expect(aboutText).toContain("Signal Processing and Communications");
   expect(aboutText).not.toContain("Signals & Systems");
+  expect(aboutText).toContain("Rust (WASM)");
 });

@@ -1,3 +1,5 @@
+#let profile = json("/src/data/profile.json")
+
 #let ink = rgb("#161616")
 #let muted = rgb("#4a4a4a")
 #let rule-color = rgb("#b8b8b8")
@@ -68,6 +70,12 @@
   rhs,
 )
 
+#let format-coursework(items) = {
+  items
+    .map(course => [#course.title (#course.at("cvCode", default: course.code))])
+    .join(", ")
+}
+
 // Header (No phone number; contact email on CV PDF only)
 #align(center)[
   #text(size: 20pt, weight: "bold", tracking: 0.04em)[OMAR MAHER HAMDAN]
@@ -81,7 +89,7 @@
   ]
   #v(0.24em)
   #text(font: mono-font, size: 7.75pt, fill: muted)[
-    Dubai, UAE
+    #profile.profile.location
     #h(0.45em)·#h(0.45em)
     #link("mailto:omarmaherh@tutamail.com")[omarmaherh\@tutamail.com]
     #h(0.45em)·#h(0.45em)
@@ -96,21 +104,21 @@
 // Education
 #section("Education")
 #entry-header(
-  text(weight: "bold", size: 10pt)[American University of Sharjah (AUS)],
+  text(weight: "bold", size: 10pt)[#profile.profile.institution],
   meta[Sharjah, UAE],
 )
 #v(0.14em)
 #entry-header(
-  [#emph[B.S. in Computer Engineering] · #strong[GPA: 3.28/4.00]],
-  meta[Expected May 2028],
+  [#emph[#profile.profile.degreeFull] · #strong[GPA: 3.28/4.00]],
+  meta[#profile.profile.expectedGrad],
 )
 #v(0.42em)
 #text(size: 8.55pt)[
-  #strong[Completed Coursework:] Digital Systems (COE 221), Microcontrollers (COE 241), Computer Networks I (COE 371), Circuits & Electronics (ELE 211/241/340), Data Structures & Algorithms (CMP 305), Linear Algebra (MTH 221), Probability & Statistics (NGN 211)
+  #strong[Completed Coursework:] #format-coursework(profile.completedCoursework)
 ]
 #v(0.24em)
 #text(size: 8.55pt)[
-  #strong[Next Semester (Upcoming):] Computer Architecture (COE 341), Operating Systems (CMP 310), Signal Processing and Communications (ELE 320)
+  #strong[Next Semester (Upcoming):] #format-coursework(profile.upcomingCoursework)
 ]
 
 // Projects
@@ -121,7 +129,7 @@
   meta[Fall 2026],
 )
 #v(0.28em)
-- Register-level bare-metal Embedded C firmware targeting STM32L476RG (ARM Cortex-M4), simulated in Proteus (via STM32F401VE compat layer).
+- Bare-metal Embedded C firmware targeting STM32L476RG (ARM Cortex-M4), simulated in Proteus (STM32F401VE compatibility header) across 9 test states.
 - 12-bit sequential ADC reading temperature (TC1047A), ambient light (APDS-9002), and relative humidity (HIH-5030), paired with 3 active-low GPIO push buttons (PC11–PC13) for power and 2-bit mode selection.
 - Live readings on a 4-bit 16×2 character LCD with 4 status/alert LEDs and a transistor-driven piezo buzzer alarm; hand-ported behavioral logic to a no\_std Rust-WASM browser simulator.
 
@@ -141,7 +149,7 @@
   meta[Fall 2024],
 )
 #v(0.3em)
-- Led a 5-person team to 2nd overall out of 700+ students in the AUS NGN110 EcoVelocity competition, finishing the \~13.14 m hairpin track in an estimated \~4.5–5.5 s (stopwatch/video estimate; official time unpublished), roughly half or less of 1st-place time, while losing 1st on the time-vs-weight ratio due to a 4200 mAh 3S LiPo (\~850 g total).
+- Led a 5-person team to 2nd of 700+ students (AUS NGN110 EcoVelocity), finishing the \~13.14 m hairpin in \~4.5–5.5 s (stopwatch/video estimate); the \~850 g 4200 mAh 3S LiPo build cost 1st on the time-vs-weight score.
 - Modified roughly half of the open-source Carduino II CAD models in FreeCAD and printed custom PLA+ chassis wings, bearing-seated wheel hubs, and a 2:1 herringbone rear gear.
 - Integrated an A2212 1000KV brushless motor, MG90S metal-gear steering servo, and hand-soldered perfboard harness (swapping from a damaged Arduino Nano to an ELEGOO UNO R3 pre-race) running open-loop timed path control in #box[Arduino C/C++.]
 
@@ -152,16 +160,14 @@
   column-gutter: 14pt,
   row-gutter: 0.62em,
   align: (left + top, left + top),
-  strong[Languages:], [C, C++, Python, TypeScript, ARM Assembly, Bash, MATLAB],
-  strong[Hardware & Systems:], [STM32, Linux, Podman, Git],
-  strong[Software, Web & Data:], [Astro, SQLite, NumPy, Pandas],
-  strong[Coursework & Familiar:], [React, PostgreSQL, KiCad, Docker],
+  ..profile.skillGroups.map(group => (
+    strong[#group.category:],
+    [#group.items.join(", ")],
+  )).flatten(),
 )
 
 // Honors & Competitions
 #section("Honors & Competitions")
-- #strong[Academic Distinction Scholarship] — American University of Sharjah
-- #strong[Two-Time National 1st Place] — UAE iCodeJr Code Battle (Grades 11 & 12)
-- #strong[2nd Overall (out of 700+ students)] — 22nd AUS NGN110 EcoVelocity Arduino Car Challenge (Fall 2024)
+#list(..profile.honors.map(honor => [#strong[#honor.title] — #honor.detail]))
 
 #context assert(counter(page).final().first() == 1, message: "CV overflowed 1 page")
