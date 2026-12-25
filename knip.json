@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["scripts/context.mjs", "tests/unit/*.test.ts"],
+  "entry": ["scripts/context.mjs", "scripts/og.mjs", "tests/unit/*.test.ts"],
+  "ignoreBinaries": ["typst"],
   "ignoreDependencies": [
     "@astrojs/check",
     "@biomejs/biome",

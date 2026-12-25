@@ -1,5 +1,49 @@
 import { expect, test } from "@playwright/test";
-import { expectNoHorizontalOverflow, VIEWPORTS } from "./helpers";
+import {
+  attachRuntimeMonitors,
+  expectNoHorizontalOverflow,
+  installCspObserver,
+  VIEWPORTS,
+} from "./helpers";
+
+const SITE_ORIGIN = "https://portfolio.omarmaherh.workers.dev";
+
+const ROUTE_OG_EXPECTATIONS = [
+  { route: "/", ogType: "website", ogPath: "/og-image.png", hasPersonSchema: true },
+  { route: "/about", ogType: "website", ogPath: "/og/about.png", hasPersonSchema: true },
+  { route: "/projects", ogType: "website", ogPath: "/og/projects.png", hasPersonSchema: false },
+  {
+    route: "/projects/stm32-env-monitor",
+    ogType: "article",
+    ogPath: "/og/projects/stm32-env-monitor.png",
+    hasPersonSchema: false,
+  },
+  {
+    route: "/projects/robot-car",
+    ogType: "article",
+    ogPath: "/og/projects/robot-car.png",
+    hasPersonSchema: false,
+  },
+  {
+    route: "/projects/debian-home-server",
+    ogType: "article",
+    ogPath: "/og/projects/debian-home-server.png",
+    hasPersonSchema: false,
+  },
+  { route: "/labs", ogType: "website", ogPath: "/og/labs.png", hasPersonSchema: false },
+  {
+    route: "/labs/stm32-env-monitor",
+    ogType: "website",
+    ogPath: "/og/labs/stm32-env-monitor.png",
+    hasPersonSchema: false,
+  },
+  {
+    route: "/labs/robot-car-sim",
+    ogType: "website",
+    ogPath: "/og/labs/robot-car-sim.png",
+    hasPersonSchema: false,
+  },
+] as const;
 
 test("serves public CV PDF cleanly", async ({ request }) => {
   const response = await request.get("/omar-hamdan-cv.pdf");
@@ -148,6 +192,62 @@ test("serves SEO assets, canonical/OG metadata, and local IBM Plex fonts without
   await page.goto("/404", { waitUntil: "networkidle" });
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+});
+
+test("serves deterministic per-route 1200x630 OG PNG cards and valid Person JSON-LD without CSP errors", async ({
+  page,
+  request,
+}) => {
+  await installCspObserver(page);
+  const monitor = attachRuntimeMonitors(page);
+
+  for (const spec of ROUTE_OG_EXPECTATIONS) {
+    const expectedOgUrl = `${SITE_ORIGIN}${spec.ogPath}`;
+
+    const ogResponse = await request.get(spec.ogPath);
+    expect(ogResponse.status(), `HTTP status for ${spec.ogPath}`).toBe(200);
+    expect(ogResponse.headers()["content-type"] ?? "", `Content-Type for ${spec.ogPath}`).toMatch(
+      /image\/png/i,
+    );
+    const ogBytes = await ogResponse.body();
+    expect(ogBytes.subarray(0, 8).toString("hex"), `PNG magic for ${spec.ogPath}`).toBe(
+      "89504e470d0a1a0a",
+    );
+    expect(ogBytes.readUInt32BE(16), `PNG width for ${spec.ogPath}`).toBe(1200);
+    expect(ogBytes.readUInt32BE(20), `PNG height for ${spec.ogPath}`).toBe(630);
+
+    await page.goto(spec.route, { waitUntil: "networkidle" });
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", spec.ogType);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      expectedOgUrl,
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      expectedOgUrl,
+    );
+
+    const jsonLdScripts = page.locator('script[type="application/ld+json"]');
+    if (spec.hasPersonSchema) {
+      await expect(jsonLdScripts).toHaveCount(1);
+      const rawJsonLd = (await jsonLdScripts.first().textContent()) ?? "";
+      expect(rawJsonLd).not.toMatch(/tutamail|\+971|3\.28|linkedin/i);
+      const parsed = JSON.parse(rawJsonLd) as Record<string, unknown>;
+      expect(parsed["@context"]).toBe("https://schema.org");
+      expect(parsed["@type"]).toBe("Person");
+      expect(parsed.name).toBe("Omar Hamdan");
+      expect(parsed.url).toBe(`${SITE_ORIGIN}/`);
+      expect(parsed.sameAs).toEqual(["https://github.com/NoodleSoce"]);
+      expect(parsed).not.toHaveProperty("email");
+      expect(parsed).not.toHaveProperty("telephone");
+    } else {
+      await expect(jsonLdScripts).toHaveCount(0);
+    }
+  }
+
+  await monitor.assertClean("across OG and JSON-LD routes");
+  monitor.detach();
 });
 
 test("hides /notes from primary navigation, keeps email and mailto off the website, and keeps GPA and phone off /about", async ({

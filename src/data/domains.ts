@@ -22,7 +22,7 @@ export const DOMAIN_LABELS = {
   software: "SOFTWARE",
 } as const satisfies Readonly<Record<ProjectDomain, string>>;
 
-const DOMAIN_ACCENT_TOKENS = {
+export const DOMAIN_ACCENT_TOKENS = {
   embedded: {
     hue: 178,
     lLight: 0.48,

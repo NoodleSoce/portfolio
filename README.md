@@ -1,8 +1,8 @@
 # Omar Hamdan — Computer Engineering Portfolio
 
-Source code for my personal portfolio and engineering lab site, built to stay fast, readable, and easy to verify. It pairs technical project writeups with two interactive browser simulators—an STM32L476RG behavioral model written in `no_std` Rust-WASM and a projected-3D robot car hairpin simulator written in TypeScript.
+Source code for my personal portfolio and engineering lab site, built to stay fast, readable, and easy to verify. It pairs technical project writeups with two interactive browser simulators—an STM32L476RG behavioral model written in `no_std` Rust-WASM and a projected-3D robot car hairpin simulator written in TypeScript. The repository is hosted on Codeberg (`origin`) and mirrored to GitHub (`github.com/NoodleSoce/portfolio`).
 
-**[Live Site](https://portfolio.omarmaherh.workers.dev)** · **[One-Page CV (PDF)](https://portfolio.omarmaherh.workers.dev/omar-hamdan-cv.pdf)** · **[GitHub](https://github.com/NoodleSoce)**
+**[Live Site](https://portfolio.omarmaherh.workers.dev)** · **[One-Page CV (PDF)](https://portfolio.omarmaherh.workers.dev/omar-hamdan-cv.pdf)** · **[GitHub Mirror](https://github.com/NoodleSoce/portfolio)**
 
 ---
 
@@ -23,18 +23,18 @@ Source code for my personal portfolio and engineering lab site, built to stay fa
 
 Most student portfolios ship megabytes of client JavaScript for a handful of static pages. This repo takes the opposite approach: static HTML first, small targeted scripts only where interactivity earns its keep, and strict automated checks so edits stay reliable.
 
-| Layer                    | Choice                                                                 | Why this choice                                                                                                                                                                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Framework & Build**    | [Astro 7](https://astro.build) (`output: "static"`), Vite 8 / Rolldown | Ships zero JS by default on content pages and handles native `@view-transition` navigation without a client-side router like `ClientRouter` or Lenis.                                                                                                                   |
-| **Styling & Tokens**     | Tailwind CSS v4 (`@tailwindcss/vite`), OKLCH `light-dark()`            | Dual-mode "Drafting Paper" (light) and "Anodized Carbon" (dark) themes with no runtime theme JS beyond one tiny pre-paint script. Rectangular `color-mix(in oklab, ...)` prevents muddy hue drift when tinting warm neutrals.                                           |
-| **Markdown & Math**      | Sätteri MDX, build-time KaTeX, Shiki (`css-variables`)                 | Renders equations at build time (zero client math runtime) and gates `katex.min.css` on `math: true` frontmatter so non-math project pages never load ~1.2 MB of equation fonts.                                                                                        |
-| **Typography**           | IBM Plex Sans & IBM Plex Mono (local npm fonts)                        | Loaded via Astro 7's native `fonts` API (`fontProviders.npm({ remote: false })`)—self-hosted WOFF2 subsets with zero third-party requests.                                                                                                                              |
-| **Embedded Simulator**   | Zero-dep `no_std` Rust → WebAssembly (`wasm32-unknown-unknown`)        | Compiles straight with `rustc`/`cargo` (no `wasm-pack` or `wasm-bindgen` glue) to an `8.6 KB` single-page WASM module with a `16 KiB` stack and a fixed 108-byte `#[repr(C)]` memory snapshot.                                                                          |
-| **Robotics Simulator**   | Strict TypeScript + Canvas 2D pinhole-3D projection                    | Pure TS keeps physics deterministic and fast to test in Node while avoiding a heavy WebGL runtime for a focused 2D-track simulation.                                                                                                                                    |
-| **Security & Headers**   | Astro `security.csp` + `public/_headers`                               | Strict CSP allowing `'wasm-unsafe-eval'` and only the SHA-256 hash of the pre-paint theme script (no `'unsafe-inline'` scripts), paired with `frame-ancestors 'none'` and immutable 1-year `/_astro/*` caching.                                                         |
-| **Code Quality & Tests** | Biome v2, Knip, `node --test`, Playwright + `@axe-core/playwright`     | Biome replaces ESLint + Prettier in one fast binary. Knip catches orphaned files and exports. Pure physics math runs in ~150 ms via Node's native test runner; Playwright checks rendered routes, CSP violations, themes, and WCAG 2.1 AA with zero disabled axe rules. |
-| **CV & Tasks**           | Typst, `just`                                                          | `typst` compiles with pinned `@fontsource` IBM Plex fonts (WOFF1→TTF) and a fixed creation timestamp so PDF output stays byte-for-byte deterministic; `just` unifies Node, Cargo, Typst, Playwright, and Wrangler.                                                      |
-| **Hosting**              | Cloudflare Workers Static Assets (`wrangler.jsonc`)                    | Serves `dist/` globally with `404-page` handling and trailing-slash normalization; `wrangler` is installed globally rather than adding ~276 MB to `node_modules` and CI.                                                                                                |
+| Layer                    | Choice                                                                 | Why this choice                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Framework & Build**    | [Astro 7](https://astro.build) (`output: "static"`), Vite 8 / Rolldown | Ships zero JS by default on content pages and handles native `@view-transition` navigation without a client-side router like `ClientRouter` or Lenis.                                                                                                                                             |
+| **Styling & Tokens**     | Tailwind CSS v4 (`@tailwindcss/vite`), OKLCH `light-dark()`            | Dual-mode "Drafting Paper" (light) and "Anodized Carbon" (dark) themes with no runtime theme JS beyond one tiny pre-paint script. Rectangular `color-mix(in oklab, ...)` prevents muddy hue drift when tinting warm neutrals.                                                                     |
+| **Markdown & Math**      | Sätteri MDX, native MathML (`katex`), Shiki (`css-variables`)          | Renders equations at build time via Sätteri HAST plugins (`src/lib/markdown-plugins.mjs`) directly to native MathML (`output: "mathml"`), shipping zero client math runtime and zero KaTeX CSS or font assets.                                                                                    |
+| **Typography**           | IBM Plex Sans & IBM Plex Mono (local npm fonts)                        | Loaded via Astro 7's native `fonts` API (`fontProviders.npm({ remote: false })`)—self-hosted WOFF2 subsets with zero third-party requests.                                                                                                                                                        |
+| **Embedded Simulator**   | Zero-dep `no_std` Rust → WebAssembly (`wasm32-unknown-unknown`)        | Compiles straight with `rustc`/`cargo` (no `wasm-pack` or `wasm-bindgen` glue) to an `8.6 KB` single-page WASM module with a `16 KiB` stack and a fixed 108-byte `#[repr(C)]` memory snapshot.                                                                                                    |
+| **Robotics Simulator**   | Strict TypeScript + Canvas 2D pinhole-3D projection                    | Pure TS keeps physics deterministic and fast to test in Node while avoiding a heavy WebGL runtime for a focused 2D-track simulation.                                                                                                                                                              |
+| **Security & Headers**   | Astro `security.csp` + `public/_headers`                               | Strict CSP allowing `'wasm-unsafe-eval'` and only the SHA-256 hash of the pre-paint theme script (no `'unsafe-inline'` scripts), paired with `frame-ancestors 'none'`, HSTS, `COOP`/`CORP`, `Person` JSON-LD, and explicit cache rules for `/_astro/*`, `/omar-hamdan-cv.pdf`, and `/media/*`.    |
+| **Code Quality & Tests** | Biome v2, Knip, `node --test`, Playwright + `@axe-core/playwright`     | Biome replaces ESLint + Prettier in one fast binary. Knip catches orphaned files and exports. Pure physics math runs in ~150 ms via Node's native test runner; Playwright checks rendered routes, CSP violations, themes, OG cards, JSON-LD, and WCAG 2.1 AA with zero disabled axe rules.        |
+| **CV, OG Cards & Tasks** | Typst, `just`                                                          | `typst` compiles with pinned `@fontsource` IBM Plex fonts (WOFF1→TTF) to produce a byte-deterministic 1-page CV PDF (fixed creation timestamp, reading `src/data/profile.json`) and deterministic `1200×630` per-route OG PNG cards; `just` unifies Node, Cargo, Typst, Playwright, and Wrangler. |
+| **Hosting**              | Cloudflare Workers Static Assets (`wrangler.jsonc`)                    | Serves `dist/` globally with `404-page` handling and trailing-slash normalization; `wrangler` is installed globally rather than adding ~276 MB to `node_modules` and CI.                                                                                                                          |
 
 ---
 
@@ -76,12 +76,14 @@ Run `just` with no arguments to list all recipes.
 | Command                         | What it does                                                                                                                                                                                                |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `just dev`                      | Start the local Astro dev server.                                                                                                                                                                           |
-| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, and `astro build`.                                                        |
+| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, `check-og`, and `astro build`.                                            |
 | `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                                                                |
 | `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                                                                |
 | `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                                                                           |
 | `just pdf`                      | Unpack pinned `@fontsource` IBM Plex WOFF1 files to static TTFs and compile `cv/omar-hamdan-cv.typ` deterministically to `public/omar-hamdan-cv.pdf`.                                                       |
 | `just check-pdf`                | Compile `cv/omar-hamdan-cv.typ` deterministically to a temp file and verify byte equality with `public/omar-hamdan-cv.pdf` (read-only; also run inside `just verify`).                                      |
+| `just og`                       | Compile deterministic `1200×630` per-route OG PNG cards (`public/og-image.png`, `public/og/**/*.png`) via Typst + pinned IBM Plex fonts.                                                                    |
+| `just check-og`                 | Compile all per-route OG cards to a temp directory and verify byte equality with committed PNGs (read-only; also run inside `just verify`).                                                                 |
 | `just preview`                  | Build and serve `dist/` locally via global `wrangler dev`.                                                                                                                                                  |
 | `just ctx <sync\|diff\|bundle>` | Export live state (`portfolio-sync.txt` with Git snapshot, `docs/STATE.md`, `AGENTS.md`, `.agents/rules/*.md`, `Justfile` recipes, and Playwright routes), diffs, or XML bundles via `scripts/context.mjs`. |
 | `just push` / `just ship`       | Release recipes (`ship` verifies once, runs Playwright once, pushes `main`, and deploys via global `wrangler`).                                                                                             |
@@ -94,10 +96,10 @@ Run `just` with no arguments to list all recipes.
 
 Every change goes through two layers before shipping:
 
-1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, deterministic CV PDF freshness (`just check-pdf`), and a clean static build.
-2. **Playwright + axe** (`tests/e2e/`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, and local-only font loading.
+1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, deterministic CV PDF freshness (`just check-pdf`), deterministic per-route OG PNG freshness (`just check-og`), and a clean static build.
+2. **Playwright + axe** (`tests/e2e/`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, per-route OG cards, `Person` JSON-LD, and local-only font loading.
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this pipeline (`just verify`, an explicit `just check-pdf` check, and `pnpm playwright test`) with cached `pnpm` and Rust build artifacts plus pinned `typst`.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this pipeline (`just verify` and `pnpm playwright test`) on the GitHub mirror with cached `pnpm` and Rust build artifacts plus pinned `typst`.
 
 Project status, locked decisions, overhaul slices, and model routing live in [`docs/STATE.md`](docs/STATE.md), which is updated alongside every coding slice.
 
@@ -109,33 +111,35 @@ Project status, locked decisions, overhaul slices, and model routing live in [`d
 .
 ├── .agents/                     # Auto-loaded rules, shared skills, and mcp_config.json
 ├── .cargo/config.toml           # 16 KiB stack cap for wasm32-unknown-unknown
-├── .github/workflows/ci.yml     # CI: verify, check-pdf, Playwright + axe
+├── .github/workflows/ci.yml     # CI on GitHub mirror: just verify + Playwright + axe
 ├── crates/stm32-env-sim/        # Zero-dep no_std Rust-WASM behavioral model
-├── cv/omar-hamdan-cv.typ        # Typst source for the 1-page public CV
+├── cv/omar-hamdan-cv.typ        # Typst source for the 1-page public CV (reads profile.json)
 ├── docs/STATE.md                # Tracked state, overhaul checklist, decisions, history
 ├── firmware/stm32-env-monitor/  # Verbatim COE 241L C firmware (main.c)
-├── public/                      # Static root assets, _headers, robots.txt, compiled CV PDF
-├── scripts/context.mjs          # Node CLI backing `just ctx sync|diff|bundle`
+├── public/                      # _headers, robots.txt, media/, CV PDF, og-image.png, og/
+├── scripts/                     # context.mjs (`just ctx`), og.mjs & og-card.typ (`just og`)
 ├── src/
-│   ├── assets/wasm/             # Committed stm32_env_sim.wasm (8.6 KB)
+│   ├── assets/                  # media/ (hardware photos/posters) & wasm/ (8.6 KB WASM)
 │   ├── components/
-│   │   ├── BusinessCard3D.astro # Interactive 3D engineering card section
-│   │   ├── WorkbenchHero.astro  # Top-down Canvas 2D workbench hero section
-│   │   ├── WorkSelector.astro   # Interactive project/lab index and spotlight
 │   │   ├── chrome/              # Navbar, Footer, ThemeToggle
-│   │   ├── datasheet/           # ProjectCard, SpecHeader, TableOfContents
+│   │   ├── datasheet/           # ArchivalFigure, FirmwareSourceViewer, ProjectCard,
+│   │   │                        # ProjectPager, SpecHeader, TableOfContents
 │   │   ├── diagrams/            # Zero-JS token-driven SVG diagrams
+│   │   ├── home/                # WorkbenchHero, WorkSelector, WorkSchematic,
+│   │   │                        # WorkIcon, BusinessCard3D
 │   │   ├── robot-car-sim/       # RobotCarBench component
 │   │   ├── stm32-sim/           # Stm32EnvBench component
 │   │   └── ui/                  # Badge, ButtonLink, CornerMarks, PageHeader
 │   ├── content/projects/        # MDX project datasheets + Zod schema (src/content.config.ts)
-│   ├── data/                    # site.ts, projects.ts (status, accents, work catalog)
-│   ├── layouts/                 # BaseLayout (CSP, fonts, SEO) & ArticleLayout
+│   ├── data/                    # site.ts, profile.json, profile.ts, domains.ts,
+│   │                            # labs.ts, projects.ts
+│   ├── layouts/                 # BaseLayout (CSP, fonts, SEO/OG, JSON-LD) & ArticleLayout
+│   ├── lib/                     # markdown-plugins.mjs (MathML KaTeX + table scroll wrapper)
 │   ├── pages/                   # Static routes (/, /about, /projects, /labs, /404)
-│   ├── scripts/                 # Theme, TOC spy, homepage modules, stm32-sim, robot-car-sim
+│   ├── scripts/                 # chrome/, home/, workbench/, stm32-sim/, robot-car-sim/
 │   └── styles/                  # OKLCH tokens.css, global.css, scoped prose.css
 ├── tests/
-│   ├── e2e/                     # Modular Playwright + axe E2E, CSP, theme, and motion suite
+│   ├── e2e/                     # Modular Playwright + axe E2E, CSP, SEO/OG, and motion suite
 │   └── unit/                    # Fast Node native TypeScript physics tests
 ├── AGENTS.md                    # Repo map, stack invariants, commands, local git rules
 ├── Justfile                     # Single task runner for all toolchains
@@ -146,9 +150,9 @@ Project status, locked decisions, overhaul slices, and model routing live in [`d
 
 ## Deployment
 
-`pnpm astro build` outputs the static site to `dist/`. [`wrangler.jsonc`](wrangler.jsonc) deploys `dist/` to Cloudflare Workers Static Assets with `not_found_handling: "404-page"` and `html_handling: "auto-trailing-slash"`, while [`public/_headers`](public/_headers) attaches security headers and immutable caching for hashed `/_astro/*` assets.
+`pnpm astro build` outputs the static site to `dist/`. [`wrangler.jsonc`](wrangler.jsonc) deploys `dist/` to Cloudflare Workers Static Assets with `not_found_handling: "404-page"` and `html_handling: "auto-trailing-slash"`, while [`public/_headers`](public/_headers) attaches security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`, HSTS, `COOP`, `CORP`) and explicit cache rules for `/_astro/*`, `/omar-hamdan-cv.pdf`, and `/media/*`.
 
-After verifying locally with `just verify` and `just preview`, releases run from `main` via `just ship`.
+Primary Git hosting lives on Codeberg (`origin`) and is mirrored to GitHub (`github.com/NoodleSoce/portfolio`), where GitHub Actions runs CI. After verifying locally with `just verify` and `just preview`, releases run from `main` via `just ship`.
 
 ---
 

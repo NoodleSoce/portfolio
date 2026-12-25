@@ -23,7 +23,12 @@ const { title, summary, date, domain, course, status, stack, repoUrl, accentHue,
 const scopeStyle = getDomainAccentStyle(domain, accentHue);
 ---
 
-<BaseLayout title={`${title} — ${SITE.name}`} description={summary}>
+<BaseLayout
+  title={`${title} — ${SITE.name}`}
+  description={summary}
+  ogType="article"
+  ogImage={`/og/projects/${entry.id}.png`}
+>
   <div class="domain-scope" style={scopeStyle}>
     <div class="datasheet-progress" aria-hidden="true"></div>
     <SpecHeader

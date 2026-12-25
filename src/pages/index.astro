@@ -17,7 +17,7 @@ const publishedProjects = await getCollection(
 const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
-<BaseLayout>
+<BaseLayout includePersonSchema>
   <WorkbenchHero projects={publishedProjects} />
 
   <section

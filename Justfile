@@ -27,6 +27,7 @@ verify:
     fi
     pnpm knip
     {{just_executable()}} check-pdf
+    {{just_executable()}} check-og
     pnpm astro build
 
 # Apply Biome formatting and safe lint fixes
@@ -99,6 +100,20 @@ check-pdf:
         echo "Error: public/omar-hamdan-cv.pdf is out of sync with cv/omar-hamdan-cv.typ. Run 'just pdf' to rebuild it." >&2; \
         exit 1; \
     fi
+
+# Generate deterministic 1200x630 per-route OG PNG cards via Typst + pinned IBM Plex fonts
+og:
+    @tmp_dir="$(mktemp -d)"; \
+    trap 'rm -rf "$tmp_dir"' EXIT; \
+    {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
+    node scripts/og.mjs --font-dir "$tmp_dir/fonts"
+
+# Verify committed per-route OG PNG cards match deterministic Typst output (read-only)
+check-og:
+    @tmp_dir="$(mktemp -d)"; \
+    trap 'rm -rf "$tmp_dir"' EXIT; \
+    {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
+    node scripts/og.mjs --font-dir "$tmp_dir/fonts" --check
 
 # Build and serve locally via global Wrangler (Cloudflare Workers Static Assets)
 preview:
