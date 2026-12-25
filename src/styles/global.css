@@ -214,22 +214,6 @@
   }
 }
 
-@media (min-width: 768px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  html.home-snap {
-    scroll-snap-type: y mandatory;
-  }
-
-  html.home-snap .home-snap-section {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-
-  html.home-snap #workbench-hero,
-  html.home-snap #engineering-card {
-    scroll-margin-top: var(--nav-height);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

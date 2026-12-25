@@ -24,13 +24,13 @@ const CARD_SUMMARY_ITEMS = [
   },
   {
     index: "02",
-    title: "Debian Home Server · In Progress",
-    detail: "Headless Debian 13.8, systemd core, and rootless Podman Quadlets.",
+    title: "Robot Car · NGN 110 (2nd / 700+)",
+    detail: "FreeCAD PLA+ build, open-loop Arduino, and modeled Rev 2 sim.",
   },
   {
     index: "03",
-    title: "Robot Car · NGN 110 (2nd / 700+)",
-    detail: "FreeCAD PLA+ build, open-loop Arduino, and modeled Rev 2 sim.",
+    title: "Debian Home Server · In Progress",
+    detail: "Headless Debian 13.8, systemd core, and rootless Podman Quadlets.",
   },
 ] as const;
 
@@ -130,7 +130,7 @@ const CARD_CORNERS = [
                 {SITE.name}
               </h3>
               <p class="text-sm leading-snug text-ink-secondary">
-                B.S. Computer Engineering · {PROFILE.institution}
+                {PROFILE.degreeShort} · {PROFILE.shortInstitution}
               </p>
             </div>
 
@@ -144,11 +144,6 @@ const CARD_CORNERS = [
                 ></span>
                 <span>{PROFILE.targetRole}</span>
               </span>
-              <span
-                class="rounded-sm border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary"
-              >
-                Expected May 2028
-              </span>
             </div>
           </div>
 
@@ -156,48 +151,25 @@ const CARD_CORNERS = [
             <div
               class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs text-ink-secondary"
             >
-              <span>STM32/C · Linux · Robotics</span>
               <span class="break-all">{portfolioDisplay}</span>
+              <span>{PROFILE.expectedGrad}</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <a
-                href={cvHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="bc-front-primary inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm border border-accent bg-accent-subtle px-3 font-mono text-xs font-medium text-ink-primary no-underline"
-              >
-                <span>CV PDF</span>
-                <span aria-hidden="true">&#8599;</span>
-              </a>
-
-              <a
-                href={githubHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
-              >
-                <span>GitHub</span>
-                <span aria-hidden="true">&#8599;</span>
-              </a>
-
-              <a
-                href={SITE.portfolioUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
-              >
-                <span>Site</span>
-                <span aria-hidden="true">&#8599;</span>
-              </a>
-
-              <a
-                href={aboutHref}
-                class="bc-front-action inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-border-subtle bg-surface px-3 font-mono text-xs font-medium text-ink-primary no-underline"
-              >
-                <span>{aboutLabel}</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
+              {NAV_LINKS.map((section, index) => (
+                <a
+                  href={section.href}
+                  class:list={[
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-mono text-xs font-medium text-ink-primary no-underline",
+                    index === 0
+                      ? "bc-front-primary border border-accent bg-accent-subtle"
+                      : "bc-front-action border border-border-subtle bg-surface",
+                  ]}
+                >
+                  <span>{section.label}</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              ))}
             </div>
           </div>
         </div>

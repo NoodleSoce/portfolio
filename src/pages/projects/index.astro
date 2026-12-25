@@ -3,12 +3,13 @@ import { getCollection } from "astro:content";
 import ProjectCard from "@components/datasheet/ProjectCard.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
 import PageHeader from "@components/ui/PageHeader.astro";
+import { getProjectPreviewImage, sortProjects } from "@data/projects";
 import { SITE } from "@data/site";
 import BaseLayout from "@layouts/BaseLayout.astro";
 
-const entries = (
-  await getCollection("projects", (entry) => import.meta.env.DEV || !entry.data.draft)
-).sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id));
+const entries = sortProjects(
+  await getCollection("projects", (entry) => import.meta.env.DEV || !entry.data.draft),
+);
 ---
 
 <BaseLayout
@@ -43,6 +44,7 @@ const entries = (
               featured={entry.data.featured}
               draft={entry.data.draft}
               accentHue={entry.data.accentHue}
+              previewImage={getProjectPreviewImage(entry.id)}
             />
           ))}
         </div>

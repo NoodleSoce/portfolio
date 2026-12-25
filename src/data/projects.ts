@@ -36,10 +36,17 @@ interface WorkCtaLink {
   readonly kind: "writeup" | "lab";
 }
 
-interface WorkPreviewImage {
+export interface WorkPreviewImage {
   readonly src: ImageMetadata;
   readonly alt: string;
   readonly caption?: string;
+}
+
+interface ProjectWorkbenchDetails {
+  readonly title: string;
+  readonly summary: string;
+  readonly specs: readonly string[];
+  readonly links: readonly WorkCtaLink[];
 }
 
 export interface WorkSelectorItem {
@@ -67,14 +74,14 @@ interface ProjectSelectorSupplement {
   readonly title?: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
-  readonly highlight: string;
+  readonly highlightItems: readonly string[];
   readonly stats: readonly [WorkStatChip, WorkStatChip, WorkStatChip];
   readonly graphic: WorkGraphicId;
   readonly previewImage?: WorkPreviewImage;
   readonly labId?: LabId;
 }
 
-const PROJECT_ORDER = ["stm32-env-monitor", "debian-home-server", "robot-car"] as const;
+const PROJECT_ORDER = ["stm32-env-monitor", "robot-car", "debian-home-server"] as const;
 
 type CuratedProjectId = (typeof PROJECT_ORDER)[number];
 
@@ -85,7 +92,7 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       "Bare-metal C monitor reading temperature, light, and humidity on 12-bit ADC1 to drive a 16×2 LCD, LEDs, and buzzer.",
     spotlightSummary:
       "Direct-register C firmware targeting STM32L476RG (simulated on STM32F401VE in Proteus) that polls TC1047A temperature, inverted APDS-9002 light, and HIH-5030 humidity on 12-bit ADC1, drives four alert LEDs and a 5 V piezo buzzer, and pairs with a browser Rust-WASM behavioral model.",
-    highlight: "12-bit ADC1 · 9/9 Proteus states · Paired Rust-WASM lab",
+    highlightItems: ["12-bit ADC1", "9/9 Proteus states", "Paired Rust-WASM lab"],
     stats: [
       { label: "ADC / Vref", value: "12-bit · 3.3 V" },
       { label: "Proteus Tests", value: "9 / 9 states" },
@@ -99,25 +106,12 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     },
     labId: "lab-stm32-env-monitor",
   },
-  "debian-home-server": {
-    pillSummary:
-      "In-progress headless Debian 13.8 server on a spare HP EliteBook running native systemd networking and rootless Podman Quadlets.",
-    spotlightSummary:
-      "Headless Debian 13.8 (Trixie) server on a spare HP EliteBook for private Git, AdGuard DNS, and web tools with zero open router ports. Native systemd handles NetBird, Caddy, and restic backups while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live power and restore numbers remain TBD pending install.",
-    highlight: "i5-8265U · 16 GB RAM · 512 GB LUKS · Telemetry TBD",
-    stats: [
-      { label: "Host Hardware", value: "i5-8265U · 16 GB" },
-      { label: "Disk & Log Cap", value: "512 GB · 200M" },
-      { label: "Live Telemetry", value: "TBD (In Progress)" },
-    ],
-    graphic: "server-node",
-  },
   "robot-car": {
     pillSummary:
       "Placed 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
     spotlightSummary:
       "Led a 5-person AUS team building a 3D-printed PLA+ robot car for the 13.14 m hairpin track. Competed with open-loop 50 Hz servo PWM timing (stopwatch/video estimate ~4.5–5.5 s; official time unpublished), then followed up with a proposed Rev 2 closed-loop controller modeled in the browser.",
-    highlight: "2nd / 700+ students · Est. ~4.5–5.5 s · Modeled Rev 2 lab",
+    highlightItems: ["2nd / 700+ students", "Est. ~4.5–5.5 s", "Modeled Rev 2 lab"],
     stats: [
       { label: "NGN 110 Rank", value: "2nd / 700+" },
       { label: "Est. Run Time", value: "~4.5–5.5 s" },
@@ -131,44 +125,94 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     },
     labId: "lab-robot-car-sim",
   },
+  "debian-home-server": {
+    pillSummary:
+      "In-progress headless Debian 13.8 server on a spare HP EliteBook running native systemd networking and rootless Podman Quadlets.",
+    spotlightSummary:
+      "Headless Debian 13.8 (Trixie) server on a spare HP EliteBook for private Git, AdGuard DNS, and web tools with zero open router ports. Native systemd handles NetBird, Caddy, and restic backups while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live power and restore numbers remain TBD pending install.",
+    highlightItems: ["i5-8265U · 16 GB RAM", "512 GB LUKS", "Telemetry TBD"],
+    stats: [
+      { label: "Host Hardware", value: "i5-8265U · 16 GB" },
+      { label: "Disk & Log Cap", value: "512 GB · 200M" },
+      { label: "Live Telemetry", value: "TBD (In Progress)" },
+    ],
+    graphic: "server-node",
+  },
 };
 
 function isCuratedProjectId(id: string): id is CuratedProjectId {
   return id in PROJECT_SUPPLEMENTS;
 }
 
-export function getProjectDisplayTitle(entry: CollectionEntry<"projects">): string {
-  if (!isCuratedProjectId(entry.id)) {
-    return entry.data.title;
+function getProjectSortRank(entry: CollectionEntry<"projects">): number {
+  if (entry.data.order !== undefined) {
+    return entry.data.order;
   }
-  return PROJECT_SUPPLEMENTS[entry.id].title ?? entry.data.title;
+  const curatedIndex = PROJECT_ORDER.indexOf(entry.id as CuratedProjectId);
+  return curatedIndex === -1 ? Number.POSITIVE_INFINITY : curatedIndex + 1;
 }
 
-export function getProjectLabHref(id: string): string | undefined {
+export function sortProjects(
+  entries: readonly CollectionEntry<"projects">[],
+): CollectionEntry<"projects">[] {
+  return [...entries].sort(
+    (a, b) =>
+      getProjectSortRank(a) - getProjectSortRank(b) ||
+      b.data.date.getTime() - a.data.date.getTime() ||
+      a.id.localeCompare(b.id),
+  );
+}
+
+function buildProjectCtas(
+  entry: CollectionEntry<"projects">,
+  labId?: LabId,
+): readonly WorkCtaLink[] {
+  const ctas: WorkCtaLink[] = [
+    { label: "Read Writeup", href: `/projects/${entry.id}`, kind: "writeup" },
+  ];
+  const labHref = labId ? getLabHref(labId) : undefined;
+  if (labHref) {
+    ctas.push({ label: "Launch Live Lab", href: labHref, kind: "lab" });
+  }
+  return ctas;
+}
+
+export function getProjectPreviewImage(id: string): WorkPreviewImage | undefined {
   if (!isCuratedProjectId(id)) {
     return undefined;
   }
-  const { labId } = PROJECT_SUPPLEMENTS[id];
-  return labId ? getLabHref(labId) : undefined;
+  return PROJECT_SUPPLEMENTS[id].previewImage;
+}
+
+export function getProjectWorkbenchDetails(
+  entry: CollectionEntry<"projects">,
+): ProjectWorkbenchDetails {
+  if (!isCuratedProjectId(entry.id)) {
+    return {
+      title: entry.data.title,
+      summary: entry.data.summary,
+      specs: entry.data.stack.slice(0, 3),
+      links: buildProjectCtas(entry),
+    };
+  }
+  const supplement = PROJECT_SUPPLEMENTS[entry.id];
+  return {
+    title: supplement.title ?? entry.data.title,
+    summary: supplement.spotlightSummary,
+    specs: supplement.highlightItems,
+    links: buildProjectCtas(entry, supplement.labId),
+  };
 }
 
 export function buildWorkSelectorItems(
   publishedProjects: readonly CollectionEntry<"projects">[],
 ): readonly WorkSelectorItem[] {
-  const byId = new Map(publishedProjects.map((entry) => [entry.id, entry]));
+  const orderedProjects = sortProjects(publishedProjects);
   const rawItems: Omit<WorkSelectorItem, "serial">[] = [];
 
-  for (const id of PROJECT_ORDER) {
-    const entry = byId.get(id);
-    if (!entry) continue;
-    const supplement = PROJECT_SUPPLEMENTS[id];
-    const ctas: WorkCtaLink[] = [
-      { label: "Read Writeup", href: `/projects/${entry.id}`, kind: "writeup" },
-    ];
-    const labHref = supplement.labId ? getLabHref(supplement.labId) : undefined;
-    if (labHref) {
-      ctas.push({ label: "Launch Live Lab", href: labHref, kind: "lab" });
-    }
+  for (const entry of orderedProjects) {
+    if (!isCuratedProjectId(entry.id)) continue;
+    const supplement = PROJECT_SUPPLEMENTS[entry.id];
 
     rawItems.push({
       id: entry.id,
@@ -182,12 +226,12 @@ export function buildWorkSelectorItems(
       kindLabel: "PROJECT",
       statusLabel: STATUS_LABEL[entry.data.status],
       course: entry.data.course,
-      highlight: supplement.highlight,
+      highlight: supplement.highlightItems.join(" · "),
       stats: supplement.stats,
       stack: entry.data.stack,
       graphic: supplement.graphic,
       previewImage: supplement.previewImage,
-      ctas,
+      ctas: buildProjectCtas(entry, supplement.labId),
     });
   }
 

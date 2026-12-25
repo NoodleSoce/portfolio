@@ -167,6 +167,16 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
       <div class="ws-items" data-ws-items>
         {items.map((item) => {
           const accentStyle = getDomainAccentStyle(item.domain, item.accentHue);
+          const previewImage = item.previewImage;
+          const thumbWidths = previewImage
+            ? [160, 320, 480].filter((w) => w <= previewImage.src.width)
+            : undefined;
+          const resolvedThumbWidths =
+            previewImage && thumbWidths && thumbWidths.length > 0
+              ? thumbWidths
+              : previewImage
+                ? [previewImage.src.width]
+                : undefined;
           return (
             <button
               type="button"
@@ -192,8 +202,29 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
                   {item.serial}
                 </span>
 
-                <span class="ws-item-icon-box" aria-hidden="true">
-                  <WorkIcon graphic={item.graphic} />
+                <span
+                  class="ws-item-icon-box"
+                  data-has-thumb={previewImage ? "true" : undefined}
+                  aria-hidden="true"
+                >
+                  {previewImage && resolvedThumbWidths ? (
+                    <Picture
+                      src={previewImage.src}
+                      alt=""
+                      widths={resolvedThumbWidths}
+                      sizes="(min-width: 1024px) 14rem, 5rem"
+                      formats={["avif", "webp"]}
+                      fallbackFormat={previewImage.src.format === "png" ? "png" : "jpeg"}
+                      loading="lazy"
+                      decoding="async"
+                      class:list={[
+                        "block h-full w-full",
+                        previewImage.src.format === "png" ? "object-contain" : "object-cover",
+                      ]}
+                    />
+                  ) : (
+                    <WorkIcon graphic={item.graphic} />
+                  )}
                 </span>
 
                 <span class="ws-grid-dot" aria-hidden="true"></span>
@@ -680,9 +711,11 @@ mountWorkSelectors();
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.5rem;
+  flex-shrink: 0;
+  width: 3.75rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 0.45rem;
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--text-primary);
@@ -690,6 +723,23 @@ mountWorkSelectors();
     border-color 180ms ease,
     border-radius 320ms var(--ws-spring),
     background-color 180ms ease;
+}
+
+@media (min-width: 48rem) {
+  .ws-item-icon-box {
+    width: 4.5rem;
+    height: 2.85rem;
+  }
+}
+
+.ws-item-icon-box[data-has-thumb="true"] {
+  background-color: var(--bg-canvas);
+}
+
+.ws-item-icon-box picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .ws-item:hover .ws-item-icon-box,
@@ -875,7 +925,7 @@ mountWorkSelectors();
   grid-column: 1 / -1;
   grid-row: 2;
   width: 100%;
-  height: 3.35rem;
+  height: 4.75rem;
   border-radius: 0.45rem;
 }
 

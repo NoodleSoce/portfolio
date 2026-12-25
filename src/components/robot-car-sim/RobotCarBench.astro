@@ -1,4 +1,6 @@
 ---
+import CornerMarks from "@components/ui/CornerMarks.astro";
+
 interface Props {
   idPrefix?: string;
   headingTag?: "h2" | "h3" | "h4";
@@ -55,7 +57,7 @@ const HUD_ROWS = [
 ---
 
 <section
-  class="rc-bench not-prose relative rounded-md border border-border-strong bg-surface p-3 text-ink-primary sm:p-5"
+  class="rc-bench not-prose relative rounded-md border border-border-strong bg-surface p-4 text-ink-primary sm:p-5"
   data-robot-car-bench
   data-sim-state="initializing"
   aria-label="Robot Car Open-Loop vs Rev 2 Closed-Loop Simulator"
@@ -65,11 +67,7 @@ const HUD_ROWS = [
     {THEME_TOKENS.map((token) => <span data-theme-token={token} class={`rc-tok-${token}`} />)}
   </div>
 
-  <!-- Corner Fiducials -->
-  <span class="rc-fiducial rc-fiducial-tl" aria-hidden="true">+</span>
-  <span class="rc-fiducial rc-fiducial-tr" aria-hidden="true">+</span>
-  <span class="rc-fiducial rc-fiducial-bl" aria-hidden="true">+</span>
-  <span class="rc-fiducial rc-fiducial-br" aria-hidden="true">+</span>
+  <CornerMarks />
 
   <!-- Chassis Status Bar -->
   <div
@@ -547,33 +545,6 @@ mountRobotCarBenches();
   aspect-ratio: 16 / 10;
   min-height: 240px;
   max-height: 520px;
-}
-
-.rc-fiducial {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1;
-  color: color-mix(in oklab, var(--rc-closed) 55%, var(--border-subtle));
-  pointer-events: none;
-  user-select: none;
-}
-
-.rc-fiducial-tl {
-  top: 0.25rem;
-  left: 0.35rem;
-}
-.rc-fiducial-tr {
-  top: 0.25rem;
-  right: 0.35rem;
-}
-.rc-fiducial-bl {
-  bottom: 0.25rem;
-  left: 0.35rem;
-}
-.rc-fiducial-br {
-  bottom: 0.25rem;
-  right: 0.35rem;
 }
 
 .rc-closed-text {

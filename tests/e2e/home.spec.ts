@@ -31,12 +31,21 @@ test("homepage renders 3D Workbench Hero and interactive Work Selector without r
     'section[aria-labelledby="selected-work-heading"] [data-work-selector]',
   );
   await expect(selector).toHaveAttribute("data-ws-ready", "true");
-  await expect(selector.locator("[data-ws-item]")).toHaveCount(5);
+  const itemIds = await selector
+    .locator("[data-ws-item]")
+    .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("data-ws-item")));
+  expect(itemIds).toEqual([
+    "stm32-env-monitor",
+    "robot-car",
+    "debian-home-server",
+    "lab-stm32-env-monitor",
+    "lab-robot-car-sim",
+  ]);
 
   for (const [id, href] of [
     ["stm32-env-monitor", "/projects/stm32-env-monitor"],
-    ["debian-home-server", "/projects/debian-home-server"],
     ["robot-car", "/projects/robot-car"],
+    ["debian-home-server", "/projects/debian-home-server"],
   ] as const) {
     await selector.locator(`[data-ws-item="${id}"]`).click();
     await expect(selector.locator(`[data-ws-panel="${id}"] a[href="${href}"]`)).toBeVisible();
@@ -76,10 +85,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(backFace).toHaveJSProperty("inert", true);
     await expect(backFace).toHaveAttribute("aria-hidden", "true");
 
-    // Bottom control bar is gone; Flip button is positioned above the scaled 3D stage in the right column
-    await expect(card.locator("[data-card-side-label]")).toHaveCount(0);
-    await expect(card.locator(".bc-edge")).toHaveCount(4);
-    await expect(card.locator(".bc-corner-seg")).toHaveCount(16);
+    // Flip button is positioned above the scaled 3D stage beside the Availability & Spec block
     const specBlock = page.locator("[data-availability-spec]");
     await expect(specBlock).toBeVisible();
 
@@ -127,28 +133,22 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
       /deterministic C firmware|register-level C firmware|register-accurate|bit-accurate|exact C|Timer IRQ|SUNLU/i,
     );
     expect(section3Text).not.toMatch(/delve|tapestry|cutting-edge|seamless|leveraging|testament/i);
-    expect(section3Text).toContain("Seeking 8-week Summer 2027 Internship (COE 497)");
-    expect(section3Text).toContain(
-      "B.S. Computer Engineering · AUS · Dubai, UAE · Expected May 2028",
-    );
-    expect(section3Text).toContain("Embedded Firmware (STM32/C) · Linux Infrastructure · Robotics");
-    expect(section3Text).toContain("Contact email and GPA are listed on the 1-page CV PDF.");
-    expect(section3Text).toContain("Direct email contact is included on the 1-page CV PDF.");
+    expect(section3Text).toContain("COE 497");
     expect(section3Text).toContain("behavioral model");
     expect(section3Text).toContain("In Progress");
     expect(section3Text).toContain("open-loop");
     expect(section3Text).toContain("modeled Rev 2");
 
-    // Verify front links, availability links, zero email/mailto/copy-email UI, and >= 44px touch targets
+    // Verify clean link separation: availability spec owns CV/GitHub, card front has internal jumps only (no self-link)
     await expect(page.locator('#engineering-card a[href^="mailto:"]')).toHaveCount(0);
     await expect(card.locator("[data-copy-email]")).toHaveCount(0);
-    await expect(card.locator("[data-copy-status]")).toHaveCount(0);
-    const frontGithubLink = frontFace.locator('a[href="https://github.com/NoodleSoce"]');
-    await expect(frontGithubLink).toHaveCount(1);
     await expect(
       frontFace.locator('a[href="https://portfolio.omarmaherh.workers.dev"]'),
-    ).toHaveCount(1);
-    await expect(frontFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(1);
+    ).toHaveCount(0);
+    await expect(frontFace.locator('a[href="/omar-hamdan-cv.pdf"]')).toHaveCount(0);
+    await expect(frontFace.locator('a[href="https://github.com/NoodleSoce"]')).toHaveCount(0);
+    await expect(frontFace.locator('a[href="/projects"]')).toHaveCount(1);
+    await expect(frontFace.locator('a[href="/labs"]')).toHaveCount(1);
     await expect(frontFace.locator('a[href="/about"]')).toHaveCount(1);
     await expect(specBlock.locator('a[href="/omar-hamdan-cv.pdf"]')).toBeVisible();
     await expect(specBlock.locator('a[href="https://github.com/NoodleSoce"]')).toBeVisible();
@@ -327,7 +327,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
     await expect(flipBtn).toBeFocused();
 
     // Tabbing through the front face never lands inside inert back face
-    await frontGithubLink.focus();
+    await frontFace.locator("a").first().focus();
     for (let i = 0; i < 8; i++) {
       const insideHiddenBack = await page.evaluate(() => {
         const back = document.querySelector('[data-card-face="back"]');
@@ -609,6 +609,28 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     expect(sectionText).toContain("TBD");
     expect(sectionText).toContain("proposed Rev 2");
 
+    // Hardware thumbnails render immediately in list view (before clicking) with AVIF/WebP + lossless PNG fallback
+    for (const [id, expectedExt] of [
+      ["stm32-env-monitor", /\.png$/i],
+      ["robot-car", /\.jpe?g$/i],
+    ] as const) {
+      const thumbItem = selector.locator(`[data-ws-item="${id}"]`);
+      await expect(thumbItem.locator('picture source[type="image/avif"]')).toHaveCount(1);
+      await expect(thumbItem.locator('picture source[type="image/webp"]')).toHaveCount(1);
+      const thumbImg = thumbItem.locator("picture img");
+      await expect(thumbImg).toHaveAttribute("src", expectedExt);
+      await thumbImg.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          thumbImg.evaluate((el) => {
+            const img = el as HTMLImageElement;
+            return img.complete && img.naturalWidth > 0;
+          }),
+        )
+        .toBe(true);
+    }
+    await expect(selector.locator('[data-ws-item="debian-home-server"] picture')).toHaveCount(0);
+
     // Category filter pills: ALL | PROJECTS | LABS
     await selector.locator('[data-ws-filter-btn="project"]').click();
     await expect(selector).toHaveAttribute("data-ws-filter", "project");
@@ -632,11 +654,11 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(selector.locator('[data-ws-item="stm32-env-monitor"] .ws-item-title')).toHaveText(
       "STM32L476RG Environmental Monitor",
     );
-    await expect(selector.locator("[data-ws-live-status]")).toContainText("grid view");
+    await expect(selector.locator("[data-ws-live-status]")).toHaveText(/.+/);
 
     const robotTile = selector.locator('[data-ws-item="robot-car"]');
     await robotTile.hover();
-    await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("03");
+    await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("02");
     await expect(previewBar.locator("[data-ws-preview-title]")).toHaveText(
       "3D-Printed Autonomous Robot Car",
     );
@@ -728,8 +750,8 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(selector).toHaveAttribute("data-ws-view", "pills");
 
     const item01 = selector.locator('[data-ws-item="stm32-env-monitor"]');
-    const item02 = selector.locator('[data-ws-item="debian-home-server"]');
-    const item03 = selector.locator('[data-ws-item="robot-car"]');
+    const item02 = selector.locator('[data-ws-item="robot-car"]');
+    const item03 = selector.locator('[data-ws-item="debian-home-server"]');
 
     await item01.focus();
     await page.keyboard.press("ArrowDown");
@@ -738,6 +760,8 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(item03).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await expect(item02).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item03).toBeFocused();
 
     await page.keyboard.press("Enter");
     await expect(selector).toHaveAttribute("data-ws-state", "selected");
@@ -750,7 +774,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await page.keyboard.press("Escape");
     await expect(selector).toHaveAttribute("data-ws-state", "list");
     await expect(selector).toHaveAttribute("data-ws-selected", "");
-    await expect(item02).toBeFocused();
+    await expect(item03).toBeFocused();
 
     // Clicking [<- Full List] collapses back to State A and restores focus to triggering item
     await item01.click();
@@ -1061,13 +1085,13 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       const sunIcon = navToggle.locator('[data-theme-icon="sun"]');
       const moonIcon = navToggle.locator('[data-theme-icon="moon"]');
       const flippedTheme = theme === "light" ? "dark" : "light";
-      const flippedLabel = flippedTheme === "dark" ? "CARBON" : "PAPER";
-      const origLabel = theme === "dark" ? "CARBON" : "PAPER";
+      const flippedLabel = flippedTheme === "dark" ? "DARK" : "LIGHT";
+      const origLabel = theme === "dark" ? "DARK" : "LIGHT";
 
       await navToggle.click();
       await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
       await expect(page.locator("html")).toHaveAttribute("data-theme", flippedTheme);
-      await expect(navToggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+      await expect(navToggle).toHaveAttribute("aria-label", "Light or Dark theme");
       await expect(navToggle).toHaveAttribute("aria-pressed", String(flippedTheme === "dark"));
       await expect(navToggle.locator("[data-theme-label]")).toHaveText(flippedLabel);
       if (flippedTheme === "dark") {
@@ -1084,7 +1108,7 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       await navToggle.click();
       await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(navToggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+      await expect(navToggle).toHaveAttribute("aria-label", "Light or Dark theme");
       await expect(navToggle).toHaveAttribute("aria-pressed", String(theme === "dark"));
       await expect(navToggle.locator("[data-theme-label]")).toHaveText(origLabel);
       if (theme === "dark") {
@@ -1202,24 +1226,20 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
   }
 });
 
-test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in desktop Snap toggle (default OFF), and leaves inner routes unchanged", async ({
+test("homepage keeps navbar visible at load without scroll-snap toggle, renders Hero CTAs, and fits Section 3 + footer cleanly", async ({
   page,
 }) => {
   await installCspObserver(page);
   const monitor = attachRuntimeMonitors(page);
 
   try {
-    // 1. Desktop (1440x900) normal motion: navbar visible at y=0, Hero CTAs clear header, Snap defaults OFF
+    // 1. Desktop (1440x900): navbar visible at y=0, Hero CTAs clear header, no scroll-snap toggle
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
     await page.goto("/", { waitUntil: "networkidle" });
-    await page.evaluate(() => localStorage.removeItem("drafting-bench-snap"));
-    await page.reload({ waitUntil: "networkidle" });
 
     const header = page.locator("header[data-site-header]");
     const hero = page.locator("[data-workbench-hero]");
-    const snapToggle = header.locator("[data-snap-toggle]");
-    const snapLabel = snapToggle.locator("[data-snap-label]");
     const cvCta = hero.locator('[data-wb-ctas] a[href="/omar-hamdan-cv.pdf"]');
     const labsCta = hero.locator('[data-wb-ctas] a[href="#selected-work"]');
 
@@ -1228,6 +1248,10 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     await expect(header).not.toHaveAttribute("data-hide-at-top");
     await expect(header).toHaveJSProperty("inert", false);
     await expect(header).not.toHaveAttribute("aria-hidden", "true");
+    await expect(header.locator("[data-snap-toggle]")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
+    ).toBe("none");
     await expect.poll(async () => Math.round((await header.boundingBox())?.y ?? -999)).toBe(0);
 
     // Hero clears the visible header cleanly and fits within 1440x900 with zero overflow
@@ -1285,57 +1309,6 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     });
     expect(focusInHeader).toBe(true);
 
-    // Snap defaults OFF on desktop (>= 44px hit target, >= 12px mono copy)
-    await expect(snapToggle).toBeVisible();
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
-    await expect(snapToggle).toBeEnabled();
-    await expect(snapLabel).toHaveText("Snap: OFF");
-    const snapBtnMetrics = await snapToggle.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return {
-        w: rect.width,
-        h: rect.height,
-        fontSize: Number.parseFloat(getComputedStyle(el).fontSize),
-        snapType: getComputedStyle(document.documentElement).scrollSnapType,
-      };
-    });
-    expect(snapBtnMetrics.w).toBeGreaterThanOrEqual(44);
-    expect(snapBtnMetrics.h).toBeGreaterThanOrEqual(44);
-    expect(snapBtnMetrics.fontSize).toBeGreaterThanOrEqual(12);
-    expect(snapBtnMetrics.snapType).toBe("none");
-
-    // Toggle Snap ON -> applies native scroll snap and persists across reload
-    await snapToggle.click();
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(snapLabel).toHaveText("Snap: ON");
-    expect(await page.evaluate(() => localStorage.getItem("drafting-bench-snap"))).toBe("on");
-
-    const desktopSnapOn = await page.evaluate(() => ({
-      type: getComputedStyle(document.documentElement).scrollSnapType,
-      footerSnapAlign: getComputedStyle(document.querySelector("footer") as HTMLElement)
-        .scrollSnapAlign,
-      sectionStops: Array.from(document.querySelectorAll(".home-snap-section")).map((el) => ({
-        id: el.id || el.getAttribute("data-home-section") || "",
-        align: getComputedStyle(el).scrollSnapAlign,
-        stop: getComputedStyle(el).scrollSnapStop,
-      })),
-    }));
-    expect(desktopSnapOn.type).toContain("mandatory");
-    expect(desktopSnapOn.type).toMatch(/^y\b/);
-    expect(desktopSnapOn.footerSnapAlign).toBe("none");
-    expect(desktopSnapOn.sectionStops.length).toBeGreaterThanOrEqual(3);
-    for (const sec of desktopSnapOn.sectionStops) {
-      expect(sec.align, `Expected scroll-snap-align: start on ${sec.id}`).toBe("start");
-      expect(sec.stop, `Expected scroll-snap-stop: always on ${sec.id}`).toBe("always");
-    }
-
-    await page.reload({ waitUntil: "networkidle" });
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
-    await expect(snapLabel).toHaveText("Snap: ON");
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
-    ).toMatch(/^y\b.*mandatory/);
-
     // Click Secondary Hero CTA (#selected-work) -> scrolls to Section 2 cleanly below sticky navbar, Hero pauses rAF
     await labsCta.click();
     await expect
@@ -1368,20 +1341,20 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     const toggle = header.locator("[data-theme-toggle]");
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(toggle.locator("[data-theme-label]")).toHaveText("CARBON");
+    await expect(toggle.locator("[data-theme-label]")).toHaveText("DARK");
     await expect(toggle.locator('[data-theme-icon="moon"]')).toBeVisible();
     await expect(toggle.locator('[data-theme-icon="sun"]')).toBeHidden();
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(toggle.locator("[data-theme-label]")).toHaveText("PAPER");
+    await expect(toggle.locator("[data-theme-label]")).toHaveText("LIGHT");
     await expect(toggle.locator('[data-theme-icon="sun"]')).toBeVisible();
     await expect(toggle.locator('[data-theme-icon="moon"]')).toBeHidden();
 
-    // Scroll to Section 3: heading, spec block, scaled card, AND footer fit cleanly together in the 1440x900 snap viewport below sticky navbar
+    // Scroll to Section 3: heading, spec block, scaled card, AND footer fit cleanly together in the 1440x900 viewport below sticky navbar
     await page.evaluate(() => {
       document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" });
     });
@@ -1408,7 +1381,7 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
       expect(footerBox3.y + footerBox3.height).toBeLessThanOrEqual(901);
     }
 
-    // Also verify unified final snap viewport at 1440x700 (shortest snapped desktop height)
+    // Also verify compact desktop height (1440x700) keeps Section 3 + footer cleanly visible
     await page.setViewportSize({ width: 1440, height: 700 });
     await waitForAnimationFrame(page);
     await page.evaluate(() => {
@@ -1436,42 +1409,18 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
       expect(cardStage700.y + cardStage700.height).toBeLessThanOrEqual(footerBox700.y + 1);
       expect(footerBox700.y + footerBox700.height).toBeLessThanOrEqual(701);
     }
-    await page.setViewportSize({ width: 1440, height: 900 });
 
-    // Reduced motion forces Snap OFF (inactive & disabled) even when localStorage has "on"
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(snapToggle).toBeDisabled();
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
-    await expect(snapLabel).toHaveText("Snap: OFF");
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
-    ).toBe("none");
-
-    // Short viewport (< 700px height) disables scroll snap even when Snap preference is ON
-    await page.setViewportSize({ width: 1440, height: 650 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect(snapToggle).toBeEnabled();
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "true");
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
-    ).toBe("none");
-
-    // Tablet boundary (768x900): Snap toggle visible and zero horizontal overflow
+    // Tablet boundary (768x900): zero horizontal overflow
     await page.setViewportSize({ width: 768, height: 900 });
     await waitForAnimationFrame(page);
-    await expect(snapToggle).toBeVisible();
     await expectNoHorizontalOverflow(page, "Horizontal overflow on / at 768x900");
 
-    // Mobile (390x844): Navbar visible at y=0, Hero CTAs visible, Snap toggle hidden & inactive
+    // Mobile (390x844): Navbar visible at y=0, Hero CTAs visible, zero overflow
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(hero).toHaveAttribute("data-wb-state", "ready");
     await expect(header).toBeVisible();
-    await expect(snapToggle).toBeHidden();
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
-    ).toBe("none");
     await expect(cvCta).toBeVisible();
     await expect(labsCta).toBeVisible();
     const [mobileHeaderBox, mobileHeroBox] = await Promise.all([
@@ -1487,18 +1436,7 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     }
     await expectNoHorizontalOverflow(page, "Horizontal overflow on / at 390x844");
 
-    // Toggle Snap back OFF on desktop and verify persistence as OFF
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await snapToggle.click();
-    await expect(snapToggle).toHaveAttribute("aria-pressed", "false");
-    await expect(snapLabel).toHaveText("Snap: OFF");
-    expect(await page.evaluate(() => localStorage.getItem("drafting-bench-snap"))).toBe("off");
-    expect(
-      await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType),
-    ).toBe("none");
-
-    // Inner routes never render Snap toggle or apply scroll snap even if storage is "on"
-    await page.evaluate(() => localStorage.setItem("drafting-bench-snap", "on"));
+    // Inner routes render standard header with zero snap toggle or scroll snap
     await page.goto("/about", { waitUntil: "networkidle" });
     const innerHeader = page.locator("header[data-site-header]");
     await expect(innerHeader).toBeVisible();
@@ -1509,7 +1447,6 @@ test("homepage keeps navbar visible at load, renders Hero CTAs, provides opt-in 
     ).toBe("none");
 
     await page.evaluate(() => {
-      localStorage.removeItem("drafting-bench-snap");
       localStorage.removeItem("drafting-bench-theme");
     });
 

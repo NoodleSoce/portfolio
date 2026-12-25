@@ -2,10 +2,15 @@ import { SITE } from "./site";
 
 export const PROFILE = {
   institution: "American University of Sharjah (AUS)",
+  shortInstitution: "AUS",
   location: "Dubai, UAE",
+  degreeShort: "B.S. Computer Engineering",
+  expectedGrad: "Expected May 2028",
   program: "B.S. Computer Engineering · Expected May 2028",
   targetRole: "Summer 2027 · COE 497 Internship",
   statusLine: "Seeking Summer 2027 Internship (COE 497)",
+  internshipDetail: "Seeking 8-week Summer 2027 Internship (COE 497)",
+  focusAreas: "Embedded Firmware (STM32/C) · Linux Infrastructure · Robotics",
 } as const;
 
 export const PROFILE_DETAILS = [

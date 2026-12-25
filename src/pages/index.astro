@@ -17,14 +17,14 @@ const publishedProjects = await getCollection(
 const workSelectorItems = buildWorkSelectorItems(publishedProjects);
 ---
 
-<BaseLayout showSnapToggle>
+<BaseLayout>
   <WorkbenchHero projects={publishedProjects} />
 
   <section
     id="selected-work"
     aria-labelledby="selected-work-heading"
     data-home-section="work-selector"
-    class="home-snap-section home-section-nav-pad flex min-h-dvh flex-col border-b border-border-subtle"
+    class="home-section-nav-pad flex min-h-dvh flex-col border-b border-border-subtle"
   >
     <div class="bench-container my-auto w-full">
       <WorkSelector items={workSelectorItems} />
@@ -35,7 +35,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
     id="engineering-card"
     aria-labelledby="engineering-card-heading"
     data-home-section="business-card"
-    class="home-snap-section drafting-rule-grid flex items-center py-12 md:min-h-[calc(100dvh-var(--nav-height)-var(--footer-height))] md:py-4"
+    class="drafting-rule-grid flex items-center py-12 md:min-h-[calc(100dvh-var(--nav-height)-var(--footer-height))] md:py-4"
   >
     <div class="bench-container">
       <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-12">
@@ -70,7 +70,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
                     aria-hidden="true"
                     class="mt-1.5 inline-block size-2 shrink-0 rounded-full bg-accent"
                   ></span>
-                  <span>Seeking 8-week Summer 2027 Internship (COE 497)</span>
+                  <span>{PROFILE.internshipDetail}</span>
                 </dd>
               </div>
 
@@ -79,14 +79,15 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
                   Program &amp; Location
                 </dt>
                 <dd class="mt-1 text-sm leading-snug text-ink-primary">
-                  B.S. Computer Engineering · AUS · {PROFILE.location} · Expected May 2028
+                  {PROFILE.degreeShort} · {PROFILE.shortInstitution} · {PROFILE.location} ·{" "}
+                  {PROFILE.expectedGrad}
                 </dd>
               </div>
 
               <div class="pt-3.5">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">Focus</dt>
                 <dd class="mt-1 text-sm leading-snug text-ink-primary">
-                  Embedded Firmware (STM32/C) · Linux Infrastructure · Robotics
+                  {PROFILE.focusAreas}
                 </dd>
               </div>
             </dl>

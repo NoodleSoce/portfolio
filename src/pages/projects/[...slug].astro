@@ -1,12 +1,13 @@
 ---
 import { getCollection, render } from "astro:content";
 import type { ProjectPagerItem } from "@components/datasheet/ProjectPager.astro";
+import { sortProjects } from "@data/projects";
 import ArticleLayout from "@layouts/ArticleLayout.astro";
 
 export async function getStaticPaths() {
-  const entries = (
-    await getCollection("projects", (entry) => import.meta.env.DEV || !entry.data.draft)
-  ).sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || a.id.localeCompare(b.id));
+  const entries = sortProjects(
+    await getCollection("projects", (entry) => import.meta.env.DEV || !entry.data.draft),
+  );
 
   const toPagerItem = (entry: (typeof entries)[number]): ProjectPagerItem => ({
     slug: entry.id,

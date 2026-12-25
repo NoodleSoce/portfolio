@@ -2,12 +2,6 @@
 import ThemeToggle from "@components/chrome/ThemeToggle.astro";
 import { NAV_LINKS, SITE } from "@data/site";
 
-interface Props {
-  showSnapToggle?: boolean;
-}
-
-const { showSnapToggle = false } = Astro.props;
-
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
 const isActive = (href: string): boolean => {
   const normalizedHref = href.replace(/\/+$/, "") || "/";
@@ -69,40 +63,7 @@ const isActive = (href: string): boolean => {
     </nav>
 
     <div class="order-2 flex items-center gap-2 md:order-3">
-      {showSnapToggle && (
-        <button
-          type="button"
-          data-snap-toggle
-          aria-pressed="false"
-          class="snap-toggle-btn hidden min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-sm border border-border-subtle bg-surface px-2.5 font-mono text-xs font-medium tracking-wider text-ink-primary transition-colors hover:border-border-strong hover:bg-elevated md:inline-flex"
-        >
-          <span data-snap-label>Snap: OFF</span>
-        </button>
-      )}
       <ThemeToggle />
     </div>
   </div>
 </header>
-
-<style>
-.snap-toggle-btn {
-  cursor: pointer;
-}
-
-.snap-toggle-btn[aria-pressed="true"] {
-  border-color: var(--accent-primary);
-  background-color: var(--accent-subtle);
-  color: var(--text-primary);
-}
-
-.snap-toggle-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .snap-toggle-btn {
-    transition: none;
-  }
-}
-</style>

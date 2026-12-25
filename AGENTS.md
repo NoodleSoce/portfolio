@@ -5,7 +5,7 @@
 - `docs/STATE.md`: Git-owned project state, 6-phase overhaul checklist, locked decisions, shipped history, and 3-lane model routing.
 - `src/styles/`: `tokens.css` (Drafting Bench OKLCH `light-dark()` tokens), `global.css` (Tailwind v4 `@theme inline` mappings and base rules), `prose.css` (MDX/datasheet typography, `@scope`, print CSS).
 - `src/data/`: `site.ts` (site metadata, nav, public links — zero email), `profile.ts` (AUS `COE 497` identity/status, coursework, skills, honors), `domains.ts` (domain keys, labels, accent tokens), `labs.ts` (interactive lab catalog), `projects.ts` (shared project status labels and `WorkSelector` catalog).
-- `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG, IBM Plex fonts, CSP hash registration, optional `hideHeaderAtTop`/`scrollSnap`, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, TOC).
+- `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG, IBM Plex fonts, CSP hash registration, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, TOC).
 - `src/lib/`: `markdown-plugins.mjs` (Sätteri HAST plugins: build-time KaTeX `output: "mathml"` and table scroll wrapper).
 - `src/components/chrome/`: `Navbar.astro`, `Footer.astro`, `ThemeToggle.astro` (`>= 44px` targets, 1px borders).
 - `src/components/ui/`: Shared primitives (`Badge.astro`, `ButtonLink.astro`, `CornerMarks.astro`, `PageHeader.astro`).
@@ -34,7 +34,7 @@
 - Deterministic CV PDF build: `just pdf` extracts pinned `@fontsource` IBM Plex WOFF1 files into static TTFs and compiles `cv/omar-hamdan-cv.typ` with `--ignore-system-fonts --ignore-embedded-fonts` and a fixed creation timestamp; `just check-pdf` is gated inside `just verify`.
 - Cloudflare Workers Static Assets (`wrangler.jsonc`, `assets.directory: "./dist"`, `not_found_handling: "404-page"`), deployed via global `wrangler`.
 - Ground truth & privacy rules live in `.agents/rules/content-and-truth.md`: `STM32L476RG` behavioral model (no register-accurate overclaims), phone and LinkedIn omitted everywhere, `omarmaherh@tutamail.com` and `GPA: 3.28/4.00` strictly on CV PDF only (zero email string, `mailto:`, or copy-email UI in `src/`).
-- Current live homepage state: `src/pages/index.astro` renders `WorkbenchHero` (with Hero CTAs), `WorkSelector` (compositor-friendly spotlight switch), and `BusinessCard3D` (`max-w-[34rem]`, ~1.58:1 ID-1 card paired with the Availability & Spec block) on `BaseLayout` with visible `<Navbar />` and `showSnapToggle` opt-in desktop scroll-snap (default OFF). Remaining Phase 4–5 overhaul items are queued in `docs/STATE.md` and not yet implemented.
+- Current live homepage state: `src/pages/index.astro` renders `WorkbenchHero` (with Hero CTAs), `WorkSelector` (compositor-friendly spotlight switch with preview thumbnails), and `BusinessCard3D` (`max-w-[34rem]`, ~1.58:1 ID-1 card paired with the Availability & Spec block) on `BaseLayout` with visible `<Navbar />`. Remaining Phase 5–6 overhaul items are queued in `docs/STATE.md` and not yet implemented.
 - Tracked state rule: every coding slice must append or update 2–3 lines in `docs/STATE.md` inside the same feature commit.
 - Shell environment: CachyOS Linux with `fish` shell; never emit raw bash heredocs.
 

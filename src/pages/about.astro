@@ -1,5 +1,6 @@
 ---
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import PageHeader from "@components/ui/PageHeader.astro";
 import {
   COMPLETED_COURSEWORK,
   HONORS,
@@ -17,14 +18,12 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
     <div class="bench-container py-lg">
-      <div class="max-w-3xl space-y-4">
-        <p class="font-mono text-xs text-accent-text">/about</p>
-        <h1 class="text-2xl font-semibold leading-[1.12]">About</h1>
-        <p class="text-base leading-relaxed text-ink-secondary">
-          I am a third-year Computer Engineering student at the American University of Sharjah
-          (AUS), graduating in May 2028. Most of my projects sit around C firmware for
-          microcontrollers, Linux servers, and the web and database tools that go with them.
-        </p>
+      <PageHeader
+        eyebrow="PROFILE // ABOUT"
+        title="About"
+        description="I am a third-year Computer Engineering student at the American University of Sharjah (AUS), graduating in May 2028. Most of my projects sit around C firmware for microcontrollers, Linux servers, and the web and database tools that go with them."
+        uppercase
+      >
         <p class="text-base leading-relaxed text-ink-secondary">
           I am looking for an{" "}
           <strong class="font-semibold text-ink-primary">
@@ -51,7 +50,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
             <span aria-hidden="true">&#8599;</span>
           </ButtonLink>
         </div>
-      </div>
+      </PageHeader>
     </div>
   </section>
 

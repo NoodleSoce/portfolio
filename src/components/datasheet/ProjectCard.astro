@@ -1,7 +1,8 @@
 ---
+import { Picture } from "astro:assets";
 import Badge from "@components/ui/Badge.astro";
 import { DOMAIN_LABELS, getDomainAccentStyle, type ProjectDomain } from "@data/domains";
-import { type ProjectStatus, STATUS_LABEL } from "@data/projects";
+import { type ProjectStatus, STATUS_LABEL, type WorkPreviewImage } from "@data/projects";
 
 interface Props {
   href: string;
@@ -15,6 +16,7 @@ interface Props {
   featured?: boolean | undefined;
   draft?: boolean | undefined;
   accentHue?: number | undefined;
+  previewImage?: WorkPreviewImage | undefined;
 }
 
 const {
@@ -29,10 +31,20 @@ const {
   featured = false,
   draft = false,
   accentHue,
+  previewImage,
 } = Astro.props;
 
 const isoDate = date.toISOString().slice(0, 10);
 const scopeStyle = getDomainAccentStyle(domain, accentHue);
+const previewWidths = previewImage
+  ? [360, 640].filter((w) => w <= previewImage.src.width)
+  : undefined;
+const resolvedPreviewWidths =
+  previewImage && previewWidths && previewWidths.length > 0
+    ? previewWidths
+    : previewImage
+      ? [previewImage.src.width]
+      : undefined;
 ---
 
 <article
@@ -51,6 +63,25 @@ const scopeStyle = getDomainAccentStyle(domain, accentHue);
         {isoDate}
       </time>
     </div>
+
+    {previewImage && resolvedPreviewWidths && (
+      <div class="aspect-[16/9] overflow-hidden rounded-sm border border-border-subtle bg-canvas">
+        <Picture
+          src={previewImage.src}
+          alt=""
+          widths={resolvedPreviewWidths}
+          sizes="(min-width: 768px) 34rem, calc(100vw - 4.5rem)"
+          formats={["avif", "webp"]}
+          fallbackFormat={previewImage.src.format === "png" ? "png" : "jpeg"}
+          loading="lazy"
+          decoding="async"
+          class:list={[
+            "block h-full w-full",
+            previewImage.src.format === "png" ? "object-contain p-1" : "object-cover",
+          ]}
+        />
+      </div>
+    )}
 
     <h2 class="text-lg font-semibold leading-snug">
       <a

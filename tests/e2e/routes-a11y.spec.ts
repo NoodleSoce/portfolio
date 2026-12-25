@@ -64,43 +64,43 @@ test("ThemeToggle persists theme in localStorage across reloads with zero consol
     const moonIcon = toggle.locator('[data-theme-icon="moon"]');
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(label).toHaveText("PAPER");
+    await expect(label).toHaveText("LIGHT");
     await expect(sunIcon).toBeVisible();
     await expect(moonIcon).toBeHidden();
 
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(label).toHaveText("CARBON");
+    await expect(label).toHaveText("DARK");
     await expect(moonIcon).toBeVisible();
     await expect(sunIcon).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("dark");
 
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect(label).toHaveText("CARBON");
+    await expect(label).toHaveText("DARK");
     await expect(moonIcon).toBeVisible();
     await expect(sunIcon).toBeHidden();
 
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(label).toHaveText("PAPER");
+    await expect(label).toHaveText("LIGHT");
     await expect(sunIcon).toBeVisible();
     await expect(moonIcon).toBeHidden();
     expect(await page.evaluate(() => localStorage.getItem("drafting-bench-theme"))).toBe("light");
 
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(toggle).toHaveAttribute("aria-label", "Dark theme: Paper or Carbon");
+    await expect(toggle).toHaveAttribute("aria-label", "Light or Dark theme");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    await expect(label).toHaveText("PAPER");
+    await expect(label).toHaveText("LIGHT");
     await expect(sunIcon).toBeVisible();
     await expect(moonIcon).toBeHidden();
 
@@ -374,20 +374,13 @@ test("project datasheets render archival Picture figures, muted video clip, and 
   }
 });
 
-test("projects index cards carry domain accents and ProjectPager navigates deterministically across all datasheets", async ({
+test("projects index cards carry domain accents, hardware thumbnails, and canonical order with ProjectPager navigation", async ({
   page,
 }) => {
   const expectedOrder = [
     {
-      route: "/projects/debian-home-server",
-      prevHref: null,
-      nextHref: "/projects/stm32-env-monitor",
-      nextHue: "178",
-    },
-    {
       route: "/projects/stm32-env-monitor",
-      prevHref: "/projects/debian-home-server",
-      prevHue: "235",
+      prevHref: null,
       nextHref: "/projects/robot-car",
       nextHue: "38",
     },
@@ -395,6 +388,13 @@ test("projects index cards carry domain accents and ProjectPager navigates deter
       route: "/projects/robot-car",
       prevHref: "/projects/stm32-env-monitor",
       prevHue: "178",
+      nextHref: "/projects/debian-home-server",
+      nextHue: "235",
+    },
+    {
+      route: "/projects/debian-home-server",
+      prevHref: "/projects/robot-car",
+      prevHue: "38",
       nextHref: null,
     },
   ] as const;
@@ -403,17 +403,43 @@ test("projects index cards carry domain accents and ProjectPager navigates deter
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/projects", { waitUntil: "networkidle" });
 
-    const cardHues = await page.locator("article.domain-scope").evaluateAll((nodes) =>
+    const cardAudit = await page.locator("article.domain-scope").evaluateAll((nodes) =>
       nodes.map((node) => ({
         href: node.querySelector("a")?.getAttribute("href") ?? "",
         hue: getComputedStyle(node).getPropertyValue("--domain-hue").trim(),
+        featured: (node.textContent ?? "").includes("FEATURED"),
+        hasPicture: node.querySelector("picture") !== null,
       })),
     );
-    expect(cardHues).toEqual([
-      { href: "/projects/debian-home-server", hue: "235" },
-      { href: "/projects/stm32-env-monitor", hue: "178" },
-      { href: "/projects/robot-car", hue: "38" },
+    expect(cardAudit).toEqual([
+      { href: "/projects/stm32-env-monitor", hue: "178", featured: true, hasPicture: true },
+      { href: "/projects/robot-car", hue: "38", featured: true, hasPicture: true },
+      { href: "/projects/debian-home-server", hue: "235", featured: false, hasPicture: false },
     ]);
+
+    for (const [href, expectedExt] of [
+      ["/projects/stm32-env-monitor", /\.png$/i],
+      ["/projects/robot-car", /\.jpe?g$/i],
+    ] as const) {
+      const card = page
+        .locator("article.domain-scope")
+        .filter({ has: page.locator(`a[href="${href}"]`) });
+      await expect(card.locator('picture source[type="image/avif"]')).toHaveCount(1);
+      await expect(card.locator('picture source[type="image/webp"]')).toHaveCount(1);
+      const img = card.locator("picture img");
+      await expect(img).toHaveAttribute("src", expectedExt);
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          img.evaluate((el) => {
+            const image = el as HTMLImageElement;
+            return image.complete && image.naturalWidth > 0;
+          }),
+        )
+        .toBe(true);
+    }
+
+    await expectNoHorizontalOverflow(page, `Horizontal overflow on /projects (${viewport.name})`);
 
     for (const item of expectedOrder) {
       await page.goto(item.route, { waitUntil: "networkidle" });

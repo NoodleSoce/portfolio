@@ -2,9 +2,9 @@
 import type { CollectionEntry } from "astro:content";
 import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
+import { DOMAIN_LABELS, getDomainAccentStyle, type ProjectDomain } from "@data/domains";
 import { PROFILE } from "@data/profile";
-import { getProjectDisplayTitle, getProjectLabHref, STATUS_LABEL } from "@data/projects";
+import { getProjectWorkbenchDetails, STATUS_LABEL } from "@data/projects";
 import { SITE } from "@data/site";
 import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
 
@@ -26,105 +26,76 @@ interface WorkbenchPropSpec {
   readonly title: string;
   readonly meta: string;
   readonly summary: string;
-  readonly specs: readonly [string, string, string];
+  readonly specs: readonly string[];
   readonly domain: ProjectDomain;
   readonly accentHue?: number | undefined;
   readonly cornerClass: string;
   readonly links: readonly PropLink[];
 }
 
+interface WorkbenchProjectSlot {
+  readonly id: Exclude<WorkbenchPropId, "cv-about">;
+  readonly serial: string;
+  readonly benchLabel: string;
+  readonly mobileSubtitle: string;
+  readonly cornerClass: string;
+}
+
+const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
+  {
+    id: "robot-car",
+    serial: "01",
+    benchLabel: "Robot Car",
+    mobileSubtitle: "NGN 110 · 2nd / 700+",
+    cornerClass: "wb-corner-tl",
+  },
+  {
+    id: "stm32-env-monitor",
+    serial: "02",
+    benchLabel: "STM32L476RG",
+    mobileSubtitle: "COE 241L · Rust-WASM Lab",
+    cornerClass: "wb-corner-tr",
+  },
+  {
+    id: "debian-home-server",
+    serial: "03",
+    benchLabel: "Debian Server",
+    mobileSubtitle: "Debian 13.8 · In Progress",
+    cornerClass: "wb-corner-bl",
+  },
+];
+
 const { projects } = Astro.props;
 const projectById = new Map(projects.map((entry) => [entry.id, entry]));
 
-const robotCarEntry = projectById.get("robot-car");
-const stm32Entry = projectById.get("stm32-env-monitor");
-const serverEntry = projectById.get("debian-home-server");
-
-const robotCarLabHref = getProjectLabHref("robot-car");
-const stm32LabHref = getProjectLabHref("stm32-env-monitor");
+const projectProps: WorkbenchPropSpec[] = [];
+for (const slot of WORKBENCH_PROJECT_SLOTS) {
+  const entry = projectById.get(slot.id);
+  if (!entry) continue;
+  const details = getProjectWorkbenchDetails(entry);
+  projectProps.push({
+    ...slot,
+    title: details.title,
+    meta: `${entry.data.course ?? DOMAIN_LABELS[entry.data.domain]} · ${STATUS_LABEL[entry.data.status]}`,
+    summary: details.summary,
+    specs: details.specs,
+    domain: entry.data.domain,
+    accentHue: entry.data.accentHue,
+    links: details.links.map((cta) => ({ label: cta.label, href: cta.href })),
+  });
+}
 
 const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
-  ...(robotCarEntry
-    ? [
-        {
-          id: "robot-car" as const,
-          serial: "01",
-          benchLabel: "Robot Car",
-          mobileSubtitle: "NGN 110 · 2nd / 700+",
-          title: getProjectDisplayTitle(robotCarEntry),
-          meta: `${robotCarEntry.data.course ?? "NGN 110"} · FALL 2024 · ${STATUS_LABEL[robotCarEntry.data.status]}`,
-          summary:
-            "Placed 2nd overall out of 700+ students in AUS NGN 110. Modified Carduino II PLA+ rear-wheel-drive chassis with an A2212 brushless motor, 4200 mAh 3S LiPo, and ELEGOO UNO R3 running open-loop timed steering, paired with a browser-modeled proposed Rev 2 simulator.",
-          specs: [
-            "2nd / 700+ students",
-            "~850 g · ~4.5–5.5 s est.",
-            "ELEGOO UNO R3 · RWD",
-          ] as const,
-          domain: robotCarEntry.data.domain,
-          accentHue: robotCarEntry.data.accentHue,
-          cornerClass: "wb-corner-tl",
-          links: [
-            { label: "Read Writeup", href: `/projects/${robotCarEntry.id}` },
-            ...(robotCarLabHref ? [{ label: "Open Hairpin Sim", href: robotCarLabHref }] : []),
-          ],
-        },
-      ]
-    : []),
-  ...(stm32Entry
-    ? [
-        {
-          id: "stm32-env-monitor" as const,
-          serial: "02",
-          benchLabel: "STM32L476RG",
-          mobileSubtitle: "COE 241L · Rust-WASM Lab",
-          title: getProjectDisplayTitle(stm32Entry),
-          meta: `${stm32Entry.data.course ?? "COE 241L"} · FALL 2026 · ${STATUS_LABEL[stm32Entry.data.status]}`,
-          summary:
-            "Bare-metal C firmware targeting STM32L476RG (simulated in Proteus on STM32F401VE) reading temperature, inverted light, and humidity on 12-bit ADC1 to drive an LM016L 16×2 LCD, four alert LEDs, and a 5 V piezo buzzer. Paired with a hand-ported no_std Rust-WASM behavioral model.",
-          specs: ["12-bit ADC1 · 3.3 V", "LM016L 16×2 LCD", "no_std Rust-WASM Sim"] as const,
-          domain: stm32Entry.data.domain,
-          accentHue: stm32Entry.data.accentHue,
-          cornerClass: "wb-corner-tr",
-          links: [
-            { label: "Read Writeup", href: `/projects/${stm32Entry.id}` },
-            ...(stm32LabHref ? [{ label: "Launch Live Lab", href: stm32LabHref }] : []),
-          ],
-        },
-      ]
-    : []),
-  ...(serverEntry
-    ? [
-        {
-          id: "debian-home-server" as const,
-          serial: "03",
-          benchLabel: "Debian Server",
-          mobileSubtitle: "Debian 13.8 · In Progress",
-          title: "HP EliteBook Debian Home Server",
-          meta: `HOMELAB · ${STATUS_LABEL[serverEntry.data.status]}`,
-          summary:
-            "Repurposing a spare HP EliteBook (i5-8265U, 16 GB RAM, 512 GB LUKS SSD) into a headless Debian 13.8 server with zero open router ports. Native systemd runs NetBird, Caddy, and restic while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live telemetry stays TBD pending install.",
-          specs: [
-            "Debian 13.8 · In Progress",
-            "i5-8265U · 16 GB · LUKS",
-            "systemd + Podman",
-          ] as const,
-          domain: serverEntry.data.domain,
-          accentHue: serverEntry.data.accentHue,
-          cornerClass: "wb-corner-bl",
-          links: [{ label: "Read Writeup", href: `/projects/${serverEntry.id}` }],
-        },
-      ]
-    : []),
+  ...projectProps,
   {
     id: "cv-about",
     serial: "04",
     benchLabel: "CV & About",
-    mobileSubtitle: "AUS · Summer 2027",
+    mobileSubtitle: `${PROFILE.shortInstitution} · Summer 2027`,
     title: "CV & Engineering Profile",
-    meta: "AUS · EXPECTED MAY 2028",
-    summary:
-      "Third-year B.S. Computer Engineering student at the American University of Sharjah (Dubai, UAE), seeking an 8-week Summer 2027 engineering internship (COE 497). Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.",
-    specs: ["B.S. Computer Engineering", "Summer 2027 · COE 497", "1-Page Public PDF"],
+    meta: `${PROFILE.shortInstitution} · ${PROFILE.expectedGrad.toUpperCase()}`,
+    summary: `Third-year ${PROFILE.degreeShort} student at the ${PROFILE.institution}, ${PROFILE.location}. ${PROFILE.internshipDetail}. Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.`,
+    specs: [PROFILE.degreeShort, PROFILE.targetRole, "1-Page Public PDF"],
     domain: "hardware",
     cornerClass: "wb-corner-br",
     links: [
@@ -146,7 +117,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
   data-wb-selected=""
   data-wb-raf-active="false"
   data-reduced-motion="false"
-  class="wb-hero home-snap-section relative flex min-h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden border-b border-border-subtle md:h-[calc(100dvh-var(--nav-height))]"
+  class="wb-hero relative flex min-h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden border-b border-border-subtle md:h-[calc(100dvh-var(--nav-height))]"
 >
   <!-- Hidden CSS OKLCH token probes for CSP-safe Canvas 2D theme resolution -->
   <div class="wb-theme-probes" aria-hidden="true">
@@ -222,7 +193,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
             aria-hidden="true"
             class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
           ></span>
-          <span>AUS · {PROFILE.location} · Expected May 2028</span>
+          <span> {PROFILE.shortInstitution} · {PROFILE.location} · {PROFILE.expectedGrad} </span>
         </p>
 
         <h1
@@ -233,12 +204,12 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         </h1>
 
         <p class="mt-3 text-base font-medium leading-snug text-ink-primary sm:text-lg">
-          Computer Engineering · American University of Sharjah
+          {PROFILE.degreeShort} · {PROFILE.institution}
         </p>
 
         <p class="wb-mat-sub mt-2 text-sm leading-relaxed sm:text-base">
           Writing bare-metal C firmware, building a Debian home server, and prototyping autonomous
-          hardware. Seeking an 8-week Summer 2027 internship (COE 497).
+          hardware. {PROFILE.internshipDetail}.
         </p>
 
         <div class="mt-5 flex flex-wrap items-center justify-center gap-3" data-wb-ctas>
