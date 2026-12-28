@@ -108,7 +108,7 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
   },
   "robot-car": {
     pillSummary:
-      "Placed 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
+      "Led a 5-person team to 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
     spotlightSummary:
       "Led a 5-person AUS team building a 3D-printed PLA+ robot car for the 13.14 m hairpin track. Competed with open-loop 50 Hz servo PWM timing (stopwatch/video estimate ~4.5–5.5 s; official time unpublished), then followed up with a proposed Rev 2 closed-loop controller modeled in the browser.",
     highlightItems: ["2nd / 700+ students", "Est. ~4.5–5.5 s", "Modeled Rev 2 lab"],

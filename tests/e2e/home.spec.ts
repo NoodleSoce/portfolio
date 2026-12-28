@@ -608,13 +608,26 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     expect(sectionText).toContain("IN PROGRESS");
     expect(sectionText).toContain("TBD");
     expect(sectionText).toContain("proposed Rev 2");
+    expect(sectionText).toContain("Led a 5-person team");
+    expect(sectionText).not.toContain("Select any unit");
+
+    // Concise accessible names: title labels each row button, summary describes it
+    const stm32Row = selector.locator('[data-ws-item="stm32-env-monitor"]');
+    await expect(stm32Row).toHaveAccessibleName("STM32L476RG Environmental Monitor");
+    await expect(stm32Row).toHaveAccessibleDescription(/12-bit ADC1/);
+    await expect(selector.locator('[data-ws-item="robot-car"]')).toHaveAccessibleDescription(
+      /^Led a 5-person team/,
+    );
+    await expect(selector.locator('[data-ws-item="lab-stm32-env-monitor"]')).toHaveAccessibleName(
+      "STM32L476RG Environmental Monitor Lab",
+    );
 
     // Hardware thumbnails render immediately in list view (before clicking) with AVIF/WebP + lossless PNG fallback
     for (const [id, expectedExt] of [
       ["stm32-env-monitor", /\.png$/i],
       ["robot-car", /\.jpe?g$/i],
     ] as const) {
-      const thumbItem = selector.locator(`[data-ws-item="${id}"]`);
+      const thumbItem = selector.locator(`[data-ws-row="${id}"]`);
       await expect(thumbItem.locator('picture source[type="image/avif"]')).toHaveCount(1);
       await expect(thumbItem.locator('picture source[type="image/webp"]')).toHaveCount(1);
       const thumbImg = thumbItem.locator("picture img");
@@ -629,7 +642,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
         )
         .toBe(true);
     }
-    await expect(selector.locator('[data-ws-item="debian-home-server"] picture')).toHaveCount(0);
+    await expect(selector.locator('[data-ws-row="debian-home-server"] picture')).toHaveCount(0);
 
     // Category filter pills: ALL | PROJECTS | LABS
     await selector.locator('[data-ws-filter-btn="project"]').click();
@@ -651,7 +664,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("01");
     await expect(previewBar.locator("[data-ws-preview-status]")).toBeVisible();
     await expect(previewBar.locator("[data-ws-preview-status]")).toHaveText("COMPLETED");
-    await expect(selector.locator('[data-ws-item="stm32-env-monitor"] .ws-item-title')).toHaveText(
+    await expect(selector.locator('[data-ws-item="stm32-env-monitor"]')).toHaveText(
       "STM32L476RG Environmental Monitor",
     );
     await expect(selector.locator("[data-ws-live-status]")).toHaveText(/.+/);
@@ -951,12 +964,35 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       const heroText = (await hero.textContent()) ?? "";
       expect(heroText).toContain("Omar Hamdan");
       expect(heroText).toContain("American University of Sharjah");
+      expect(heroText).toContain("Based in Dubai, UAE");
+      expect(heroText).not.toMatch(/AUS · Dubai/i);
+      expect(heroText).not.toContain("Select or tab");
       expect(heroText).toContain("COE 497");
       expect(heroText).not.toContain("3.28");
       expect(heroText).not.toContain("+971");
       expect(heroText).not.toMatch(/register-accurate|bit-accurate|exact c|timer irq|sunlu/i);
 
-      // Canvas fills hero and honors DPR <= 2 cap
+      // Proof-first mono fact strip above the fold (separators hidden from assistive tech)
+      const proofStrip = hero.locator("[data-wb-proof]");
+      await expect(proofStrip).toBeVisible();
+      await expect(proofStrip).toHaveAttribute("aria-label", "Key results");
+      await expect(proofStrip.locator("li:not([aria-hidden])")).toHaveText([
+        "2nd / 700+ (NGN 110 team lead)",
+        "9/9 Proteus states",
+        "8.6 KB no_std Rust-WASM",
+      ]);
+
+      // Disclosure-only ARIA: triggers expose aria-expanded without conflicting aria-pressed; inspector relies on `hidden` alone
+      const propTriggers = hero.locator("[data-wb-hotspot], [data-wb-mobile-card]");
+      await expect(propTriggers).toHaveCount(8);
+      for (const trigger of await propTriggers.all()) {
+        await expect(trigger).not.toHaveAttribute("aria-pressed", /.*/);
+        await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      }
+      const inspector = hero.locator("[data-wb-inspector]");
+      await expect(inspector).toHaveJSProperty("hidden", true);
+      await expect(inspector).not.toHaveAttribute("aria-hidden", /.*/);
+      await expect(inspector).toHaveJSProperty("inert", false);
       const canvasMetrics = await hero.locator("[data-wb-canvas]").evaluate((node) => {
         const canvas = node as HTMLCanvasElement;
         const rect = canvas.getBoundingClientRect();
@@ -1061,6 +1097,8 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
         await trigger.click();
         await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
         await expect(hero).toHaveAttribute("data-wb-selected", prop.id);
+        await expect(trigger).toHaveAttribute("aria-expanded", "true");
+        await expect(inspector).toHaveJSProperty("hidden", false);
         const detail = hero.locator(`[data-wb-detail="${prop.id}"]`);
         await expect(detail).toBeVisible();
         for (const href of prop.links) {
@@ -1130,6 +1168,11 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       await cvClose.click();
       await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
       await expect(hero.locator('[data-wb-hotspot][data-wb-prop="cv-about"]')).toBeFocused();
+      await expect(hero.locator('[data-wb-hotspot][data-wb-prop="cv-about"]')).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await expect(inspector).toHaveJSProperty("hidden", true);
       await expect.poll(() => engraving.evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
 
       // Keyboard-only inspect with Enter and dismiss with Escape
@@ -1241,7 +1284,8 @@ test("homepage keeps navbar visible at load without scroll-snap toggle, renders 
     const header = page.locator("header[data-site-header]");
     const hero = page.locator("[data-workbench-hero]");
     const cvCta = hero.locator('[data-wb-ctas] a[href="/omar-hamdan-cv.pdf"]');
-    const labsCta = hero.locator('[data-wb-ctas] a[href="#selected-work"]');
+    const labsCta = hero.locator('[data-wb-ctas] a[href="/labs/stm32-env-monitor"]');
+    const scrollCue = hero.locator("[data-wb-scroll-cue]");
 
     await expect(hero).toHaveAttribute("data-wb-state", "ready");
     await expect(header).toBeVisible();
@@ -1275,7 +1319,10 @@ test("homepage keeps navbar visible at load without scroll-snap toggle, renders 
     await expect(cvCta).toBeVisible();
     await expect(cvCta).toContainText("Open 1-Page CV");
     await expect(labsCta).toBeVisible();
-    await expect(labsCta).toContainText("Explore Live Labs");
+    await expect(labsCta).toContainText("Run STM32 Bench");
+    // Exactly one in-hero pointer to Section 2 (the bottom scroll cue); CTAs never duplicate it
+    await expect(hero.locator('a[href="#selected-work"]')).toHaveCount(1);
+    await expect(scrollCue).toContainText("Scroll to Selected Work");
     const ctaMetrics = await hero.evaluate((root) =>
       Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-wb-ctas] a")).map((a) => {
         const rect = a.getBoundingClientRect();
@@ -1309,8 +1356,8 @@ test("homepage keeps navbar visible at load without scroll-snap toggle, renders 
     });
     expect(focusInHeader).toBe(true);
 
-    // Click Secondary Hero CTA (#selected-work) -> scrolls to Section 2 cleanly below sticky navbar, Hero pauses rAF
-    await labsCta.click();
+    // Click bottom scroll cue (#selected-work) -> scrolls to Section 2 cleanly below sticky navbar, Hero pauses rAF
+    await scrollCue.click();
     await expect
       .poll(async () =>
         Math.round(

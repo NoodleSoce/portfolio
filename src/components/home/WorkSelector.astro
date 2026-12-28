@@ -56,8 +56,9 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
       </p>
       <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">Selected Work</h2>
       <p class="text-sm leading-relaxed text-ink-secondary">
-        Three hardware and systems builds paired with two browser simulators. Select any unit to
-        inspect verified specs or open its live lab.
+        Three builds across embedded firmware, competition hardware, and Linux systems, plus two
+        browser labs: a no_std Rust-WASM model of the STM32 firmware and a hairpin-track physics
+        sim.
       </p>
     </div>
 
@@ -65,14 +66,14 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
       <fieldset class="m-0 border-0 p-0">
         <legend class="sr-only">Filter work by category</legend>
         <div
-          class="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1"
+          class="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1"
         >
           <button
             type="button"
             data-ws-filter-btn="all"
             data-active="true"
             aria-pressed="true"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
           >
             <span>All</span>
             <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
@@ -85,7 +86,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
             data-ws-filter-btn="project"
             data-active="false"
             aria-pressed="false"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
           >
             <span>Projects</span>
             <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
@@ -98,7 +99,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
             data-ws-filter-btn="lab"
             data-active="false"
             aria-pressed="false"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
           >
             <span>Labs</span>
             <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
@@ -111,14 +112,14 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
       <fieldset class="m-0 border-0 p-0">
         <legend class="sr-only">Work list display mode</legend>
         <div
-          class="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface p-1"
+          class="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1"
         >
           <button
             type="button"
             data-ws-view-btn="pills"
             data-active="true"
             aria-pressed="true"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
           >
             <svg
               class="size-3.5 shrink-0"
@@ -140,7 +141,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
             data-ws-view-btn="grid"
             data-active="false"
             aria-pressed="false"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 font-mono text-xs font-medium"
+            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
           >
             <svg
               class="size-3.5 shrink-0"
@@ -177,23 +178,15 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
               : previewImage
                 ? [previewImage.src.width]
                 : undefined;
+          const titleId = `ws-item-title-${item.id}`;
+          const summaryId = `ws-item-summary-${item.id}`;
           return (
-            <button
-              type="button"
+            <div
               class="ws-item domain-scope"
               style={accentStyle}
-              data-ws-item={item.id}
+              data-ws-row={item.id}
               data-ws-category={item.category}
-              data-ws-domain={item.domain}
-              data-ws-serial={item.serial}
-              data-ws-title={item.title}
-              data-ws-summary={item.pillSummary}
-              data-ws-kind={item.kindLabel}
-              data-ws-status={item.statusLabel}
-              data-ws-highlight={item.highlight}
               data-active="false"
-              aria-pressed="false"
-              aria-controls="ws-spotlight-shell"
             >
               <span class="ws-item-edge" aria-hidden="true"></span>
 
@@ -231,8 +224,29 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
               </span>
 
               <span class="ws-item-body">
-                <span class="ws-item-title">{item.title}</span>
-                <span class="ws-item-summary">{item.pillSummary}</span>
+                <button
+                  type="button"
+                  id={titleId}
+                  class="ws-item-title ws-item-trigger"
+                  data-ws-item={item.id}
+                  data-ws-category={item.category}
+                  data-ws-domain={item.domain}
+                  data-ws-serial={item.serial}
+                  data-ws-title={item.title}
+                  data-ws-summary={item.pillSummary}
+                  data-ws-kind={item.kindLabel}
+                  data-ws-status={item.statusLabel}
+                  data-ws-highlight={item.highlight}
+                  data-active="false"
+                  aria-pressed="false"
+                  aria-controls="ws-spotlight-shell"
+                  aria-describedby={summaryId}
+                >
+                  {item.title}
+                </button>
+                <span id={summaryId} class="ws-item-summary">
+                  {item.pillSummary}
+                </span>
               </span>
 
               <span class="ws-item-meta">
@@ -244,7 +258,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
                   <span class="ws-chevron-lock"></span>
                 </span>
               </span>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -633,15 +647,14 @@ mountWorkSelectors();
   min-height: 4.5rem;
   padding: 1rem 1.25rem 1rem 1.35rem;
   border: 1px solid var(--border-subtle);
-  border-radius: 1.35rem;
+  border-radius: var(--radius-md);
   background-color: var(--bg-elevated);
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
   overflow: hidden;
   transition:
-    border-radius 360ms var(--ws-spring),
-    transform 360ms var(--ws-spring),
+    transform 160ms var(--ws-ease),
     border-color 180ms ease,
     background-color 180ms ease;
 }
@@ -649,7 +662,6 @@ mountWorkSelectors();
 @media (min-width: 48rem) {
   .ws-item {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    border-radius: 1.75rem;
     padding: 1.05rem 1.4rem 1.05rem 1.5rem;
   }
 }
@@ -659,21 +671,22 @@ mountWorkSelectors();
 }
 
 .ws-item:hover {
-  border-radius: 0.75rem;
   border-color: var(--ws-accent-border);
   background-color: var(--ws-accent-hover);
-  transform: translate3d(4px, 0, 0);
 }
 
 .ws-item:active {
-  border-radius: 0.55rem;
   transform: scale(0.992);
 }
 
 .ws-item[data-active="true"] {
-  border-radius: 0.625rem;
   border-color: var(--accent-primary);
   background-color: var(--ws-accent-tint);
+}
+
+.ws-item:has(.ws-item-trigger:focus-visible) {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 /* Left accent edge rail */
@@ -683,7 +696,7 @@ mountWorkSelectors();
   bottom: 0.65rem;
   left: 0.45rem;
   width: 3px;
-  border-radius: 9999px;
+  border-radius: var(--radius-sm);
   background-color: color-mix(in oklab, var(--accent-primary) 45%, transparent);
   transition:
     background-color 180ms ease,
@@ -715,13 +728,12 @@ mountWorkSelectors();
   width: 3.75rem;
   height: 2.5rem;
   overflow: hidden;
-  border-radius: 0.45rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   transition:
     border-color 180ms ease,
-    border-radius 320ms var(--ws-spring),
     background-color 180ms ease;
 }
 
@@ -768,6 +780,29 @@ mountWorkSelectors();
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-primary);
+}
+
+.ws-item-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: 100%;
+  margin: -0.6875rem 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-item-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.ws-item-trigger:focus-visible {
+  outline: none;
 }
 
 .ws-item-summary {
@@ -884,12 +919,6 @@ mountWorkSelectors();
   gap: 0.75rem;
   min-height: 9.25rem;
   padding: 0.9rem;
-  border-radius: 0.85rem;
-}
-
-.ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item:hover {
-  border-radius: 0.45rem;
-  transform: translate3d(0, -3px, 0);
 }
 
 .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-edge {
@@ -926,12 +955,12 @@ mountWorkSelectors();
   grid-row: 2;
   width: 100%;
   height: 4.75rem;
-  border-radius: 0.45rem;
 }
 
 .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item-title {
   font-size: var(--text-xs);
   line-height: 1.35;
+  margin: -0.25rem 0;
 }
 
 .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item .ws-item-summary,
@@ -995,12 +1024,6 @@ mountWorkSelectors();
     gap: 0.5rem 0.65rem;
     min-height: 4rem;
     padding: 0.7rem 0.85rem 0.7rem 1.05rem;
-    border-radius: 0.75rem;
-  }
-
-  .ws-root[data-ws-state="selected"] .ws-item[data-active="true"] {
-    border-radius: 0.5rem;
-    transform: translate3d(4px, 0, 0);
   }
 
   .ws-root[data-ws-state="selected"] .ws-item .ws-item-icon-box,
@@ -1231,8 +1254,6 @@ mountWorkSelectors();
   .ws-item:hover .ws-item-edge,
   .ws-item[data-active="true"] .ws-item-edge,
   .ws-item:hover .ws-item-chevron,
-  .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-item:hover,
-  .ws-root[data-ws-state="selected"] .ws-item[data-active="true"],
   .ws-preview-open-btn:hover,
   .ws-back-btn:hover,
   .ws-cta-primary:hover,

@@ -39,8 +39,8 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
   >
     <div class="bench-container">
       <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-12">
-        <div class="min-w-0 space-y-5">
-          <div class="max-w-[34rem] space-y-2">
+        <div class="min-w-0 space-y-3.5">
+          <div class="max-w-[34rem] space-y-1.5">
             <p class="font-mono text-xs uppercase tracking-widest text-ink-secondary">
               Credential &amp; Spec
             </p>
@@ -48,18 +48,18 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
               Engineering Card &amp; Availability
             </h2>
             <p class="text-sm leading-relaxed text-ink-secondary">
-              Current internship target and degree details alongside a 3D credential card. Flip the
-              card for a short summary of each build.
+              Bare-metal firmware, Linux infrastructure, and competition robotics. Internship
+              window, degree timeline, and focus areas below.
             </p>
           </div>
 
           <aside
             aria-label="Availability and quick specs"
             data-availability-spec
-            class="max-w-[36rem] rounded-md border border-border-subtle bg-surface p-5 sm:p-6"
+            class="max-w-[36rem] rounded-md border border-border-subtle bg-surface p-4 sm:p-5"
           >
             <dl class="divide-y divide-border-subtle">
-              <div class="pb-3.5">
+              <div class="pb-3">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
                   Status / Target
                 </dt>
@@ -74,17 +74,17 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
                 </dd>
               </div>
 
-              <div class="py-3.5">
+              <div class="py-3">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
                   Program &amp; Location
                 </dt>
                 <dd class="mt-1 text-sm leading-snug text-ink-primary">
-                  {PROFILE.degreeShort} · {PROFILE.shortInstitution} · {PROFILE.location} ·{" "}
+                  {PROFILE.degreeShort} · {PROFILE.institution} · Based in {PROFILE.location} ·{" "}
                   {PROFILE.expectedGrad}
                 </dd>
               </div>
 
-              <div class="pt-3.5">
+              <div class="pt-3">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">Focus</dt>
                 <dd class="mt-1 text-sm leading-snug text-ink-primary">
                   {PROFILE.focusAreas}
@@ -92,7 +92,9 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
               </div>
             </dl>
 
-            <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4">
+            <div
+              class="mt-4 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3.5"
+            >
               <ButtonLink href={SITE.cvHref} variant="primary" external>
                 <span>Open 1-Page CV</span>
                 <span aria-hidden="true">&#8599;</span>
@@ -105,7 +107,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
             </div>
 
             <p class="mt-3 font-mono text-xs leading-relaxed text-ink-secondary">
-              Contact email and GPA are listed on the 1-page CV PDF.
+              The CV carries contact details, GPA, and full coursework.
             </p>
           </aside>
         </div>

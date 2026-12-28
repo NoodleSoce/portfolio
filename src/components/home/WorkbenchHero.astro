@@ -1,10 +1,11 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import WorkIcon from "@components/home/WorkIcon.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { DOMAIN_LABELS, getDomainAccentStyle, type ProjectDomain } from "@data/domains";
 import { PROFILE } from "@data/profile";
-import { getProjectWorkbenchDetails, STATUS_LABEL } from "@data/projects";
+import { getProjectWorkbenchDetails, STATUS_LABEL, type WorkGraphicId } from "@data/projects";
 import { SITE } from "@data/site";
 import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
 
@@ -23,6 +24,7 @@ interface WorkbenchPropSpec {
   readonly serial: string;
   readonly benchLabel: string;
   readonly mobileSubtitle: string;
+  readonly mobileGraphic: WorkGraphicId | "cv-document";
   readonly title: string;
   readonly meta: string;
   readonly summary: string;
@@ -38,6 +40,7 @@ interface WorkbenchProjectSlot {
   readonly serial: string;
   readonly benchLabel: string;
   readonly mobileSubtitle: string;
+  readonly mobileGraphic: WorkGraphicId;
   readonly cornerClass: string;
 }
 
@@ -47,6 +50,7 @@ const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
     serial: "01",
     benchLabel: "Robot Car",
     mobileSubtitle: "NGN 110 · 2nd / 700+",
+    mobileGraphic: "robot-chassis",
     cornerClass: "wb-corner-tl",
   },
   {
@@ -54,6 +58,7 @@ const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
     serial: "02",
     benchLabel: "STM32L476RG",
     mobileSubtitle: "COE 241L · Rust-WASM Lab",
+    mobileGraphic: "stm32-mcu",
     cornerClass: "wb-corner-tr",
   },
   {
@@ -61,6 +66,7 @@ const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
     serial: "03",
     benchLabel: "Debian Server",
     mobileSubtitle: "Debian 13.8 · In Progress",
+    mobileGraphic: "server-node",
     cornerClass: "wb-corner-bl",
   },
 ];
@@ -92,9 +98,10 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
     serial: "04",
     benchLabel: "CV & About",
     mobileSubtitle: `${PROFILE.shortInstitution} · Summer 2027`,
+    mobileGraphic: "cv-document",
     title: "CV & Engineering Profile",
     meta: `${PROFILE.shortInstitution} · ${PROFILE.expectedGrad.toUpperCase()}`,
-    summary: `Third-year ${PROFILE.degreeShort} student at the ${PROFILE.institution}, ${PROFILE.location}. ${PROFILE.internshipDetail}. Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.`,
+    summary: `Third-year ${PROFILE.degreeShort} student at the ${PROFILE.institution}, based in ${PROFILE.location}. ${PROFILE.internshipDetail}. Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.`,
     specs: [PROFILE.degreeShort, PROFILE.targetRole, "1-Page Public PDF"],
     domain: "hardware",
     cornerClass: "wb-corner-br",
@@ -157,7 +164,6 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
             data-wb-prop={prop.id}
             data-wb-title={prop.title}
             data-active="false"
-            aria-pressed="false"
             aria-expanded="false"
             aria-controls="wb-inspector-panel"
           >
@@ -193,18 +199,18 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
             aria-hidden="true"
             class="inline-block size-1.5 shrink-0 rounded-full bg-accent"
           ></span>
-          <span> {PROFILE.shortInstitution} · {PROFILE.location} · {PROFILE.expectedGrad} </span>
+          <span>{PROFILE.degreeShort} · {PROFILE.expectedGrad}</span>
         </p>
 
         <h1
           id="workbench-hero-heading"
-          class="mt-3 text-4xl font-semibold leading-[1.04] tracking-tight text-ink-primary sm:text-5xl lg:text-[3.5rem]"
+          class="mt-3 text-4xl font-semibold leading-[1.04] tracking-tight text-ink-primary"
         >
           {SITE.name}
         </h1>
 
         <p class="mt-3 text-base font-medium leading-snug text-ink-primary sm:text-lg">
-          {PROFILE.degreeShort} · {PROFILE.institution}
+          {PROFILE.institution} · Based in {PROFILE.location}
         </p>
 
         <p class="wb-mat-sub mt-2 text-sm leading-relaxed sm:text-base">
@@ -212,20 +218,28 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
           hardware. {PROFILE.internshipDetail}.
         </p>
 
+        <ul
+          class="wb-proof mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-xs tabular-nums"
+          aria-label="Key results"
+          data-wb-proof
+        >
+          <li>2nd / 700+ (NGN 110 team lead)</li>
+          <li class="wb-proof-sep" aria-hidden="true">·</li>
+          <li>9/9 Proteus states</li>
+          <li class="wb-proof-sep" aria-hidden="true">·</li>
+          <li>8.6 KB no_std Rust-WASM</li>
+        </ul>
+
         <div class="mt-5 flex flex-wrap items-center justify-center gap-3" data-wb-ctas>
           <ButtonLink href={SITE.cvHref} variant="primary" external>
             <span>Open 1-Page CV</span>
             <span aria-hidden="true">&#8599;</span>
           </ButtonLink>
-          <ButtonLink href="#selected-work" variant="outline">
-            <span>Explore Live Labs</span>
-            <span aria-hidden="true">&darr;</span>
+          <ButtonLink href="/labs/stm32-env-monitor" variant="outline">
+            <span>Run STM32 Bench</span>
+            <span aria-hidden="true">&rarr;</span>
           </ButtonLink>
         </div>
-
-        <p class="wb-mat-meta mt-4 hidden font-mono text-xs md:block">
-          Select or tab any item on the bench to inspect specs
-        </p>
       </div>
 
       <!-- Mobile (< 768px) Crisp Style B 2x2 Tactile Bench Card Grid -->
@@ -241,7 +255,6 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
               data-wb-prop={prop.id}
               data-wb-title={prop.title}
               data-active="false"
-              aria-pressed="false"
               aria-expanded="false"
               aria-controls="wb-inspector-panel"
             >
@@ -252,63 +265,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
                 </span>
 
                 <span class="wb-mobile-icon" aria-hidden="true">
-                  {prop.id === "robot-car" && (
-                    <svg
-                      class="size-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      aria-hidden="true"
-                    >
-                      <rect x="7" y="4" width="10" height="16" rx="2"></rect>
-                      <rect x="3" y="6" width="3" height="5" rx="0.8"></rect>
-                      <rect x="18" y="6" width="3" height="5" rx="0.8"></rect>
-                      <rect x="3" y="13" width="3" height="5" rx="0.8"></rect>
-                      <rect x="18" y="13" width="3" height="5" rx="0.8"></rect>
-                    </svg>
-                  )}
-                  {prop.id === "stm32-env-monitor" && (
-                    <svg
-                      class="size-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      aria-hidden="true"
-                    >
-                      <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
-                      <rect x="9.5" y="9.5" width="5" height="5" rx="0.5"></rect>
-                      <path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"></path>
-                    </svg>
-                  )}
-                  {prop.id === "debian-home-server" && (
-                    <svg
-                      class="size-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      aria-hidden="true"
-                    >
-                      <rect x="4" y="5" width="16" height="14" rx="2"></rect>
-                      <path d="M8 9h8M8 13h5"></path>
-                      <circle cx="16.5" cy="15.5" r="1"></circle>
-                    </svg>
-                  )}
-                  {prop.id === "cv-about" && (
-                    <svg
-                      class="size-5"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      aria-hidden="true"
-                    >
-                      <path d="M6 3.5h8.5L18.5 7.5v13h-12.5z"></path>
-                      <path d="M14.5 3.5v4h4M8.5 11h7M8.5 14.5h7M8.5 18h4.5"></path>
-                    </svg>
-                  )}
+                  <WorkIcon graphic={prop.mobileGraphic} />
                 </span>
               </div>
 
@@ -331,8 +288,6 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         class="wb-inspector mt-4 w-full md:pointer-events-auto md:absolute md:top-1/2 md:left-1/2 md:mt-0 md:w-[min(29rem,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2"
         aria-label="Bench item inspection"
         data-wb-inspector
-        aria-hidden="true"
-        inert
         hidden
       >
         {WORKBENCH_PROPS.map((prop) => {
@@ -676,7 +631,17 @@ mountWorkbenchHeroes();
 }
 
 .wb-mobile-icon {
+  --ws-icon-size: 1.25rem;
+  display: inline-flex;
   color: var(--wb-accent-ink);
+}
+
+.wb-proof {
+  color: var(--text-primary);
+}
+
+.wb-proof-sep {
+  color: var(--text-muted);
 }
 
 /* Inspection panel card */

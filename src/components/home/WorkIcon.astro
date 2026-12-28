@@ -2,7 +2,7 @@
 import type { WorkGraphicId } from "@data/projects";
 
 interface Props {
-  graphic: WorkGraphicId;
+  graphic: WorkGraphicId | "cv-document";
 }
 
 const { graphic } = Astro.props;
@@ -86,6 +86,20 @@ const { graphic } = Astro.props;
     <path d="M11 25V12a5 5 0 0 1 10 0v13" class="ws-svg-accent" stroke-dasharray="2.5 2"></path>
     <circle cx="11" cy="23.5" r="1.75" class="ws-svg-accent-fill"></circle>
     <circle cx="21" cy="23.5" r="1.75"></circle>
+  </svg>
+)}
+{graphic === "cv-document" && (
+  <svg
+    class="ws-item-icon"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+  >
+    <path d="M8 4.5h11.5L24.5 9.5v18h-16.5z"></path>
+    <path d="M19.5 4.5v5h5"></path>
+    <path d="M11.5 15h9M11.5 19h9M11.5 23h6" class="ws-svg-accent"></path>
   </svg>
 )}
 

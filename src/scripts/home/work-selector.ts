@@ -39,9 +39,13 @@ function initWorkSelector(root: HTMLElement): void {
   if (itemButtons.length === 0 || !spotlightCol) return;
 
   const itemById = new Map<string, HTMLButtonElement>();
+  const rowById = new Map<string, HTMLElement>();
   for (const btn of itemButtons) {
     const id = btn.dataset.wsItem;
-    if (id) itemById.set(id, btn);
+    if (!id) continue;
+    itemById.set(id, btn);
+    const row = btn.closest<HTMLElement>("[data-ws-row]");
+    if (row) rowById.set(id, row);
   }
 
   const panelById = new Map<string, HTMLElement>();
@@ -66,14 +70,20 @@ function initWorkSelector(root: HTMLElement): void {
     }
   };
 
-  const getVisibleItems = (): HTMLButtonElement[] => itemButtons.filter((button) => !button.hidden);
+  const getItemRow = (button: HTMLButtonElement): HTMLElement => {
+    const id = button.dataset.wsItem;
+    return (id ? rowById.get(id) : undefined) ?? button;
+  };
+
+  const getVisibleItems = (): HTMLButtonElement[] =>
+    itemButtons.filter((button) => !getItemRow(button).hidden);
 
   const applyPreviewItem = (button: HTMLButtonElement | undefined): void => {
     if (!button || !previewBar) return;
     const id = button.dataset.wsItem ?? null;
     previewId = id;
 
-    const inlineAccent = button.getAttribute("style");
+    const inlineAccent = getItemRow(button).getAttribute("style");
     if (inlineAccent) {
       previewBar.setAttribute("style", inlineAccent);
     }
@@ -96,7 +106,9 @@ function initWorkSelector(root: HTMLElement): void {
   const syncDom = (announcement?: string): void => {
     for (const button of itemButtons) {
       const category = button.dataset.wsCategory;
-      button.hidden = activeFilter !== "all" && category !== activeFilter;
+      const isHidden = activeFilter !== "all" && category !== activeFilter;
+      getItemRow(button).hidden = isHidden;
+      button.hidden = isHidden;
     }
 
     if (selectedId !== null) {
@@ -128,6 +140,7 @@ function initWorkSelector(root: HTMLElement): void {
       const isActive = button.dataset.wsItem === selectedId;
       button.setAttribute("aria-pressed", String(isActive));
       button.dataset.active = String(isActive);
+      getItemRow(button).dataset.active = String(isActive);
     }
 
     spotlightCol.inert = !isSelected;
@@ -239,7 +252,7 @@ function initWorkSelector(root: HTMLElement): void {
       selectItem(id);
     });
 
-    button.addEventListener("pointerenter", () => {
+    getItemRow(button).addEventListener("pointerenter", () => {
       if (selectedId === null && activeView === "grid") {
         applyPreviewItem(button);
       }

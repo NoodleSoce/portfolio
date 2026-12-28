@@ -10,6 +10,9 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 const entries = sortProjects(
   await getCollection("projects", (entry) => import.meta.env.DEV || !entry.data.draft),
 );
+// Odd counts promote the first (canonical lead) build to a full-width editorial card so the
+// 2-column grid never leaves an orphan.
+const hasLead = entries.length % 2 === 1;
 ---
 
 <BaseLayout
@@ -32,8 +35,9 @@ const entries = sortProjects(
     <div class="bench-container py-lg">
       {entries.length > 0 ? (
         <div class="grid gap-4 md:grid-cols-2">
-          {entries.map((entry) => (
+          {entries.map((entry, index) => (
             <ProjectCard
+              layout={hasLead && index === 0 ? "lead" : "default"}
               href={`/projects/${entry.id}`}
               title={entry.data.title}
               summary={entry.data.summary}
@@ -42,7 +46,6 @@ const entries = sortProjects(
               course={entry.data.course}
               status={entry.data.status}
               stack={entry.data.stack}
-              featured={entry.data.featured}
               draft={entry.data.draft}
               accentHue={entry.data.accentHue}
               previewImage={getProjectPreviewImage(entry.id)}

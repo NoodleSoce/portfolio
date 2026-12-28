@@ -95,7 +95,6 @@ function initWorkbenchHero(root: HTMLElement): void {
 
     for (const btn of propTriggers) {
       const active = btn.dataset.wbProp === selectedId;
-      btn.setAttribute("aria-pressed", String(active));
       btn.setAttribute("aria-expanded", String(active));
       btn.dataset.active = String(active);
     }
@@ -110,13 +109,8 @@ function initWorkbenchHero(root: HTMLElement): void {
       }
     }
 
+    // `hidden` alone removes the inspector from layout, focus order, and the accessibility tree
     inspector.hidden = !isInspecting;
-    inspector.inert = !isInspecting;
-    if (isInspecting) {
-      inspector.removeAttribute("aria-hidden");
-    } else {
-      inspector.setAttribute("aria-hidden", "true");
-    }
 
     for (const panel of detailPanels) {
       panel.hidden = panel.dataset.wbDetail !== selectedId;

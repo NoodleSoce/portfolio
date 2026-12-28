@@ -24,6 +24,31 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and expanded ins
     await bench.locator('[data-preset="rh-30-edge"]').click();
     await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
 
+    // Proteus presets lay out in balanced rows (no orphan button on its own line)
+    const presetRowCounts = await bench.locator("[data-preset]").evaluateAll((nodes) => {
+      const rows = new Map<number, number>();
+      for (const node of nodes) {
+        const top = Math.round(node.getBoundingClientRect().top);
+        rows.set(top, (rows.get(top) ?? 0) + 1);
+      }
+      return [...rows.values()];
+    });
+    expect(new Set(presetRowCounts).size).toBe(1);
+
+    // GPIOA LED boolean conditions render in full (never ellipsis-truncated)
+    const ledRules = bench.locator("[data-led-rule]");
+    await expect(ledRules).toHaveCount(4);
+    const clippedRules = await ledRules.evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) =>
+            getComputedStyle(node).textOverflow === "ellipsis" ||
+            node.scrollWidth > node.clientWidth + 1,
+        )
+        .map((node) => node.textContent),
+    );
+    expect(clippedRules).toEqual([]);
+
     await expectNoHorizontalOverflow(
       page,
       `Horizontal overflow on /labs/stm32-env-monitor at ${viewport.width}x${viewport.height}`,

@@ -407,15 +407,54 @@ test("projects index cards carry domain accents, hardware thumbnails, and canoni
       nodes.map((node) => ({
         href: node.querySelector("a")?.getAttribute("href") ?? "",
         hue: getComputedStyle(node).getPropertyValue("--domain-hue").trim(),
-        featured: (node.textContent ?? "").includes("FEATURED"),
+        layout: node.getAttribute("data-card-layout"),
+        featuredLabel: /\bFEATURED\b/.test(node.textContent ?? ""),
         hasPicture: node.querySelector("picture") !== null,
       })),
     );
     expect(cardAudit).toEqual([
-      { href: "/projects/stm32-env-monitor", hue: "178", featured: true, hasPicture: true },
-      { href: "/projects/robot-car", hue: "38", featured: true, hasPicture: true },
-      { href: "/projects/debian-home-server", hue: "235", featured: false, hasPicture: false },
+      {
+        href: "/projects/stm32-env-monitor",
+        hue: "178",
+        layout: "lead",
+        featuredLabel: false,
+        hasPicture: true,
+      },
+      {
+        href: "/projects/robot-car",
+        hue: "38",
+        layout: "default",
+        featuredLabel: false,
+        hasPicture: true,
+      },
+      {
+        href: "/projects/debian-home-server",
+        hue: "235",
+        layout: "default",
+        featuredLabel: false,
+        hasPicture: false,
+      },
     ]);
+
+    // Editorial grid: lead build spans the full row; the remaining two share the next row (no orphan)
+    const cardBoxes = await page.locator("article.domain-scope").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { top: Math.round(rect.top), width: rect.width };
+      }),
+    );
+    const [leadBox, robotBox, debianBox] = cardBoxes;
+    expect(leadBox && robotBox && debianBox).toBeTruthy();
+    if (leadBox && robotBox && debianBox) {
+      if (viewport.width >= 768) {
+        expect(leadBox.width).toBeGreaterThan(robotBox.width * 1.8);
+        expect(robotBox.top).toBe(debianBox.top);
+        expect(Math.abs(robotBox.width - debianBox.width)).toBeLessThanOrEqual(1);
+      } else {
+        expect(Math.abs(leadBox.width - robotBox.width)).toBeLessThanOrEqual(1);
+        expect(debianBox.top).toBeGreaterThan(robotBox.top);
+      }
+    }
 
     for (const [href, expectedExt] of [
       ["/projects/stm32-env-monitor", /\.png$/i],

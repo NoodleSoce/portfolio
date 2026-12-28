@@ -32,8 +32,8 @@ export const LABS: readonly LabEntry[] = [
     id: "lab-stm32-env-monitor",
     href: "/labs/stm32-env-monitor",
     writeupHref: "/projects/stm32-env-monitor",
-    title: "STM32 Environmental Monitor (Rust-WASM)",
-    selectorTitle: "STM32 Environmental Monitor Simulator",
+    title: "STM32L476RG Environmental Monitor (Rust-WASM)",
+    selectorTitle: "STM32L476RG Environmental Monitor Lab",
     summary:
       "Hand-ported Rust-WASM behavioral model of the COE 241L STM32L476RG monitor. Adjust temperature, light, and humidity sliders, press the buttons, watch the 16×2 LCD and alert LEDs, and compare Delay(500) lag against 16 ms polling.",
     pillSummary:

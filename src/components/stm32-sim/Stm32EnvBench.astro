@@ -54,7 +54,7 @@ const FLAG_KEYS = [
 <section
   class="stm32-bench not-prose relative rounded-md border p-4 sm:p-5"
   data-stm32-bench
-  aria-label="STM32 Indoor Environmental Monitoring Unit Hardware Simulator"
+  aria-label="STM32L476RG Environmental Monitor Hardware Simulator"
 >
   <CornerMarks />
 
@@ -162,7 +162,9 @@ const FLAG_KEYS = [
                 </span>
               </div>
               <p class="truncate text-xs sim-ink-secondary">{led.name}</p>
-              <p class="truncate text-xs sim-ink-muted">{led.rule}</p>
+              <p data-led-rule class="text-xs leading-snug sim-ink-muted">
+                {led.rule}
+              </p>
             </div>
           </div>
         ))}
@@ -235,13 +237,13 @@ const FLAG_KEYS = [
 
     <div class="border-t sim-border-subtle pt-3">
       <p class="sim-ink-secondary mb-2 font-mono text-xs">PROTEUS VERIFICATION PRESETS</p>
-      <div class="flex flex-wrap gap-2">
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {PRESET_DEFS.map((preset) => (
           <button
             type="button"
             data-preset={preset.id}
             data-active="false"
-            class="bench-btn inline-flex min-h-11 items-center rounded-sm border sim-border-subtle px-3 font-mono text-xs"
+            class="bench-btn inline-flex min-h-11 items-center justify-center rounded-sm border sim-border-subtle px-3 text-center font-mono text-xs"
           >
             {preset.label}
           </button>

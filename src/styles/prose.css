@@ -111,6 +111,17 @@
     margin-bottom: clamp(1.05rem, 0.92rem + 0.45vw, 1.35rem);
   }
 
+  /* Compact provenance line directly under a heading (keeps TOC labels short) */
+  p.source-caption {
+    margin-top: calc(var(--space-2xs) * -1);
+    margin-bottom: var(--space-xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+  }
+
   strong {
     color: var(--text-primary);
     font-weight: 600;

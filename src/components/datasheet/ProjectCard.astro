@@ -13,10 +13,11 @@ interface Props {
   status: ProjectStatus;
   stack: readonly string[];
   course?: string | undefined;
-  featured?: boolean | undefined;
   draft?: boolean | undefined;
   accentHue?: number | undefined;
   previewImage?: WorkPreviewImage | undefined;
+  /** `lead` spans both grid columns with the preview beside the metadata (editorial lead build). */
+  layout?: "default" | "lead" | undefined;
 }
 
 const {
@@ -28,16 +29,18 @@ const {
   status,
   stack,
   course,
-  featured = false,
   draft = false,
   accentHue,
   previewImage,
+  layout = "default",
 } = Astro.props;
 
+const isLead = layout === "lead";
 const isoDate = date.toISOString().slice(0, 10);
 const scopeStyle = getDomainAccentStyle(domain, accentHue);
+const candidateWidths = isLead ? [480, 800, 1200] : [360, 640];
 const previewWidths = previewImage
-  ? [360, 640].filter((w) => w <= previewImage.src.width)
+  ? candidateWidths.filter((w) => w <= previewImage.src.width)
   : undefined;
 const resolvedPreviewWidths =
   previewImage && previewWidths && previewWidths.length > 0
@@ -45,66 +48,86 @@ const resolvedPreviewWidths =
     : previewImage
       ? [previewImage.src.width]
       : undefined;
+const previewSizes = isLead
+  ? "(min-width: 768px) 38rem, calc(100vw - 4.5rem)"
+  : "(min-width: 768px) 34rem, calc(100vw - 4.5rem)";
 ---
 
 <article
-  class="domain-scope group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong"
+  class:list={[
+    "domain-scope group relative gap-5 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong",
+    isLead
+      ? "grid md:col-span-2 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-center md:gap-8 md:p-6"
+      : "flex flex-col",
+  ]}
   style={scopeStyle}
+  data-card-layout={layout}
 >
-  <div class="space-y-3">
-    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-      <Badge tone="accent">{DOMAIN_LABELS[domain]}</Badge>
-      <Badge tone="surface">{STATUS_LABEL[status]}</Badge>
-      {course && <Badge tone="canvas">{course}</Badge>}
-      {featured && <span class="text-accent-text">FEATURED</span>}
-      {draft && <Badge tone="draft">DRAFT</Badge>}
+  {previewImage && resolvedPreviewWidths && (
+    <div class="aspect-[16/9] overflow-hidden rounded-sm border border-border-subtle bg-canvas">
+      <Picture
+        src={previewImage.src}
+        alt=""
+        widths={resolvedPreviewWidths}
+        sizes={previewSizes}
+        formats={["avif", "webp"]}
+        fallbackFormat={previewImage.src.format === "png" ? "png" : "jpeg"}
+        loading={isLead ? "eager" : "lazy"}
+        decoding="async"
+        class:list={[
+          "block h-full w-full",
+          previewImage.src.format === "png" ? "object-contain p-1" : "object-cover",
+        ]}
+      />
+    </div>
+  )}
 
-      <time datetime={isoDate} class="ml-auto text-ink-muted">
-        {isoDate}
-      </time>
+  <div class="flex min-w-0 flex-1 flex-col justify-between gap-4">
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+        <Badge tone="accent">{DOMAIN_LABELS[domain]}</Badge>
+        <Badge tone="surface">{STATUS_LABEL[status]}</Badge>
+        {course && <Badge tone="canvas">{course}</Badge>}
+        {draft && <Badge tone="draft">DRAFT</Badge>}
+
+        <time datetime={isoDate} class="ml-auto text-ink-muted">
+          {isoDate}
+        </time>
+      </div>
+
+      <h2
+        class:list={[
+          "font-semibold leading-snug",
+          isLead ? "text-xl md:text-2xl md:leading-tight" : "text-lg",
+        ]}
+      >
+        <a
+          href={href}
+          class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent-text"
+        >
+          {title}
+        </a>
+      </h2>
+
+      <p
+        class:list={[
+          "leading-relaxed text-ink-secondary",
+          isLead ? "max-w-prose text-sm md:text-base" : "text-sm",
+        ]}
+      >
+        {summary}
+      </p>
     </div>
 
-    {previewImage && resolvedPreviewWidths && (
-      <div class="aspect-[16/9] overflow-hidden rounded-sm border border-border-subtle bg-canvas">
-        <Picture
-          src={previewImage.src}
-          alt=""
-          widths={resolvedPreviewWidths}
-          sizes="(min-width: 768px) 34rem, calc(100vw - 4.5rem)"
-          formats={["avif", "webp"]}
-          fallbackFormat={previewImage.src.format === "png" ? "png" : "jpeg"}
-          loading="lazy"
-          decoding="async"
-          class:list={[
-            "block h-full w-full",
-            previewImage.src.format === "png" ? "object-contain p-1" : "object-cover",
-          ]}
-        />
-      </div>
-    )}
-
-    <h2 class="text-lg font-semibold leading-snug">
-      <a
-        href={href}
-        class="inline-flex min-h-11 items-center text-ink-primary no-underline before:absolute before:inset-0 before:content-[''] group-hover:text-accent-text"
-      >
-        {title}
-      </a>
-    </h2>
-
-    <p class="text-sm leading-relaxed text-ink-secondary">
-      {summary}
-    </p>
+    <ul
+      class="flex flex-wrap gap-1.5 border-t border-border-subtle pt-3"
+      aria-label={`${title} stack`}
+    >
+      {stack.map((item) => (
+        <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
+          {item}
+        </li>
+      ))}
+    </ul>
   </div>
-
-  <ul
-    class="flex flex-wrap gap-1.5 border-t border-border-subtle pt-3"
-    aria-label={`${title} stack`}
-  >
-    {stack.map((item) => (
-      <li class="rounded-sm border border-border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
-        {item}
-      </li>
-    ))}
-  </ul>
 </article>

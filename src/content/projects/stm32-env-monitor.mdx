@@ -1,5 +1,5 @@
 ---
-title: "STM32 Indoor Environmental Monitoring Unit"
+title: "STM32L476RG Environmental Monitor"
 summary: "Bare-metal C indoor monitor for STM32L476RG that reads temperature, light, and humidity to drive an LCD, LEDs, and buzzer. Paired with a Rust-WASM behavioral simulator you can try live."
 date: 2026-11-26
 domain: "embedded"
@@ -22,7 +22,7 @@ import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 - **What:** Indoor monitor in bare-metal C for STM32L476RG that tracks temperature, humidity, and light, paired with a hand-ported Rust-WASM behavioral simulator.
 - **Role & Course:** 2-person COE 241L lab project at AUS; shared firmware, sensor scaling, fault logic, and Proteus testing.
 - **Stack:** Bare-metal C on STM32L476RG (Proteus simulation on STM32F401VE), 12-bit ADC, 16×2 LCD, and Rust-WASM.
-- **Key Result:** Passed 9 Proteus test states covering normal bands, the `30.0%` humidity rounding edge, and the Dark-mode buzzer mute.
+- **Key Result:** Passed 9 Proteus test states covering normal bands, the `30.0%` humidity rounding edge, and the Light-screen buzzer exemption.
 
 ## Problem & Constraint
 
@@ -65,7 +65,9 @@ Try the controls below. Check the **30.0% Quantization Edge** preset to trigger 
 | `PA9` | Piezo Buzzer Driver | Digital output (`MODER=01`) | Drives 2N2222 NPN (`Q1`) switching 5 V + 1N4007 flyback (`D1`) |
 | `PA8`, `PA10`, `PB3–PB5`, `PB10` | LM016L 16×2 LCD | 4-bit HD44780 parallel | `PA8` (`RS`), `PA10` (`E`), `D4–D7` configured by `lcd_init()` |
 
-### Register Initialization (Verbatim from `main.c`)
+### Register Initialization
+
+<p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
 `RCC->AHB2ENR |= 5UL` enables both `GPIOA` (bit 0) and `GPIOC` (bit 2). `GPIOB` (used by `PB3–PB5` and `PB10` for the LM016L `D4–D7` lines) is not clocked or configured in `main.c`; that setup is left to the external `lcd.h` helper called via `lcd_init()`, which is not stored in this repository. Each remaining pin is configured with explicit bit shifts on `MODER` and `PUPDR`, and outputs on `PA4–PA7` and `PA9` are cleared before entering the loop:
 
@@ -110,7 +112,9 @@ $$
 | HIH-5030 Humidity | `PC2` (`Ch 3`) | $30.0\% \le \text{RH} \le 60.0\%$ | `hum_low` if $\text{RH} < 30.0$, `hum_high` if $\text{RH} > 60.0$ |
 | APDS-9002 Ambient Light | `PC1` (`Ch 2`) | $1.24\;\text{V} \le V_{\text{light}} \le 3.00\;\text{V}$ (`Bright`) | `is_dark` when $V_{\text{light}} > 3.0$ (`Dark`) |
 
-### Startup Animation & Abort Guard (Verbatim from `main.c`)
+### Startup Animation & Abort Guard
+
+<p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
 When `PC11` is held low and `started == 0`, the unit writes `"Initializing"` and appends four dots across columns 12–15 while sweeping `PA4..PA7` forward and `PA6..PA4` backward (`100 ms` per step, 2.8 s total). Checking `GPIOC->IDR` inside every loop and again right after the outer loop keeps a mid-startup release from turning on `PA4` or setting `started = 1`:
 
@@ -158,7 +162,9 @@ if (!started) {
 }
 ```
 
-### LED Logic, Selector Dispatch & Buzzer Output (Verbatim from `main.c`)
+### LED Logic, Selector Dispatch & Buzzer Output
+
+<p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
 Active-low buttons `PC12` (MSB) and `PC13` (LSB) form `selector = (btn_msb << 1) | btn_lsb`. LEDs update independently of the active screen, whereas the `PA9` buzzer tracks only the parameter currently displayed—and stays off in Light mode (`selector == 2`):
 
