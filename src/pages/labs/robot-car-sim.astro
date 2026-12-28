@@ -19,7 +19,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
     <section class="drafting-rule-grid border-b border-border-subtle">
       <div class="bench-container py-lg">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <ButtonLink href="/labs" variant="ghost">
+          <ButtonLink href="/labs" variant="secondary">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
           </ButtonLink>
@@ -30,19 +30,21 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
           </ButtonLink>
         </div>
 
-        <div class="max-w-3xl space-y-3">
-          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-            {"LAB // NGN 110 · OPEN-LOOP VS PROPOSED REV 2"}
-          </p>
+        <div class="grid-text-plate p-5 sm:p-7">
+          <div class="max-w-3xl space-y-3">
+            <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+              {"LAB // NGN 110 · OPEN-LOOP VS PROPOSED REV 2"}
+            </p>
 
-          <h1 class="text-2xl font-semibold leading-[1.12]">Robot Car Hairpin Simulator</h1>
+            <h1 class="text-2xl font-semibold leading-[1.12]">Robot Car Hairpin Simulator</h1>
 
-          <p class="text-base text-ink-secondary">
-            Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions:
-            the ghost car uses the competition&apos;s timed open-loop turn, and the solid car models
-            a proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire grip,
-            weight, steering play, or battery charge to see where fixed timing breaks down.
-          </p>
+            <p class="text-base text-ink-secondary">
+              Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions:
+              the ghost car uses the competition&apos;s timed open-loop turn, and the solid car
+              models a proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire
+              grip, weight, steering play, or battery charge to see where fixed timing breaks down.
+            </p>
+          </div>
         </div>
       </div>
     </section>

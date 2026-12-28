@@ -35,12 +35,12 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
     id="engineering-card"
     aria-labelledby="engineering-card-heading"
     data-home-section="business-card"
-    class="drafting-rule-grid flex items-center py-12 md:min-h-[calc(100dvh-var(--nav-height)-var(--footer-height))] md:py-4"
+    class="drafting-rule-grid flex items-center py-12 md:min-h-[calc(100dvh-var(--nav-height)-var(--footer-height))] md:py-3"
   >
     <div class="bench-container">
       <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] lg:gap-12">
-        <div class="min-w-0 space-y-3.5">
-          <div class="max-w-[34rem] space-y-1.5">
+        <div class="grid-text-plate min-w-0 max-w-[36rem] overflow-hidden">
+          <div class="space-y-1 p-4 sm:px-5 sm:py-3">
             <p class="font-mono text-xs uppercase tracking-widest text-ink-secondary">
               Credential &amp; Spec
             </p>
@@ -56,10 +56,10 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
           <aside
             aria-label="Availability and quick specs"
             data-availability-spec
-            class="max-w-[36rem] rounded-md border border-border-subtle bg-surface p-4 sm:p-5"
+            class="rounded-b-card border-t border-border-subtle bg-surface p-4 sm:px-5 sm:py-3"
           >
             <dl class="divide-y divide-border-subtle">
-              <div class="pb-3">
+              <div class="pb-2">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
                   Status / Target
                 </dt>
@@ -74,7 +74,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
                 </dd>
               </div>
 
-              <div class="py-3">
+              <div class="py-2">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
                   Program &amp; Location
                 </dt>
@@ -84,7 +84,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
                 </dd>
               </div>
 
-              <div class="pt-3">
+              <div class="pt-2">
                 <dt class="font-mono text-xs uppercase tracking-wider text-ink-secondary">Focus</dt>
                 <dd class="mt-1 text-sm leading-snug text-ink-primary">
                   {PROFILE.focusAreas}
@@ -93,7 +93,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
             </dl>
 
             <div
-              class="mt-4 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3.5"
+              class="mt-2.5 flex flex-wrap items-center gap-3 border-t border-border-subtle pt-2.5"
             >
               <ButtonLink href={SITE.cvHref} variant="primary" external>
                 <span>Open 1-Page CV</span>
@@ -106,7 +106,7 @@ const workSelectorItems = buildWorkSelectorItems(publishedProjects);
               </ButtonLink>
             </div>
 
-            <p class="mt-3 font-mono text-xs leading-relaxed text-ink-secondary">
+            <p class="mt-2 font-mono text-xs leading-relaxed text-ink-secondary">
               The CV carries contact details, GPA, and full coursework.
             </p>
           </aside>

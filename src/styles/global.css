@@ -52,6 +52,8 @@
   --spacing-nav: var(--nav-height);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
   --radius-lg: var(--radius-lg);
 }
 
@@ -131,15 +133,24 @@
   background-image:
     linear-gradient(
       to right,
-      color-mix(in oklab, var(--border-subtle) 35%, transparent) 1px,
+      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
       transparent 1px
     ),
     linear-gradient(
       to bottom,
-      color-mix(in oklab, var(--border-subtle) 35%, transparent) 1px,
+      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
       transparent 1px
     );
+  background-position: center -1px;
   background-size: 2rem 2rem;
+}
+
+@layer components {
+  .grid-text-plate {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+  }
 }
 
 .skip-link {

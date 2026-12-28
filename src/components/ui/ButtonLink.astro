@@ -10,11 +10,10 @@ interface Props {
 const { href, variant = "secondary", external = false } = Astro.props;
 
 const BASE =
-  "inline-flex min-h-11 items-center gap-2 rounded-sm font-mono text-xs no-underline transition-colors";
+  "inline-flex min-h-11 items-center gap-2 rounded-control font-mono text-xs no-underline transition-colors";
 
 const VARIANT_CLASS: Record<Variant, string> = {
-  primary:
-    "border border-accent bg-accent-subtle px-4 font-medium text-ink-primary hover:border-border-strong",
+  primary: "btn-primary border px-4 font-medium",
   accent:
     "border border-accent bg-accent-subtle px-4 font-medium text-ink-primary hover:bg-surface",
   secondary:
@@ -34,3 +33,24 @@ const VARIANT_CLASS: Record<Variant, string> = {
 >
   <slot />
 </a>
+
+<style>
+.btn-primary {
+  background-color: light-dark(var(--accent-text), var(--accent-primary));
+  border-color: light-dark(var(--accent-text), var(--accent-primary));
+  color: light-dark(var(--bg-elevated), var(--bg-canvas));
+}
+
+.btn-primary:hover {
+  background-color: color-mix(
+    in oklab,
+    light-dark(var(--accent-text), var(--accent-primary)) 86%,
+    var(--text-primary)
+  );
+  border-color: color-mix(
+    in oklab,
+    light-dark(var(--accent-text), var(--accent-primary)) 86%,
+    var(--text-primary)
+  );
+}
+</style>
