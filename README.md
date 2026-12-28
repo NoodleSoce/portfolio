@@ -76,7 +76,7 @@ Run `just` with no arguments to list all recipes.
 | Command                         | What it does                                                                                                                                                                            |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `just dev`                      | Start the local Astro dev server.                                                                                                                                                       |
-| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, `check-og`, and `astro build`.                        |
+| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-privacy`, `check-pdf`, `check-og`, and `astro build`.       |
 | `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                                            |
 | `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                                            |
 | `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                                                       |
@@ -117,7 +117,7 @@ Project status, locked decisions, overhaul slices, and model routing live in [`d
 ├── docs/STATE.md                # Tracked state, overhaul checklist, decisions, history
 ├── firmware/stm32-env-monitor/  # Verbatim COE 241L C firmware (main.c)
 ├── public/                      # _headers, robots.txt, media/, CV PDF, og-image.png, og/
-├── scripts/                     # context.mjs (`just ctx`), og.mjs & og-card.typ (`just og`)
+├── scripts/                     # check-privacy.mjs, context.mjs (`just ctx`), og.mjs & og-card.typ (`just og`)
 ├── src/
 │   ├── assets/                  # media/ (hardware photos/posters) & wasm/ (8.6 KB WASM)
 │   ├── components/

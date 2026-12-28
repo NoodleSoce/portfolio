@@ -3,6 +3,7 @@ import {
   attachRuntimeMonitors,
   expectNoAxeViolations,
   expectNoHorizontalOverflow,
+  expectNoLeakedPii,
   installCspObserver,
   THEMES,
   VIEWPORTS,
@@ -126,9 +127,7 @@ test("homepage 3D business card supports top-right flip, drag-to-flip physics, k
 
     // Privacy & truth checks across the full Section 3 (Availability & Spec + BusinessCard3D)
     const section3Text = (await page.locator("#engineering-card").textContent()) ?? "";
-    expect(section3Text).not.toContain("+971");
-    expect(section3Text).not.toContain("3.28");
-    expect(section3Text).not.toMatch(/tutamail|linkedin/i);
+    expectNoLeakedPii(section3Text, "Section 3");
     expect(section3Text).not.toMatch(
       /deterministic C firmware|register-level C firmware|register-accurate|bit-accurate|exact C|Timer IRQ|SUNLU/i,
     );
@@ -603,8 +602,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     // Content & factual guardrails on Section 2 prose
     const sectionText = (await selector.textContent()) ?? "";
     expect(sectionText).not.toMatch(/register-accurate|bit-accurate|exact c|timer irq|sunlu/i);
-    expect(sectionText).not.toContain("+971");
-    expect(sectionText).not.toContain("3.28");
+    expectNoLeakedPii(sectionText, "Section 2");
     expect(sectionText).toContain("IN PROGRESS");
     expect(sectionText).toContain("TBD");
     expect(sectionText).toContain("proposed Rev 2");
@@ -968,8 +966,7 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       expect(heroText).not.toMatch(/AUS · Dubai/i);
       expect(heroText).not.toContain("Select or tab");
       expect(heroText).toContain("COE 497");
-      expect(heroText).not.toContain("3.28");
-      expect(heroText).not.toContain("+971");
+      expectNoLeakedPii(heroText, "Section 1 hero");
       expect(heroText).not.toMatch(/register-accurate|bit-accurate|exact c|timer irq|sunlu/i);
 
       // Proof-first mono fact strip above the fold (separators hidden from assistive tech)

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   attachRuntimeMonitors,
   expectNoHorizontalOverflow,
+  expectNoLeakedPii,
   installCspObserver,
   VIEWPORTS,
 } from "./helpers";
@@ -232,7 +233,7 @@ test("serves deterministic per-route 1200x630 OG PNG cards and valid Person JSON
     if (spec.hasPersonSchema) {
       await expect(jsonLdScripts).toHaveCount(1);
       const rawJsonLd = (await jsonLdScripts.first().textContent()) ?? "";
-      expect(rawJsonLd).not.toMatch(/tutamail|\+971|3\.28|linkedin/i);
+      expectNoLeakedPii(rawJsonLd, `JSON-LD on ${spec.route}`);
       const parsed = JSON.parse(rawJsonLd) as Record<string, unknown>;
       expect(parsed["@context"]).toBe("https://schema.org");
       expect(parsed["@type"]).toBe("Person");
@@ -266,10 +267,10 @@ test("hides /notes from primary navigation, keeps email and mailto off the websi
       await expect(page.locator("[data-copy-email]")).toHaveCount(0);
 
       const pageHtml = await page.content();
-      expect(pageHtml, `Unexpected tutamail reference on ${route}`).not.toMatch(/tutamail/i);
+      expectNoLeakedPii(pageHtml, `HTML on ${route}`);
 
       const bodyText = (await page.locator("body").textContent()) ?? "";
-      expect(bodyText, `Unexpected phone number on ${route}`).not.toContain("+971");
+      expectNoLeakedPii(bodyText, `body text on ${route}`);
 
       await expectNoHorizontalOverflow(
         page,
@@ -280,7 +281,7 @@ test("hides /notes from primary navigation, keeps email and mailto off the websi
 
   await page.goto("/about", { waitUntil: "networkidle" });
   const aboutText = (await page.locator("body").textContent()) ?? "";
-  expect(aboutText).not.toContain("3.28");
+  expectNoLeakedPii(aboutText, "/about");
   expect(aboutText).toContain("Signal Processing and Communications");
   expect(aboutText).not.toContain("Signals & Systems");
   expect(aboutText).toContain("Rust (WASM)");

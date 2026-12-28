@@ -26,6 +26,7 @@ verify:
         exit 1; \
     fi
     pnpm knip
+    {{just_executable()}} check-privacy
     {{just_executable()}} check-pdf
     {{just_executable()}} check-og
     pnpm astro build
@@ -107,6 +108,10 @@ og:
     trap 'rm -rf "$tmp_dir"' EXIT; \
     {{just_executable()}} _extract-cv-fonts "$tmp_dir/fonts"; \
     node scripts/og.mjs --font-dir "$tmp_dir/fonts"
+
+# Verify tracked non-CV files contain zero email, mailto, phone, LinkedIn, or GPA figures (read-only)
+check-privacy:
+    node scripts/check-privacy.mjs
 
 # Verify committed per-route OG PNG cards match deterministic Typst output (read-only)
 check-og:

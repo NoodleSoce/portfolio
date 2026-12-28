@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": ["scripts/context.mjs", "scripts/og.mjs", "tests/unit/*.test.ts"],
+  "entry": [
+    "scripts/check-privacy.mjs",
+    "scripts/context.mjs",
+    "scripts/og.mjs",
+    "tests/unit/*.test.ts"
+  ],
   "ignoreBinaries": ["typst"],
   "ignoreDependencies": [
     "@astrojs/check",

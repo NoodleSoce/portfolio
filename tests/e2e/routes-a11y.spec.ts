@@ -3,6 +3,7 @@ import {
   attachRuntimeMonitors,
   expectNoAxeViolations,
   expectNoHorizontalOverflow,
+  expectNoLeakedPii,
   installCspObserver,
   ROUTES,
   THEMES,
@@ -32,11 +33,11 @@ for (const route of ROUTES) {
           await waitForInteractiveReady(page);
           await monitor.assertClean(`on ${route}`);
 
-          // Privacy guard: keep contact email strictly off all rendered website routes
+          // Privacy guard: keep contact email, phone, GPA, and LinkedIn off all rendered website routes
           await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
           await expect(page.locator("[data-copy-email]")).toHaveCount(0);
           const pageHtml = await page.content();
-          expect(pageHtml, `Unexpected tutamail reference on ${route}`).not.toMatch(/tutamail/i);
+          expectNoLeakedPii(pageHtml, `route ${route}`);
 
           await expectNoAxeViolations(page, {
             label: `Axe violations on ${route} (${viewport.name}, ${theme})`,

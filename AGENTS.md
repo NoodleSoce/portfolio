@@ -19,7 +19,7 @@
 - `firmware/stm32-env-monitor/main.c` (`@firmware/*` alias): Verbatim `COE 241L` C firmware source.
 - `crates/stm32-env-sim/` & `src/assets/wasm/stm32_env_sim.wasm`: Zero-dep `no_std` Rust-WASM STM32L476RG behavioral model crate and committed 1-page WASM artifact (`8,773` bytes / `8.6 KB`).
 - `cv/omar-hamdan-cv.typ` & `public/omar-hamdan-cv.pdf`: Typst source (reading `src/data/profile.json`) and deterministically compiled 1-page public CV PDF (IBM Plex extracted from pinned `@fontsource` WOFF1 files + fixed creation timestamp).
-- `scripts/context.mjs`, `scripts/og.mjs`, `scripts/og-card.typ` & `public/og-image.png`, `public/og/`: Optional fallback Node 24+ context exporter (`just ctx <sync|diff|bundle>` for unmounted web/mobile chat or external audits) and deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`).
+- `scripts/context.mjs`, `scripts/check-privacy.mjs`, `scripts/og.mjs`, `scripts/og-card.typ` & `public/og-image.png`, `public/og/`: Optional fallback Node 24+ context exporter (`just ctx <sync|diff|bundle>`), read-only non-CV privacy scanner (`just check-privacy`), and deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`).
 - `tests/unit/robot-car-physics.test.ts` & `tests/e2e/`: Node native unit tests (`node --test`) and modular Playwright + axe browser suite (`helpers.ts`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`) across all 10 routes (zero disabled axe rules).
 - `.agents/`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`verify-and-commit`, `webapp-testing`, `rust-test-writer`), and `mcp_config.json`.
 
@@ -42,7 +42,7 @@
 ## `just` Commands
 
 - `just dev` — Start local Astro dev server.
-- `just verify` — Strictly read-only gate: Biome CI, Astro check, Node unit tests, locked Rust tests, WASM freshness check, Knip, `check-pdf` (deterministic CV PDF freshness), `check-og` (deterministic per-route OG PNG freshness), and Astro build.
+- `just verify` — Strictly read-only gate: Biome CI, Astro check, Node unit tests, locked Rust tests, WASM freshness check, Knip, `check-privacy` (non-CV PII guard), `check-pdf` (deterministic CV PDF freshness), `check-og` (deterministic per-route OG PNG freshness), and Astro build.
 - `just fix` — Apply Biome formatting and safe lint fixes.
 - `just test-ui [args]` — Build site and run Playwright + axe UI suite against `astro preview`.
 - `just wasm` — Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.

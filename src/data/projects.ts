@@ -43,6 +43,9 @@ export interface WorkPreviewImage {
 }
 
 interface ProjectWorkbenchDetails {
+  readonly benchLabel: string;
+  readonly mobileSubtitle: string;
+  readonly graphic: WorkGraphicId;
   readonly title: string;
   readonly summary: string;
   readonly specs: readonly string[];
@@ -72,6 +75,8 @@ export interface WorkSelectorItem {
 
 interface ProjectSelectorSupplement {
   readonly title?: string;
+  readonly workbenchLabel: string;
+  readonly workbenchSubtitle: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
   readonly highlightItems: readonly string[];
@@ -88,6 +93,8 @@ type CuratedProjectId = (typeof PROJECT_ORDER)[number];
 const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupplement>> = {
   "stm32-env-monitor": {
     title: "STM32L476RG Environmental Monitor",
+    workbenchLabel: "STM32L476RG",
+    workbenchSubtitle: "COE 241L · Rust-WASM Lab",
     pillSummary:
       "Bare-metal C monitor reading temperature, light, and humidity on 12-bit ADC1 to drive a 16×2 LCD, LEDs, and buzzer.",
     spotlightSummary:
@@ -107,6 +114,8 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     labId: "lab-stm32-env-monitor",
   },
   "robot-car": {
+    workbenchLabel: "Robot Car",
+    workbenchSubtitle: "NGN 110 · 2nd / 700+",
     pillSummary:
       "Led a 5-person team to 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
     spotlightSummary:
@@ -126,6 +135,8 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     labId: "lab-robot-car-sim",
   },
   "debian-home-server": {
+    workbenchLabel: "Debian Server",
+    workbenchSubtitle: "Debian 13.8 · In Progress",
     pillSummary:
       "In-progress headless Debian 13.8 server on a spare HP EliteBook running native systemd networking and rootless Podman Quadlets.",
     spotlightSummary:
@@ -189,6 +200,9 @@ export function getProjectWorkbenchDetails(
 ): ProjectWorkbenchDetails {
   if (!isCuratedProjectId(entry.id)) {
     return {
+      benchLabel: entry.data.title,
+      mobileSubtitle: `${entry.data.course ?? DOMAIN_LABELS[entry.data.domain]} · ${STATUS_LABEL[entry.data.status]}`,
+      graphic: "stm32-mcu",
       title: entry.data.title,
       summary: entry.data.summary,
       specs: entry.data.stack.slice(0, 3),
@@ -197,6 +211,9 @@ export function getProjectWorkbenchDetails(
   }
   const supplement = PROJECT_SUPPLEMENTS[entry.id];
   return {
+    benchLabel: supplement.workbenchLabel,
+    mobileSubtitle: supplement.workbenchSubtitle,
+    graphic: supplement.graphic,
     title: supplement.title ?? entry.data.title,
     summary: supplement.spotlightSummary,
     specs: supplement.highlightItems,

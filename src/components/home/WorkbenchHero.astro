@@ -38,9 +38,6 @@ interface WorkbenchPropSpec {
 interface WorkbenchProjectSlot {
   readonly id: Exclude<WorkbenchPropId, "cv-about">;
   readonly serial: string;
-  readonly benchLabel: string;
-  readonly mobileSubtitle: string;
-  readonly mobileGraphic: WorkGraphicId;
   readonly cornerClass: string;
 }
 
@@ -48,25 +45,16 @@ const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
   {
     id: "robot-car",
     serial: "01",
-    benchLabel: "Robot Car",
-    mobileSubtitle: "NGN 110 · 2nd / 700+",
-    mobileGraphic: "robot-chassis",
     cornerClass: "wb-corner-tl",
   },
   {
     id: "stm32-env-monitor",
     serial: "02",
-    benchLabel: "STM32L476RG",
-    mobileSubtitle: "COE 241L · Rust-WASM Lab",
-    mobileGraphic: "stm32-mcu",
     cornerClass: "wb-corner-tr",
   },
   {
     id: "debian-home-server",
     serial: "03",
-    benchLabel: "Debian Server",
-    mobileSubtitle: "Debian 13.8 · In Progress",
-    mobileGraphic: "server-node",
     cornerClass: "wb-corner-bl",
   },
 ];
@@ -81,6 +69,9 @@ for (const slot of WORKBENCH_PROJECT_SLOTS) {
   const details = getProjectWorkbenchDetails(entry);
   projectProps.push({
     ...slot,
+    benchLabel: details.benchLabel,
+    mobileSubtitle: details.mobileSubtitle,
+    mobileGraphic: details.graphic,
     title: details.title,
     meta: `${entry.data.course ?? DOMAIN_LABELS[entry.data.domain]} · ${STATUS_LABEL[entry.data.status]}`,
     summary: details.summary,
@@ -91,13 +82,15 @@ for (const slot of WORKBENCH_PROJECT_SLOTS) {
   });
 }
 
+const internshipTerm = PROFILE.targetRole.split(" · ")[0] ?? PROFILE.expectedGrad;
+
 const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
   ...projectProps,
   {
     id: "cv-about",
     serial: "04",
     benchLabel: "CV & About",
-    mobileSubtitle: `${PROFILE.shortInstitution} · Summer 2027`,
+    mobileSubtitle: `${PROFILE.shortInstitution} · ${internshipTerm}`,
     mobileGraphic: "cv-document",
     title: "CV & Engineering Profile",
     meta: `${PROFILE.shortInstitution} · ${PROFILE.expectedGrad.toUpperCase()}`,

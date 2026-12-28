@@ -11,7 +11,7 @@ Hard pre-commit gate. Never commit or report a task done until every relevant ch
 ## 1. Verification Ladder
 
 1. **Always:** `just verify`
-   - Read-only gate: `pnpm biome ci .`, `pnpm astro check`, `node --test tests/unit/*.test.ts`, `cargo test --locked`, release WASM freshness check against `src/assets/wasm/stm32_env_sim.wasm`, `pnpm knip`, `just check-pdf` (deterministic CV PDF freshness), `just check-og` (deterministic per-route OG PNG freshness), and `pnpm astro build`.
+   - Read-only gate: `pnpm biome ci .`, `pnpm astro check`, `node --test tests/unit/*.test.ts`, `cargo test --locked`, release WASM freshness check against `src/assets/wasm/stm32_env_sim.wasm`, `pnpm knip`, `just check-privacy` (non-CV PII guard), `just check-pdf` (deterministic CV PDF freshness), `just check-og` (deterministic per-route OG PNG freshness), and `pnpm astro build`.
    - If Biome formatting fails, run `just fix` and re-run `just verify`.
 2. **UI, theme, accessibility, layout, or CSP changes:** `just test-ui` (or `pnpm playwright test` right after `just verify`).
    - Always test built static output via `astro preview`, never `astro dev`.

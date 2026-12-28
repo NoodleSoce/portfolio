@@ -127,6 +127,18 @@ export async function waitForAnimationFrame(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 }
 
+const EMAIL_ADDRESS_PATTERN = /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i;
+const GPA_FIGURE_PATTERN = /\b[0-4]\.\d{2}\s*\/\s*4(?:\.00?)?\b|\bGPA\s*[:=]?\s*[0-4]\.\d/i;
+const UAE_PHONE_PATTERN = /\+971\b/;
+const LINKEDIN_PATTERN = /\blinkedin\b/i;
+
+export function expectNoLeakedPii(text: string, contextLabel: string): void {
+  expect(text, `Unexpected email address (${contextLabel})`).not.toMatch(EMAIL_ADDRESS_PATTERN);
+  expect(text, `Unexpected GPA figure (${contextLabel})`).not.toMatch(GPA_FIGURE_PATTERN);
+  expect(text, `Unexpected phone number (${contextLabel})`).not.toMatch(UAE_PHONE_PATTERN);
+  expect(text, `Unexpected LinkedIn reference (${contextLabel})`).not.toMatch(LINKEDIN_PATTERN);
+}
+
 export async function expectNoHorizontalOverflow(page: Page, message?: string): Promise<void> {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth,
