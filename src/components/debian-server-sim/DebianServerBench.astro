@@ -1,0 +1,1194 @@
+---
+import CornerMarks from "@components/ui/CornerMarks.astro";
+import { DEFAULT_TOGGLES, evaluateScenario, SCENARIOS } from "@scripts/debian-server-sim/model";
+import { computeTopologyLayout, DEFAULT_TOPOLOGY } from "@scripts/debian-server-sim/topology";
+
+const layout = computeTopologyLayout(DEFAULT_TOPOLOGY);
+const initialSnap = evaluateScenario("zero-port-request", DEFAULT_TOGGLES, DEFAULT_TOPOLOGY);
+const initialNode = layout.nodeById.get(initialSnap.selectedNodeId);
+
+const hostCoreFrame = layout.layers.find((layer) => layer.id === "host-core");
+const workloadsFrame = layout.layers.find((layer) => layer.id === "workloads");
+const externalFrame = layout.layers.find((layer) => layer.id === "external");
+---
+
+<section
+  class="ds-bench not-prose relative rounded-card border p-4 sm:p-5"
+  data-debian-server-bench
+  data-bench-state="initializing"
+  data-scenario={initialSnap.scenarioId}
+  data-outcome-tone={initialSnap.outcomeTone}
+  data-reduced-motion="false"
+  aria-label="Debian Home Server Architecture and Failure-Mode Lab"
+>
+  <CornerMarks />
+
+  <!-- Zone 1: Status Strip + 5 Guided Scenarios + 3 Architecture Toggles -->
+  <div class="ds-panel ds-border-subtle space-y-3 rounded-md border p-3 sm:p-4">
+    <div
+      class="ds-border-subtle flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b pb-3 font-mono text-xs"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="ds-accent-text font-medium tracking-wider">
+          {`SYSTEMS // ${DEFAULT_TOPOLOGY.hostTitle}`}
+        </span>
+        <span class="ds-honesty-badge rounded-sm border px-2 py-0.5 font-medium tracking-wider">
+          MODELED ARCHITECTURE · LIVE TELEMETRY TBD
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          data-outcome-badge
+          data-tone={initialSnap.outcomeTone}
+          class="ds-outcome-badge rounded-sm border px-2 py-0.5 font-medium uppercase tracking-wider"
+        >
+          {initialSnap.outcomeBadge}
+        </span>
+        <span
+          data-bench-status
+          data-state="loading"
+          class="ds-status-pill ds-border-subtle rounded-sm border px-2 py-0.5 text-ink-secondary"
+        >
+          INITIALIZING...
+        </span>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <p class="font-mono text-xs uppercase tracking-wider text-ink-secondary">Guided Scenarios</p>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {SCENARIOS.map((scenario) => {
+          const active = scenario.id === initialSnap.scenarioId;
+          return (
+            <button
+              type="button"
+              data-scenario-btn={scenario.id}
+              data-active={active ? "true" : "false"}
+              aria-pressed={active ? "true" : "false"}
+              class="ds-btn ds-border-subtle inline-flex min-h-11 items-center justify-start gap-2 rounded-control border px-3 py-2 text-left font-mono text-xs leading-tight"
+            >
+              <span class="ds-btn-serial shrink-0 font-semibold tabular-nums">
+                {scenario.serial}
+              </span>
+              <span class="font-medium">{scenario.shortLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
+    <div class="ds-border-subtle space-y-2 border-t pt-3">
+      <p class="font-mono text-xs uppercase tracking-wider text-ink-secondary">
+        Architecture Toggles
+      </p>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <button
+          type="button"
+          data-toggle="crowdsec"
+          data-active="true"
+          aria-pressed="true"
+          class="ds-toggle-btn ds-border-subtle flex min-h-11 items-center justify-between gap-2 rounded-control border px-3 py-2 font-mono text-xs"
+        >
+          <span class="text-ink-secondary">CrowdSec Bouncer</span>
+          <span data-toggle-val class="ds-toggle-val font-semibold">Enabled</span>
+        </button>
+
+        <button
+          type="button"
+          data-toggle="journald"
+          data-active="true"
+          aria-pressed="true"
+          class="ds-toggle-btn ds-border-subtle flex min-h-11 items-center justify-between gap-2 rounded-control border px-3 py-2 font-mono text-xs"
+        >
+          <span class="text-ink-secondary">journald Cap</span>
+          <span data-toggle-val class="ds-toggle-val font-semibold">200M Cap</span>
+        </button>
+
+        <button
+          type="button"
+          data-toggle="pi5"
+          data-active="false"
+          aria-pressed="false"
+          class="ds-toggle-btn ds-border-subtle flex min-h-11 items-center justify-between gap-2 rounded-control border px-3 py-2 font-mono text-xs"
+        >
+          <span class="text-ink-secondary">Monitoring Node</span>
+          <span data-toggle-val class="ds-toggle-val font-semibold">Single-Node</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zone 2: Interactive Token-Driven SVG Topology + Trace & Node Inspector -->
+  <div class="mt-4 grid gap-4 lg:grid-cols-12">
+    <!-- Left / Main: Inline SVG Architecture Diagram + Modeled Metrics Strip -->
+    <div
+      class="ds-panel ds-border-subtle flex min-w-0 flex-col justify-between gap-3 rounded-md border p-3 sm:p-4 lg:col-span-8"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-0.5">
+          <p class="font-mono text-xs font-medium uppercase tracking-wider text-ink-primary">
+            Interactive Architecture Topology
+          </p>
+          <p class="font-mono text-xs text-ink-secondary">
+            Click or focus any node and press Enter to inspect its role and failure impact.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-step-prev
+            class="ds-btn ds-border-subtle inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border px-3 font-mono text-xs font-medium"
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            data-step-next
+            class="ds-btn ds-border-subtle inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border px-3 font-mono text-xs font-medium"
+          >
+            Next
+          </button>
+          <button
+            type="button"
+            data-step-replay
+            class="ds-btn ds-border-subtle inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border px-3 font-mono text-xs font-medium"
+          >
+            Replay
+          </button>
+          <span
+            data-step-counter
+            class="ds-border-subtle ds-well inline-flex min-h-11 items-center rounded-control border px-2.5 font-mono text-xs font-medium tabular-nums text-ink-secondary"
+          >
+            {`STEP ${initialSnap.stepIndex + 1} / ${initialSnap.stepCount}`}
+          </span>
+        </div>
+      </div>
+
+      <!-- Scroll-safe responsive SVG canvas (zero page horizontal overflow) -->
+      <div class="ds-svg-shell ds-border-subtle overflow-x-auto rounded-md border p-2">
+        <svg
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          class="ds-svg block h-auto w-full"
+          aria-labelledby="ds-topology-title"
+        >
+          <title id="ds-topology-title">
+            Interactive Debian home server topology with selectable service nodes
+          </title>
+          <defs>
+            <marker
+              id="ds-arrow-active"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ds-arrow-active"></path>
+            </marker>
+            <marker
+              id="ds-arrow-blocked"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ds-arrow-warn"></path>
+            </marker>
+            <marker
+              id="ds-arrow-fault"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ds-arrow-danger"></path>
+            </marker>
+            <marker
+              id="ds-arrow-recovery"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ds-arrow-ok"></path>
+            </marker>
+            <marker
+              id="ds-arrow-alert"
+              viewBox="0 0 10 10"
+              refX="8.5"
+              refY="5"
+              markerWidth="6"
+              markerHeight="6"
+              orient="auto-start-reverse"
+            >
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="ds-arrow-warn"></path>
+            </marker>
+          </defs>
+
+          <!-- Top column headers -->
+          <text x="18" y="18" class="ds-svg-band">OUTSIDE</text>
+          <text x={layout.natBoundaryX} y="18" text-anchor="middle" class="ds-svg-band ds-svg-warn">
+            NAT · 0 PORTS
+          </text>
+          <text
+            x={layout.hostFrame.x + layout.hostFrame.width / 2}
+            y="18"
+            text-anchor="middle"
+            class="ds-svg-band ds-svg-accent"
+          >
+            {DEFAULT_TOPOLOGY.hardwareSpec}
+          </text>
+
+          <!-- Vertical NAT boundary line -->
+          <line
+            x1={layout.natBoundaryX}
+            y1={layout.hostFrame.y}
+            x2={layout.natBoundaryX}
+            y2={layout.hostFrame.y + layout.hostFrame.height}
+            class="ds-nat-line"
+          ></line>
+
+          <!-- Primary Host Frame -->
+          <rect
+            x={layout.hostFrame.x}
+            y={layout.hostFrame.y}
+            width={layout.hostFrame.width}
+            height={layout.hostFrame.height}
+            rx="6"
+            class="ds-host-frame"
+          ></rect>
+          <text x={layout.hostFrame.x + 14} y={layout.hostFrame.y + 20} class="ds-host-title">
+            {DEFAULT_TOPOLOGY.hostTitle}
+          </text>
+
+          <!-- Host Core Layer Frame -->
+          {hostCoreFrame && (
+            <g
+              data-layer-frame="host-core"
+              data-platform={hostCoreFrame.platform ?? "debian-systemd"}
+            >
+              <rect
+                x={hostCoreFrame.x}
+                y={hostCoreFrame.y}
+                width={hostCoreFrame.width}
+                height={hostCoreFrame.height}
+                rx="5"
+                class="ds-layer-frame"
+              ></rect>
+              <text x={hostCoreFrame.x + 12} y={hostCoreFrame.y + 21} class="ds-layer-title">
+                {`${hostCoreFrame.shortLabel} · ${hostCoreFrame.label}`}
+              </text>
+            </g>
+          )}
+
+          <!-- Workloads Layer Frame -->
+          {workloadsFrame && (
+            <g data-layer-frame="workloads">
+              <rect
+                x={workloadsFrame.x}
+                y={workloadsFrame.y}
+                width={workloadsFrame.width}
+                height={workloadsFrame.height}
+                rx="5"
+                class="ds-layer-frame"
+              ></rect>
+              <text x={workloadsFrame.x + 12} y={workloadsFrame.y + 21} class="ds-layer-title">
+                {`${workloadsFrame.shortLabel} · ${workloadsFrame.label}`}
+              </text>
+              <text
+                x={workloadsFrame.x + 12}
+                y={workloadsFrame.y + workloadsFrame.height - 14}
+                class="ds-layer-footnote"
+              >
+                Unprivileged containers · podman-auto-update rollback
+              </text>
+            </g>
+          )}
+
+          <!-- Optional External Layer Frame (Planned Pi 5) -->
+          {externalFrame && (
+            <g data-layer-frame="external" data-enabled="false">
+              <rect
+                x={externalFrame.x}
+                y={externalFrame.y}
+                width={externalFrame.width}
+                height={externalFrame.height}
+                rx="5"
+                class="ds-layer-frame ds-layer-external"
+              ></rect>
+              <text
+                x={externalFrame.x + 14}
+                y={externalFrame.y + 21}
+                class="ds-layer-title ds-layer-title-ext"
+              >
+                {`${externalFrame.shortLabel} · ${externalFrame.label}`}
+              </text>
+              <text
+                data-external-status
+                x={externalFrame.x + 300}
+                y={externalFrame.y + 64}
+                class="ds-layer-footnote"
+              >
+                SINGLE-NODE BASELINE · PLANNED PI 5 MONITOR DETACHED
+              </text>
+            </g>
+          )}
+
+          <!-- Static structural edges -->
+          <g class="ds-static-edges" aria-hidden="true">
+            {layout.edges.map((edge) => (
+              <path d={edge.d} class="ds-edge-base" data-edge-kind={edge.kind}></path>
+            ))}
+          </g>
+
+          <!-- Dynamic active scenario hop overlays -->
+          <g data-active-hops aria-hidden="true"></g>
+
+          <!-- Animated packet indicator (hidden under prefers-reduced-motion) -->
+          <g data-packet-group data-tone="active" visibility="hidden" aria-hidden="true">
+            <circle data-packet-halo cx="0" cy="0" r="8.5" class="ds-packet-halo"></circle>
+            <circle data-packet-dot cx="0" cy="0" r="4.5" class="ds-packet-dot"></circle>
+          </g>
+
+          <!-- Declarative interactive service and boundary nodes -->
+          {layout.nodes.map((node) => {
+            const status = initialSnap.nodeStatuses[node.id] ?? "healthy";
+            const selected = initialSnap.selectedNodeId === node.id;
+            return (
+              <a
+                href="#ds-node-inspector"
+                class="ds-node"
+                data-node-id={node.id}
+                data-layer={node.layer}
+                data-status={status}
+                data-selected={String(selected)}
+                aria-current={selected ? "true" : undefined}
+              >
+                <desc data-node-desc>{`Status: ${status}`}</desc>
+                <rect
+                  x={node.x}
+                  y={node.y}
+                  width={node.width}
+                  height={node.height}
+                  rx="4"
+                  class="ds-node-rect"
+                ></rect>
+                <circle
+                  cx={node.x + node.width - 12}
+                  cy={node.y + 14}
+                  r="4"
+                  class="ds-node-dot"
+                ></circle>
+                <text x={node.x + 10} y={node.y + 24} class="ds-node-title">
+                  {node.label}
+                </text>
+                <text x={node.x + 10} y={node.y + 44} class="ds-node-role">
+                  {node.shortRole}
+                </text>
+              </a>
+            );
+          })}
+        </svg>
+      </div>
+
+      <!-- Legend strip -->
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 font-mono text-xs text-ink-secondary"
+      >
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="ds-swatch ds-swatch-ok shrink-0" aria-hidden="true"></span>
+            <span>Healthy / Recovered</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="ds-swatch ds-swatch-active shrink-0" aria-hidden="true"></span>
+            <span>Active Hop</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="ds-swatch ds-swatch-warn shrink-0" aria-hidden="true"></span>
+            <span>Blocked / Alert</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="ds-swatch ds-swatch-danger shrink-0" aria-hidden="true"></span>
+            <span>Fault / Freeze / LUKS</span>
+          </span>
+        </div>
+        <span>0 Open Router Ports</span>
+      </div>
+
+      <!-- 4-Stat Modeled Telemetry Strip -->
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="ds-well ds-border-subtle rounded-md border p-2.5 font-mono">
+          <p class="text-xs uppercase tracking-wider text-ink-muted">Ingress</p>
+          <p data-metric="ingress" class="mt-1 text-xs font-semibold tabular-nums text-ink-primary">
+            {initialSnap.ingressSummary}
+          </p>
+        </div>
+
+        <div class="ds-well ds-border-subtle rounded-md border p-2.5 font-mono">
+          <p class="text-xs uppercase tracking-wider text-ink-muted">Host Core</p>
+          <p data-metric="host" class="mt-1 text-xs font-semibold tabular-nums text-ink-primary">
+            {initialSnap.hostCoreSummary}
+          </p>
+        </div>
+
+        <div class="ds-well ds-border-subtle rounded-md border p-2.5 font-mono">
+          <p class="text-xs uppercase tracking-wider text-ink-muted">Modeled SSD Log Fill</p>
+          <p data-metric="ssd" class="mt-1 text-xs font-semibold tabular-nums text-ink-primary">
+            {initialSnap.ssdUsedLabel}
+          </p>
+          <svg
+            class="mt-1.5 block h-2 w-full"
+            viewBox="0 0 100 8"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <rect x="0" y="0" width="100" height="8" rx="1.5" class="ds-ssd-track"></rect>
+            <rect
+              data-ssd-bar
+              data-level="ok"
+              x="0"
+              y="0"
+              width={String(Math.max(2, initialSnap.ssdFillPct))}
+              height="8"
+              rx="1.5"
+              class="ds-ssd-fill"
+            ></rect>
+          </svg>
+        </div>
+
+        <div class="ds-well ds-border-subtle rounded-md border p-2.5 font-mono">
+          <p class="text-xs uppercase tracking-wider text-ink-muted">Alert Path</p>
+          <p data-metric="alert" class="mt-1 text-xs font-semibold tabular-nums text-ink-primary">
+            {initialSnap.alertSummary}
+          </p>
+        </div>
+      </div>
+
+      <p
+        data-telemetry-notice
+        hidden
+        class="ds-notice-banner rounded-md border px-3 py-2 font-mono text-xs"
+      ></p>
+    </div>
+
+    <!-- Right Column: Step-by-Step Trace + Selected Node Inspector -->
+    <div class="flex min-w-0 flex-col gap-4 lg:col-span-4">
+      <!-- Step-by-Step Trace Card -->
+      <div class="ds-panel ds-border-subtle flex flex-col gap-3 rounded-md border p-3 sm:p-4">
+        <div class="space-y-1">
+          <p class="font-mono text-xs uppercase tracking-wider text-ink-muted">
+            Step-by-Step Trace
+          </p>
+          <h2 data-scenario-title class="text-sm font-semibold leading-snug text-ink-primary">
+            {`${initialSnap.scenario.serial} · ${initialSnap.scenario.title}`}
+          </h2>
+          <p data-scenario-verdict class="text-xs leading-relaxed text-ink-secondary">
+            {initialSnap.verdict}
+          </p>
+        </div>
+
+        <ol data-trace-list class="space-y-2">
+          {initialSnap.steps.map((step) => {
+            const isCurrent = step.index === initialSnap.stepIndex;
+            return (
+              <li>
+                <button
+                  type="button"
+                  data-step-index={step.index}
+                  data-active={isCurrent ? "true" : "false"}
+                  data-reached="true"
+                  aria-pressed={isCurrent ? "true" : "false"}
+                  class="ds-step-btn flex min-h-11 w-full items-start gap-2.5 rounded-control border px-3 py-2 text-left transition-colors"
+                >
+                  <span class="ds-step-num shrink-0 pt-0.5 font-mono text-xs font-semibold tabular-nums">
+                    {String(step.index + 1).padStart(2, "0")}
+                  </span>
+                  <span class="min-w-0 flex-1 space-y-0.5">
+                    <span class="block text-xs font-semibold leading-snug text-ink-primary">
+                      {step.title}
+                    </span>
+                    <span class="block text-xs leading-relaxed text-ink-secondary">
+                      {step.summary}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <!-- Selected Node Inspector -->
+      <div
+        id="ds-node-inspector"
+        data-node-inspector
+        class="ds-panel ds-border-subtle space-y-2.5 rounded-md border p-3 sm:p-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-mono text-xs uppercase tracking-wider text-ink-muted">Node Inspector</p>
+          <span
+            data-inspect-status
+            data-status={initialSnap.nodeStatuses[initialSnap.selectedNodeId] ?? "healthy"}
+            class="ds-inspect-status rounded-sm border px-2 py-0.5 font-mono text-xs font-semibold uppercase"
+          >
+            ACTIVE HOP
+          </span>
+        </div>
+
+        <div class="space-y-1">
+          <h3 data-inspect-label class="text-base font-semibold leading-snug text-ink-primary">
+            {initialNode?.label ?? "Forgejo"}
+          </h3>
+          <p data-inspect-layer class="font-mono text-xs text-accent-text">
+            {initialNode?.layerLabel ?? "Rootless Podman Quadlets"}
+          </p>
+          <p data-inspect-unit class="font-mono text-xs text-ink-muted">
+            {initialNode?.unitHint ?? ""}
+          </p>
+        </div>
+
+        <p data-inspect-details class="text-xs leading-relaxed text-ink-secondary">
+          {initialNode?.details ?? ""}
+        </p>
+
+        <div class="ds-well ds-border-subtle space-y-1 rounded-sm border p-2.5">
+          <p class="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
+            Scenario State
+          </p>
+          <p data-inspect-note class="text-xs leading-relaxed text-ink-primary">
+            {initialSnap.nodeNotes[initialSnap.selectedNodeId] ?? ""}
+          </p>
+        </div>
+
+        <p data-inspect-resilience class="font-mono text-xs leading-relaxed text-ink-secondary">
+          {initialNode?.failureImpact ?? ""}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen-reader live summary -->
+  <p class="sr-only" role="status" aria-live="polite" data-bench-live></p>
+
+  <!-- Zone 3: Collapsed-by-Default Architectural Assumptions & TBD Telemetry Honesty -->
+  <details
+    data-assumptions-details
+    class="ds-assumptions-details ds-panel ds-border-subtle mt-4 overflow-hidden rounded-card border font-mono"
+  >
+    <summary
+      class="ds-assumptions-summary flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:px-4"
+    >
+      <span class="flex items-center gap-2 font-medium tracking-wider text-ink-primary">
+        <span class="ds-assumptions-chevron" aria-hidden="true">&#9656;</span>
+        <span>Architectural Assumptions &amp; TBD Telemetry Boundaries</span>
+      </span>
+      <span class="text-ink-muted">Modeled failure states vs. unmeasured EliteBook telemetry</span>
+    </summary>
+
+    <div class="ds-border-subtle grid gap-3 border-t p-3 text-xs sm:p-4 md:grid-cols-3">
+      <div class="ds-well ds-border-subtle space-y-1.5 rounded-sm border p-3">
+        <p class="font-semibold uppercase tracking-wider text-ink-primary">
+          Live EliteBook Telemetry: TBD
+        </p>
+        <p class="font-sans leading-relaxed text-ink-secondary">
+          Idle wall power, peak wall power, CPU package idle power, full-stack idle RAM, restic
+          restore time, battery hold time, and the EliteBook SSD freeze root cause remain TBD until
+          measured post-install on the physical i5-8265U laptop.
+        </p>
+      </div>
+
+      <div class="ds-well ds-border-subtle space-y-1.5 rounded-sm border p-3">
+        <p class="font-semibold uppercase tracking-wider text-ink-primary">
+          Declarative Config Design
+        </p>
+        <p class="font-sans leading-relaxed text-ink-secondary">
+          Layers and services live in topology.ts rather than hardcoded SVG coordinates. Removing
+          optional services such as Uptime Kuma or changing the host-core platform from Debian
+          systemd to Proxmox VE updates the SVG layout and scenario outputs automatically.
+        </p>
+      </div>
+
+      <div class="ds-well ds-border-subtle space-y-1.5 rounded-sm border p-3">
+        <p class="font-semibold uppercase tracking-wider text-ink-primary">
+          Deterministic Model Scope
+        </p>
+        <p class="font-sans leading-relaxed text-ink-secondary">
+          CrowdSec HTTP 403 bans, podman-auto-update rollbacks, the 200M vs. uncapped journald flood
+          curve, and planned Pi 5 external ntfy alerts are deterministic behavioral models meant to
+          illustrate fault isolation rather than live host captures.
+        </p>
+      </div>
+    </div>
+  </details>
+</section>
+
+<script>
+import { mountDebianServerBenches } from "@scripts/debian-server-sim/controller";
+
+mountDebianServerBenches();
+</script>
+
+<style>
+.ds-bench {
+  --ds-surface: light-dark(var(--bg-surface), var(--bench-screen));
+  --ds-panel: light-dark(
+    var(--bg-elevated),
+    color-mix(in oklab, var(--bench-screen) 86%, oklch(0.08 0.004 80))
+  );
+  --ds-well: light-dark(var(--bg-surface), oklch(0.115 0.005 80));
+  --ds-control: light-dark(var(--bg-surface), oklch(0.16 0.006 80));
+  --ds-border: light-dark(var(--border-strong), var(--bench-grid));
+  --ds-border-subtle: light-dark(var(--border-subtle), var(--bench-grid));
+
+  --ds-ok: light-dark(oklch(0.42 0.08 178), oklch(0.79 0.13 182));
+  --ds-active: light-dark(oklch(0.44 0.11 235), oklch(0.79 0.11 235));
+  --ds-warn: light-dark(oklch(0.45 0.14 40), oklch(0.78 0.15 45));
+  --ds-danger: light-dark(oklch(0.45 0.16 24), oklch(0.78 0.13 24));
+
+  border-color: var(--ds-border);
+  background-color: var(--ds-surface);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--ds-border) 30%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--ds-border) 30%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 1.5rem 1.5rem;
+}
+
+.ds-panel {
+  background-color: var(--ds-panel);
+}
+
+.ds-well {
+  background-color: var(--ds-well);
+}
+
+.ds-border-subtle {
+  border-color: var(--ds-border-subtle);
+}
+
+.ds-accent-text {
+  color: var(--ds-active);
+}
+
+.ds-honesty-badge {
+  border-color: color-mix(in oklab, var(--ds-warn) 55%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-warn) 10%, var(--ds-panel));
+  color: var(--text-primary);
+}
+
+.ds-status-pill {
+  background-color: var(--ds-panel);
+}
+
+.ds-status-pill[data-state="ready"] {
+  border-color: color-mix(in oklab, var(--ds-ok) 55%, var(--ds-border-subtle));
+  color: var(--ds-ok);
+}
+
+.ds-outcome-badge {
+  border-color: var(--ds-border-subtle);
+  background-color: var(--ds-panel);
+  color: var(--text-primary);
+}
+
+.ds-outcome-badge[data-tone="ok"] {
+  border-color: color-mix(in oklab, var(--ds-ok) 65%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-ok) 12%, var(--ds-panel));
+  color: var(--ds-ok);
+}
+
+.ds-outcome-badge[data-tone="warn"] {
+  border-color: color-mix(in oklab, var(--ds-warn) 65%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-warn) 12%, var(--ds-panel));
+  color: var(--ds-warn);
+}
+
+.ds-outcome-badge[data-tone="danger"] {
+  border-color: color-mix(in oklab, var(--ds-danger) 68%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-danger) 12%, var(--ds-panel));
+  color: var(--ds-danger);
+}
+
+/* Scenario & transport buttons */
+.ds-btn,
+.ds-toggle-btn {
+  background-color: var(--ds-control);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.ds-btn:hover,
+.ds-toggle-btn:hover {
+  border-color: var(--ds-active);
+  background-color: color-mix(in oklab, var(--ds-active) 10%, var(--ds-control));
+}
+
+.ds-btn[data-active="true"] {
+  border-color: var(--ds-active);
+  background-color: color-mix(in oklab, var(--ds-active) 14%, var(--ds-control));
+}
+
+.ds-btn-serial {
+  color: var(--text-muted);
+}
+
+.ds-btn[data-active="true"] .ds-btn-serial {
+  color: var(--ds-active);
+}
+
+.ds-toggle-btn[data-active="true"] {
+  border-color: color-mix(in oklab, var(--ds-ok) 65%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-ok) 10%, var(--ds-control));
+}
+
+.ds-toggle-val {
+  color: var(--text-secondary);
+}
+
+.ds-toggle-btn[data-active="true"] .ds-toggle-val {
+  color: var(--ds-ok);
+}
+
+.ds-toggle-btn[data-toggle="crowdsec"][data-active="false"] .ds-toggle-val,
+.ds-toggle-btn[data-toggle="journald"][data-active="false"] .ds-toggle-val {
+  color: var(--ds-warn);
+}
+
+/* SVG container & diagram styling */
+.ds-svg-shell {
+  background-color: var(--ds-well);
+}
+
+.ds-svg {
+  min-width: 760px;
+}
+
+.ds-svg-band {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.ds-svg-accent {
+  fill: var(--ds-active);
+}
+
+.ds-svg-warn {
+  fill: var(--ds-warn);
+}
+
+.ds-nat-line {
+  stroke: var(--ds-warn);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.4;
+}
+
+.ds-host-frame {
+  fill: var(--bg-canvas);
+  stroke: var(--ds-active);
+  stroke-width: 1.5;
+}
+
+.ds-host-title {
+  fill: var(--ds-active);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.ds-layer-frame {
+  fill: var(--bg-surface);
+  stroke: var(--ds-border-subtle);
+  stroke-width: 1;
+}
+
+.ds-layer-external {
+  stroke: var(--border-strong);
+  stroke-dasharray: 6 4;
+  stroke-width: 1.25;
+}
+
+[data-layer-frame="external"][data-enabled="true"] .ds-layer-external {
+  stroke: var(--ds-ok);
+  stroke-dasharray: none;
+  stroke-width: 1.5;
+}
+
+.ds-layer-title {
+  fill: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ds-layer-title-ext {
+  fill: var(--ds-warn);
+}
+
+[data-layer-frame="external"][data-enabled="true"] .ds-layer-title-ext {
+  fill: var(--ds-ok);
+}
+
+.ds-layer-footnote {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.ds-edge-base {
+  fill: none;
+  stroke: color-mix(in oklab, var(--border-strong) 48%, transparent);
+  stroke-width: 1.2;
+}
+
+.ds-edge-base[data-edge-kind="external"] {
+  stroke-dasharray: 4 3;
+}
+
+.ds-hop-path {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ds-hop-path[data-tone="active"] {
+  stroke: var(--ds-active);
+}
+
+.ds-hop-path[data-tone="blocked"],
+.ds-hop-path[data-tone="alert"] {
+  stroke: var(--ds-warn);
+}
+
+.ds-hop-path[data-tone="fault"] {
+  stroke: var(--ds-danger);
+}
+
+.ds-hop-path[data-tone="recovery"] {
+  stroke: var(--ds-ok);
+}
+
+.ds-arrow-active {
+  fill: var(--ds-active);
+}
+
+.ds-arrow-ok {
+  fill: var(--ds-ok);
+}
+
+.ds-arrow-warn {
+  fill: var(--ds-warn);
+}
+
+.ds-arrow-danger {
+  fill: var(--ds-danger);
+}
+
+.ds-packet-dot {
+  fill: var(--ds-active);
+}
+
+.ds-packet-halo {
+  fill: color-mix(in oklab, var(--ds-active) 28%, transparent);
+}
+
+[data-packet-group][data-tone="blocked"] .ds-packet-dot,
+[data-packet-group][data-tone="alert"] .ds-packet-dot {
+  fill: var(--ds-warn);
+}
+
+[data-packet-group][data-tone="blocked"] .ds-packet-halo,
+[data-packet-group][data-tone="alert"] .ds-packet-halo {
+  fill: color-mix(in oklab, var(--ds-warn) 28%, transparent);
+}
+
+[data-packet-group][data-tone="fault"] .ds-packet-dot {
+  fill: var(--ds-danger);
+}
+
+[data-packet-group][data-tone="fault"] .ds-packet-halo {
+  fill: color-mix(in oklab, var(--ds-danger) 28%, transparent);
+}
+
+[data-packet-group][data-tone="recovery"] .ds-packet-dot {
+  fill: var(--ds-ok);
+}
+
+[data-packet-group][data-tone="recovery"] .ds-packet-halo {
+  fill: color-mix(in oklab, var(--ds-ok) 28%, transparent);
+}
+
+/* Interactive SVG service cards */
+.ds-node {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ds-node-rect {
+  fill: var(--bg-elevated);
+  stroke: var(--ds-border-subtle);
+  stroke-width: 1.2;
+  transition:
+    fill 140ms ease,
+    stroke 140ms ease,
+    stroke-width 140ms ease;
+}
+
+.ds-node:focus-visible {
+  outline: none;
+}
+
+.ds-node:hover .ds-node-rect {
+  stroke: var(--ds-active);
+}
+
+.ds-node[data-selected="true"] .ds-node-rect {
+  stroke-width: 2.25;
+}
+
+.ds-node:focus-visible .ds-node-rect {
+  stroke: var(--accent-primary);
+  stroke-width: 2.5;
+}
+
+.ds-node-dot {
+  fill: var(--ds-ok);
+}
+
+.ds-node[data-status="active"] .ds-node-rect {
+  fill: color-mix(in oklab, var(--ds-active) 12%, var(--bg-elevated));
+  stroke: var(--ds-active);
+}
+
+.ds-node[data-status="active"] .ds-node-dot {
+  fill: var(--ds-active);
+}
+
+.ds-node[data-status="shielded"] .ds-node-rect,
+.ds-node[data-status="recovering"] .ds-node-rect {
+  fill: color-mix(in oklab, var(--ds-ok) 11%, var(--bg-elevated));
+  stroke: var(--ds-ok);
+}
+
+.ds-node[data-status="shielded"] .ds-node-dot,
+.ds-node[data-status="recovering"] .ds-node-dot {
+  fill: var(--ds-ok);
+}
+
+.ds-node[data-status="blocked"] .ds-node-rect,
+.ds-node[data-status="alerting"] .ds-node-rect {
+  fill: color-mix(in oklab, var(--ds-warn) 14%, var(--bg-elevated));
+  stroke: var(--ds-warn);
+}
+
+.ds-node[data-status="blocked"] .ds-node-dot,
+.ds-node[data-status="alerting"] .ds-node-dot {
+  fill: var(--ds-warn);
+}
+
+.ds-node[data-status="faulted"] .ds-node-rect,
+.ds-node[data-status="frozen"] .ds-node-rect,
+.ds-node[data-status="locked"] .ds-node-rect {
+  fill: color-mix(in oklab, var(--ds-danger) 14%, var(--bg-elevated));
+  stroke: var(--ds-danger);
+}
+
+.ds-node[data-status="faulted"] .ds-node-dot,
+.ds-node[data-status="frozen"] .ds-node-dot,
+.ds-node[data-status="locked"] .ds-node-dot {
+  fill: var(--ds-danger);
+}
+
+.ds-node[data-status="bypassed"] .ds-node-rect,
+.ds-node[data-status="offline"] .ds-node-rect {
+  fill: var(--bg-surface);
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+}
+
+.ds-node[data-status="bypassed"] .ds-node-dot,
+.ds-node[data-status="offline"] .ds-node-dot {
+  fill: var(--text-muted);
+}
+
+.ds-node-title {
+  fill: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ds-node-role {
+  fill: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+/* Legend swatches & SSD meter */
+.ds-swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+}
+
+.ds-swatch-ok {
+  background-color: var(--ds-ok);
+}
+
+.ds-swatch-active {
+  background-color: var(--ds-active);
+}
+
+.ds-swatch-warn {
+  background-color: var(--ds-warn);
+}
+
+.ds-swatch-danger {
+  background-color: var(--ds-danger);
+}
+
+.ds-ssd-track {
+  fill: color-mix(in oklab, var(--ds-border-subtle) 55%, var(--bg-canvas));
+}
+
+.ds-ssd-fill {
+  fill: var(--ds-ok);
+}
+
+.ds-ssd-fill[data-level="warn"] {
+  fill: var(--ds-warn);
+}
+
+.ds-ssd-fill[data-level="danger"] {
+  fill: var(--ds-danger);
+}
+
+.ds-notice-banner {
+  border-color: color-mix(in oklab, var(--ds-warn) 55%, var(--ds-border-subtle));
+  background-color: color-mix(in oklab, var(--ds-warn) 10%, var(--ds-panel));
+  color: var(--text-primary);
+}
+
+/* Step trace buttons */
+.ds-step-btn {
+  border-color: var(--ds-border-subtle);
+  background-color: var(--ds-well);
+  cursor: pointer;
+}
+
+.ds-step-btn:hover {
+  border-color: var(--ds-active);
+}
+
+.ds-step-btn[data-active="true"] {
+  border-color: var(--ds-active);
+  background-color: color-mix(in oklab, var(--ds-active) 12%, var(--ds-panel));
+}
+
+.ds-step-num {
+  color: var(--text-muted);
+}
+
+.ds-step-btn[data-active="true"] .ds-step-num {
+  color: var(--ds-active);
+}
+
+/* Node inspector status pill */
+.ds-inspect-status {
+  border-color: var(--ds-border-subtle);
+  background-color: var(--ds-well);
+  color: var(--text-secondary);
+}
+
+.ds-inspect-status[data-status="healthy"],
+.ds-inspect-status[data-status="shielded"],
+.ds-inspect-status[data-status="recovering"] {
+  border-color: color-mix(in oklab, var(--ds-ok) 65%, var(--ds-border-subtle));
+  color: var(--ds-ok);
+}
+
+.ds-inspect-status[data-status="active"] {
+  border-color: color-mix(in oklab, var(--ds-active) 65%, var(--ds-border-subtle));
+  color: var(--ds-active);
+}
+
+.ds-inspect-status[data-status="blocked"],
+.ds-inspect-status[data-status="alerting"] {
+  border-color: color-mix(in oklab, var(--ds-warn) 65%, var(--ds-border-subtle));
+  color: var(--ds-warn);
+}
+
+.ds-inspect-status[data-status="faulted"],
+.ds-inspect-status[data-status="frozen"],
+.ds-inspect-status[data-status="locked"] {
+  border-color: color-mix(in oklab, var(--ds-danger) 68%, var(--ds-border-subtle));
+  color: var(--ds-danger);
+}
+
+/* Collapsed assumptions drawer */
+.ds-assumptions-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ds-assumptions-summary {
+  transition: background-color 140ms ease;
+}
+
+.ds-assumptions-summary:hover {
+  background-color: color-mix(in oklab, var(--ds-active) 8%, var(--ds-panel));
+}
+
+.ds-assumptions-summary:focus-visible {
+  outline: 2px solid var(--ds-active);
+  outline-offset: -2px;
+}
+
+.ds-assumptions-chevron {
+  display: inline-block;
+  color: var(--ds-active);
+  transition: transform 140ms ease;
+}
+
+.ds-assumptions-details[open] .ds-assumptions-chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-btn,
+  .ds-toggle-btn,
+  .ds-node-rect,
+  .ds-assumptions-summary,
+  .ds-assumptions-chevron {
+    transition: none;
+  }
+}
+</style>

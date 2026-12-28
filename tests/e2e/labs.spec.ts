@@ -255,6 +255,7 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
     expect(labCardHues).toEqual([
       { href: "/labs/stm32-env-monitor", hue: "178" },
       { href: "/labs/robot-car-sim", hue: "38" },
+      { href: "/labs/debian-home-server", hue: "235" },
     ]);
 
     const measureHeaderMetrics = async (route: string) => {
@@ -283,11 +284,13 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
     const indexMetrics = await measureHeaderMetrics("/labs");
     const stm32Metrics = await measureHeaderMetrics("/labs/stm32-env-monitor");
     const robotMetrics = await measureHeaderMetrics("/labs/robot-car-sim");
+    const debianMetrics = await measureHeaderMetrics("/labs/debian-home-server");
 
     expect(stm32Metrics.domainHue).toBe("178");
     expect(robotMetrics.domainHue).toBe("38");
+    expect(debianMetrics.domainHue).toBe("235");
 
-    for (const metrics of [stm32Metrics, robotMetrics]) {
+    for (const metrics of [stm32Metrics, robotMetrics, debianMetrics]) {
       expect(metrics.h1FontSize).toBe(indexMetrics.h1FontSize);
       expect(metrics.h1LineHeight).toBe(indexMetrics.h1LineHeight);
       expect(metrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
@@ -297,4 +300,132 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
       expect(metrics.padRight).toBe(indexMetrics.padRight);
     }
   }
+});
+
+test("debian home server lab runs all 5 scenarios, toggles, keyboard node inspection, reduced motion, drawer, and zero axe/CSP violations", async ({
+  page,
+}) => {
+  await installCspObserver(page);
+
+  for (const viewport of VIEWPORTS) {
+    for (const theme of THEMES) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      const monitor = attachRuntimeMonitors(page);
+
+      try {
+        await page.goto("/labs/debian-home-server", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const bench = page.locator("[data-debian-server-bench]");
+        await expect(bench).toHaveCount(1);
+        await expect(bench).toHaveAttribute("data-bench-state", "ready");
+        await expect(bench).toHaveAttribute("data-reduced-motion", "true");
+        await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
+        await expect(bench).toContainText("MODELED ARCHITECTURE · LIVE TELEMETRY TBD");
+
+        // Packet dot stays hidden under prefers-reduced-motion: reduce
+        await expect(bench.locator("[data-packet-group]")).toHaveAttribute("visibility", "hidden");
+
+        // All 5 scenario buttons + 3 toggles + 15 topology nodes render cleanly
+        await expect(bench.locator("[data-scenario-btn]")).toHaveCount(5);
+        await expect(bench.locator("[data-toggle]")).toHaveCount(3);
+        await expect(bench.locator("[data-node-id]")).toHaveCount(15);
+
+        // Scenario 2: CrowdSec Block vs. Bypass
+        await bench.locator('[data-scenario-btn="crowdsec-block"]').click();
+        await expect(bench).toHaveAttribute("data-scenario", "crowdsec-block");
+        await expect(bench.locator("[data-outcome-badge]")).toContainText("403");
+        await expect(bench.locator('[data-node-id="authelia"]')).toHaveAttribute(
+          "data-status",
+          "shielded",
+        );
+
+        await bench.locator('[data-toggle="crowdsec"]').click();
+        await expect(bench.locator('[data-toggle="crowdsec"]')).toHaveAttribute(
+          "aria-pressed",
+          "false",
+        );
+        await expect(bench.locator('[data-node-id="crowdsec"]')).toHaveAttribute(
+          "data-status",
+          "bypassed",
+        );
+        await expect(bench.locator('[data-node-id="authelia"]')).toHaveAttribute(
+          "data-status",
+          "faulted",
+        );
+        await bench.locator('[data-toggle="crowdsec"]').click();
+
+        // Scenario 3: Container Rollback
+        await bench.locator('[data-scenario-btn="container-rollback"]').click();
+        await expect(bench.locator("[data-outcome-badge]")).toContainText("ROLLED BACK");
+
+        // Scenario 4: Log Flood 200M Cap vs. Uncapped Freeze
+        await bench.locator('[data-scenario-btn="log-flood"]').click();
+        await expect(bench.locator('[data-metric="ssd"]')).toContainText("200 MB");
+        await expect(bench.locator("[data-telemetry-notice]")).toBeVisible();
+        await expect(bench.locator("[data-telemetry-notice]")).toContainText("TBD");
+
+        await bench.locator('[data-toggle="journald"]').click();
+        await expect(bench.locator('[data-metric="ssd"]')).toContainText("100%");
+        await expect(bench.locator('[data-node-id="journald"]')).toHaveAttribute(
+          "data-status",
+          "frozen",
+        );
+        await bench.locator('[data-toggle="journald"]').click();
+
+        // Scenario 5: Power + LUKS Single-Node vs. Planned Pi 5 alert
+        await bench.locator('[data-scenario-btn="power-luks"]').click();
+        await expect(bench.locator('[data-metric="alert"]')).toContainText("Silent");
+        await bench.locator('[data-toggle="pi5"]').click();
+        await expect(bench.locator('[data-toggle="pi5"]')).toHaveAttribute("aria-pressed", "true");
+        await expect(bench.locator('[data-metric="alert"]')).toContainText("ntfy");
+        await expect(bench.locator('[data-node-id="pi5-monitor"]')).toHaveAttribute(
+          "data-status",
+          "alerting",
+        );
+
+        // Keyboard node inspection via Enter updates Node Inspector cleanly
+        const crowdsecNode = bench.locator('[data-node-id="crowdsec"]');
+        await crowdsecNode.focus();
+        await page.keyboard.press("Enter");
+        await expect(crowdsecNode).toHaveAttribute("aria-current", "true");
+        await expect(crowdsecNode).toHaveAttribute("data-selected", "true");
+        await expect(bench.locator("[data-inspect-label]")).toHaveText("CrowdSec");
+
+        // Collapsed assumptions drawer defaults closed, meets 44px hit area, and passes axe when open
+        const drawer = bench.locator("[data-assumptions-details]");
+        await expect(drawer).toHaveJSProperty("open", false);
+        const drawerSummary = drawer.locator("summary");
+        const summaryBox = await drawerSummary.boundingBox();
+        expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+        await drawerSummary.click();
+        await expect(drawer).toHaveJSProperty("open", true);
+
+        await expectNoHorizontalOverflow(
+          page,
+          `Horizontal overflow on /labs/debian-home-server at ${viewport.width}x${viewport.height} (${theme})`,
+        );
+        await expectNoAxeViolations(page, {
+          label: `Axe violations on /labs/debian-home-server (${viewport.name}, ${theme})`,
+        });
+
+        await monitor.assertClean(`on /labs/debian-home-server (${viewport.name}, ${theme})`);
+      } finally {
+        monitor.detach();
+      }
+    }
+  }
+
+  // Verify project datasheet /projects/debian-home-server links to the new lab CTA cleanly
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await page.goto("/projects/debian-home-server", { waitUntil: "networkidle" });
+  const labCta = page.getByRole("link", { name: /Open Server Architecture Lab/i });
+  await expect(labCta).toHaveCount(1);
+  await expect(labCta).toHaveAttribute("href", "/labs/debian-home-server");
+  const ctaBox = await labCta.boundingBox();
+  expect(ctaBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expect(page.locator("article")).toContainText("CrowdSec");
 });

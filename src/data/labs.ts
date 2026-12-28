@@ -1,7 +1,7 @@
 import type { ProjectDomain } from "./domains";
 
-export type LabId = "lab-stm32-env-monitor" | "lab-robot-car-sim";
-export type LabGraphicId = "stm32-sim" | "robot-sim";
+export type LabId = "lab-stm32-env-monitor" | "lab-robot-car-sim" | "lab-debian-home-server";
+export type LabGraphicId = "stm32-sim" | "robot-sim" | "server-sim";
 
 interface LabStatChip {
   readonly label: string;
@@ -83,6 +83,31 @@ export const LABS: readonly LabEntry[] = [
       "Deterministic PRNG",
     ],
     graphic: "robot-sim",
+  },
+  {
+    id: "lab-debian-home-server",
+    href: "/labs/debian-home-server",
+    writeupHref: "/projects/debian-home-server",
+    title: "Debian Home Server Architecture Lab (TS / SVG)",
+    selectorTitle: "Debian Home Server Architecture Lab",
+    summary:
+      "Data-driven architecture and failure-mode bench for the headless Debian 13.8 EliteBook server. Trace zero-port WireGuard traffic, CrowdSec drops, rootless Podman rollbacks, 200M journald log caps, and the planned Pi 5 alert node.",
+    pillSummary:
+      "Interactive architecture and failure-mode bench modeling zero-port WireGuard routing, CrowdSec drops, Quadlet rollbacks, 200M log caps, and LUKS stalls.",
+    spotlightSummary:
+      "Deterministic TypeScript and inline SVG model of the headless Debian 13.8 EliteBook stack. Step through five failure and traffic scenarios and toggle CrowdSec, the 200M journald cap, and the planned Raspberry Pi 5 monitor while keeping live host telemetry honestly marked TBD.",
+    domain: "systems",
+    course: "SELF-HOSTED",
+    runtime: "TS / SVG",
+    statusLabel: "TS / SVG",
+    highlight: "5 failure scenarios · CrowdSec IPS · 200M log cap · Pi 5 toggle",
+    stats: [
+      { label: "Scenarios", value: "5 Failure Modes" },
+      { label: "Host / Apps", value: "systemd + Quadlets" },
+      { label: "Live Telemetry", value: "TBD (Modeled)" },
+    ],
+    stack: ["TypeScript", "Inline SVG", "Debian 13.8", "CrowdSec", "Podman Quadlets"],
+    graphic: "server-sim",
   },
 ];
 

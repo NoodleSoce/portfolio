@@ -168,7 +168,7 @@ function buildCardSpecs() {
       title: "Interactive Browser Labs",
       titleSize: 30,
       description:
-        "Browser simulators for the STM32L476RG monitor (no_std Rust-WASM) and the 13.14 m robot car hairpin track (240 Hz TypeScript).",
+        "Browser labs for the STM32L476RG monitor (Rust-WASM), the 13.14 m robot car hairpin track (240 Hz TS), and the Debian home server architecture.",
       footerLeft: `${SITE.name} · ${profile.shortInstitution} Computer Engineering`,
       footerRight: `${siteHost}/labs`,
       accent: DEFAULT_ACCENT,

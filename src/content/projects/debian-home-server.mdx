@@ -1,10 +1,12 @@
 ---
 title: "Self-Hosted Debian Home Server"
-summary: "In-progress headless Debian 13.8 server on an HP EliteBook running systemd core networking and rootless Podman Quadlets over a WireGuard mesh with zero open router ports."
+summary: "In-progress headless Debian 13.8 server on an HP EliteBook running systemd core networking, CrowdSec intrusion prevention, and rootless Podman Quadlets over a WireGuard mesh with zero open router ports."
 date: 2026-12-19
 domain: "systems"
 status: "in-progress"
-stack: ["Debian 13.8", "Podman Quadlets", "systemd", "NetBird / Tailscale", "Caddy", "Authelia"]
+stack: ["Debian 13.8", "Podman Quadlets", "systemd", "NetBird / Tailscale", "Caddy", "CrowdSec", "Authelia"]
+labHref: "/labs/debian-home-server"
+labLabel: "Open Server Architecture Lab"
 impact:
   - label: "Hardware"
     value: "HP EliteBook (i5-8265U, 16 GB)"
@@ -33,11 +35,12 @@ I left out Home Assistant (no smart-home gear yet), n8n (no recurring automation
 
 ## Architecture Tradeoffs
 
-Putting the VPN and reverse proxy inside the same container runtime as application services lets one bad update cut off remote access. Keeping `NetBird`, `AdGuard Home`, and `Caddy` on native `systemd` isolates the core network while rootless Podman Quadlets run `Forgejo`, `Authelia`, and monitoring.
+Putting the VPN and reverse proxy inside the same container runtime as application services lets one bad update cut off remote access. Keeping `NetBird`, `AdGuard Home`, `Caddy`, and `CrowdSec` on native `systemd` isolates the core network and intrusion prevention while rootless Podman Quadlets run `Forgejo`, `Authelia`, and monitoring.
 
 | Layer | Choice | Tradeoff / Rationale |
 | --- | --- | --- |
-| Core host services | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald`, `restic`) | VPN, split DNS, reverse proxy, log caps, and backups stay reachable during container restarts or broken updates. |
+| Core host services | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `CrowdSec`, `Beszel Agent`, `journald`, `restic`) | VPN, split DNS, reverse proxy, intrusion prevention, log caps, and backups stay reachable during container restarts or broken updates. |
+| Intrusion prevention | `CrowdSec` + Caddy bouncer | Parses proxy logs on the host and drops repeated probes or brute-force traffic at Caddy before requests reach `Authelia` or `Forgejo`. |
 | Container runtime | Rootless Podman Quadlets | Single container runtime with no root daemon; container logs inherit the host `journald` cap, and `podman-auto-update.timer` manages updates with rollback (Watchtower is archived). |
 | Remote access | NetBird (Tailscale as backup) | Open-source WireGuard mesh requiring zero open router ports; Tailscale stays configured as a fallback on restrictive outside networks. |
 | Monitoring and alerts | Beszel, Uptime Kuma, and `ntfy` (`Prometheus + Grafana + Loki` planned on Pi 5) | Lightweight Quadlets track CPU, RAM, disk, temperature, uptime checks, and push alerts without saturating the single SSD; heavier time-series and log retention waits for an external node. |

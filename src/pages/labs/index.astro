@@ -9,7 +9,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
 <BaseLayout
   title={`Labs — ${SITE.name}`}
-  description="Browser-based simulators for the STM32 environmental monitor and the NGN 110 robot car."
+  description="Browser-based simulators for the STM32 environmental monitor, the NGN 110 robot car, and the self-hosted Debian home server."
   ogImage="/og/labs.png"
 >
   <section class="drafting-rule-grid border-b border-border-subtle">
@@ -17,7 +17,7 @@ import BaseLayout from "@layouts/BaseLayout.astro";
       <PageHeader
         eyebrow="INDEX // INTERACTIVE LABS"
         title="Labs"
-        description="Interactive simulators that run right in your browser. Tweak sensor readings, timing modes, or track conditions to see how each design reacts."
+        description="Three client-side engineering benches covering STM32 bare-metal firmware, hairpin-track robot control, and self-hosted Debian Linux failure modes."
         uppercase
       />
     </div>
@@ -25,10 +25,10 @@ import BaseLayout from "@layouts/BaseLayout.astro";
 
   <section>
     <div class="bench-container py-lg">
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {LABS.map((lab) => (
           <article
-            class="domain-scope group relative flex flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong"
+            class="domain-scope group relative flex flex-col justify-between gap-4 rounded-card border border-border-subtle bg-elevated p-5 transition-colors hover:border-border-strong"
             style={getDomainAccentStyle(lab.domain)}
           >
             <div class="space-y-3">

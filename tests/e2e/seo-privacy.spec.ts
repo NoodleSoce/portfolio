@@ -44,6 +44,12 @@ const ROUTE_OG_EXPECTATIONS = [
     ogPath: "/og/labs/robot-car-sim.png",
     hasPersonSchema: false,
   },
+  {
+    route: "/labs/debian-home-server",
+    ogType: "website",
+    ogPath: "/og/labs/debian-home-server.png",
+    hasPersonSchema: false,
+  },
 ] as const;
 
 test("serves public CV PDF cleanly", async ({ request }) => {

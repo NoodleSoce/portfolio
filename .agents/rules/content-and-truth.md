@@ -43,7 +43,7 @@ description: "Verified identity, coursework, skills, project ground truth, do-no
 
 2. **Self-Hosted Debian Home Server (`status: "in-progress"`):**
    - **Hardware & OS:** Repurposed HP EliteBook (`i5-8265U`, `16 GB` DDR4, `512 GB` SSD) targeting headless Debian 13.8 (Trixie) with full-disk LUKS encryption.
-   - **Architecture:** Native `systemd` core (`NetBird` primary / `Tailscale` backup, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald` `200M` cap, `restic`) + rootless Podman Quadlets (`Authelia` `forward_auth` SSO/2FA, `Forgejo`, `Beszel`, `Uptime Kuma`, `ntfy`) + planned Raspberry Pi 5 (`16 GB`) for `Prometheus + Grafana + Loki` and hardware bench.
+   - **Architecture:** Native `systemd` core (`NetBird` primary / `Tailscale` backup, `AdGuard Home`, `Caddy`, `CrowdSec` intrusion prevention and Caddy bouncer, `Beszel Agent`, `journald` `200M` cap, `restic`) + rootless Podman Quadlets (`Authelia` `forward_auth` SSO/2FA, `Forgejo`, `Beszel`, `Uptime Kuma`, `ntfy`) + planned Raspberry Pi 5 (`16 GB`) for `Prometheus + Grafana + Loki` and hardware bench.
    - **Do Not Claim:** Unmeasured live telemetry (power draw, RAM usage, battery care, restore time, PCIe AER/ASPM SSD-freeze root cause). Keep all unmeasured telemetry marked `TBD` until measured post-install.
 
 3. **3D-Printed Autonomous Robot Car (`NGN 110`, Fall 2024, `status: "completed"`):**

@@ -1,0 +1,128 @@
+---
+import DebianServerBench from "@components/debian-server-sim/DebianServerBench.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
+import { getDomainAccentStyle } from "@data/domains";
+import { LABS } from "@data/labs";
+import { SITE } from "@data/site";
+import BaseLayout from "@layouts/BaseLayout.astro";
+
+const lab = LABS.find((entry) => entry.id === "lab-debian-home-server");
+const scopeStyle = getDomainAccentStyle(lab?.domain ?? "systems");
+---
+
+<BaseLayout
+  title={`Debian Home Server Architecture Lab | Labs | ${SITE.name}`}
+  description="Interactive failure-mode and request-path bench for the self-hosted Debian 13.8 HP EliteBook server. Explore zero-port WireGuard routing, CrowdSec drops, rootless Podman rollbacks, 200M journald log caps, and the planned Pi 5 alert node."
+  ogImage="/og/labs/debian-home-server.png"
+>
+  <div class="domain-scope" style={scopeStyle}>
+    <section class="drafting-rule-grid border-b border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <ButtonLink href="/labs" variant="secondary">
+            <span aria-hidden="true">&larr;</span>
+            <span>Back to /labs</span>
+          </ButtonLink>
+
+          <ButtonLink href="/projects/debian-home-server" variant="outline">
+            <span>Read full project writeup</span>
+            <span aria-hidden="true">&rarr;</span>
+          </ButtonLink>
+        </div>
+
+        <div class="grid-text-plate p-4 sm:p-5">
+          <div class="max-w-3xl space-y-2">
+            <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+              {"LAB // SYSTEMS · DEBIAN 13.8 & FAILURE MODES"}
+            </p>
+
+            <h1 class="text-2xl font-semibold leading-[1.12]">
+              Debian Home Server Architecture Lab
+            </h1>
+
+            <p class="text-base text-ink-secondary">
+              Interactive bench: trace remote requests and failure modes across the headless HP
+              EliteBook stack (<code class="text-sm">i5-8265U</code>, 16 GB RAM, 512 GB LUKS SSD).
+              Switch between five guided scenarios and toggle CrowdSec, the 200M{" "}
+              <code class="text-sm">journald</code> cap, and the planned Raspberry Pi 5 monitor to
+              compare how native <code class="text-sm">systemd</code> isolation behaves against
+              container faults, runaway log floods, and power outages. All behaviors are modeled
+              deterministically in TypeScript; live EliteBook telemetry remains TBD.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="bench-container py-sm">
+        <DebianServerBench />
+      </div>
+    </section>
+
+    <section class="border-t border-border-subtle">
+      <div class="bench-container py-lg">
+        <div class="space-y-4">
+          <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+            {"ARCHITECTURE // ISOLATION & BOUNDARIES"}
+          </p>
+          <h2 class="text-xl font-semibold">Design Tradeoffs Modeled in This Bench</h2>
+
+          <div class="grid gap-4 md:grid-cols-3">
+            <div class="space-y-2 rounded-card border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Host Core vs. Quadlets
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Keeping <code class="text-xs">NetBird</code>,{" "}
+                <code class="text-xs">AdGuard Home</code>, <code class="text-xs">Caddy</code>,{" "}
+                <code class="text-xs">CrowdSec</code>, <code class="text-xs">journald</code>, and{" "}
+                <code class="text-xs">restic</code> on native
+                <code class="text-xs">systemd</code>{" "}
+                ensures a broken rootless Podman update rolls back without severing remote VPN or
+                SSH recovery.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-card border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Single-SSD &amp; LUKS Limits
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Sharing one 512 GB encrypted SSD makes a <code class="text-xs">200M</code>{" "}
+                <code class="text-xs">journald</code> cap mandatory so runaway kernel logs cannot
+                lock the host. Full-disk LUKS plus an 80% BIOS battery cap absorbs short power cuts
+                but stalls unattended reboots after prolonged outages.
+              </p>
+            </div>
+
+            <div class="space-y-2 rounded-card border border-border-subtle bg-elevated p-5">
+              <h3 class="font-mono text-xs font-medium uppercase tracking-wider text-accent-text">
+                Planned Pi 5 &amp; TBD Scope
+              </h3>
+              <p class="text-sm leading-relaxed text-ink-secondary">
+                Self-hosted monitoring dies whenever the laptop freezes or waits at LUKS. A planned
+                Raspberry Pi 5 (16 GB) decouples <code class="text-xs">Prometheus</code>,{" "}
+                <code class="text-xs">Grafana</code>, <code class="text-xs">Loki</code>, and{" "}
+                <code class="text-xs">ntfy</code> alerts. Live power, RAM, and restore numbers stay
+                marked TBD until measured on the installed host.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <ButtonLink href="/labs" variant="outline">
+              <span aria-hidden="true">&larr;</span>
+              <span>All interactive labs</span>
+            </ButtonLink>
+
+            <ButtonLink href="/projects/debian-home-server" variant="accent">
+              <span>Read full project writeup</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

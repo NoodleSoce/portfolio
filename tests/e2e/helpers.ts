@@ -11,6 +11,7 @@ export const ROUTES = [
   "/labs",
   "/labs/stm32-env-monitor",
   "/labs/robot-car-sim",
+  "/labs/debian-home-server",
   "/404",
 ] as const;
 
@@ -108,6 +109,12 @@ export async function waitForInteractiveReady(page: Page): Promise<void> {
   }
   if ((await page.locator("[data-robot-car-bench]").count()) > 0) {
     await expect(page.locator("[data-robot-car-bench]")).toHaveAttribute("data-sim-state", "ready");
+  }
+  if ((await page.locator("[data-debian-server-bench]").count()) > 0) {
+    await expect(page.locator("[data-debian-server-bench]")).toHaveAttribute(
+      "data-bench-state",
+      "ready",
+    );
   }
   if ((await page.locator("[data-business-card]").count()) > 0) {
     await expect(page.locator("[data-business-card]")).toHaveAttribute("data-card-state", "ready");
