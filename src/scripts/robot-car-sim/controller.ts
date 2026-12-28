@@ -63,9 +63,14 @@ const HUD_FIELDS = [
 
 type HudField = (typeof HUD_FIELDS)[number];
 
+const SUMMARY_FIELDS = ["t", "s", "v", "minclr"] as const;
+type SummaryField = (typeof SUMMARY_FIELDS)[number];
+
 interface CarHudRefs {
   readonly fields: Readonly<Record<HudField, HTMLElement | null>>;
+  readonly summary: Readonly<Record<SummaryField, HTMLElement | null>>;
   readonly result: HTMLElement | null;
+  readonly summaryResult: HTMLElement | null;
 }
 
 const READOUT_KEYS = ["mu", "bias", "backlash", "charge"] as const;
@@ -77,9 +82,15 @@ function queryCarHudRefs(root: HTMLElement, prefix: "ol" | "cl"): CarHudRefs {
   for (const field of HUD_FIELDS) {
     fields[field] = root.querySelector<HTMLElement>(`[data-hud="${prefix}-${field}"]`);
   }
+  const summary: Partial<Record<SummaryField, HTMLElement | null>> = {};
+  for (const field of SUMMARY_FIELDS) {
+    summary[field] = root.querySelector<HTMLElement>(`[data-summary="${prefix}-${field}"]`);
+  }
   return {
     fields: fields as Record<HudField, HTMLElement | null>,
+    summary: summary as Record<SummaryField, HTMLElement | null>,
     result: root.querySelector<HTMLElement>(`[data-hud="${prefix}-result"]`),
+    summaryResult: root.querySelector<HTMLElement>(`[data-summary="${prefix}-result"]`),
   };
 }
 
@@ -98,9 +109,17 @@ function updateCarHud(hud: CarHudRefs, car: CarTelemetry): void {
       el.textContent = text;
     }
   };
+  const setSummary = (field: SummaryField, text: string): void => {
+    const el = hud.summary[field];
+    if (el && el.textContent !== text) {
+      el.textContent = text;
+    }
+  };
 
-  set("t", `${car.t.toFixed(2)} s`);
-  set("s", `${car.s.toFixed(2)} m`);
+  const runTimeText = `${car.t.toFixed(2)} s`;
+  const distText = `${car.s.toFixed(2)} m`;
+  set("t", runTimeText);
+  set("s", distText);
   set("v", `${car.vHat.toFixed(2)} / ${car.vx.toFixed(2)} m/s`);
   set("u", `${(car.u * 100).toFixed(0)}% (${car.u.toFixed(2)})`);
   set("vbatt", `${car.vBatt.toFixed(2)} V`);
@@ -117,14 +136,19 @@ function updateCarHud(hud: CarHudRefs, car: CarTelemetry): void {
   set("minclr", minClrText);
   set("phase", formatPhase(car.phase));
 
-  const resultEl = hud.result;
-  if (resultEl) {
-    const resultText = formatResult(car);
-    if (resultEl.textContent !== resultText) {
-      resultEl.textContent = resultText;
+  setSummary("t", runTimeText);
+  setSummary("s", distText);
+  setSummary("v", `${car.vx.toFixed(2)} m/s`);
+  setSummary("minclr", minClrText);
+
+  const resultText = formatResult(car);
+  for (const el of [hud.result, hud.summaryResult]) {
+    if (!el) continue;
+    if (el.textContent !== resultText) {
+      el.textContent = resultText;
     }
-    if (resultEl.dataset.status !== car.status) {
-      resultEl.dataset.status = car.status;
+    if (el.dataset.status !== car.status) {
+      el.dataset.status = car.status;
     }
   }
 }

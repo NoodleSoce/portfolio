@@ -18,7 +18,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
   <div class="domain-scope" style={scopeStyle}>
     <section class="drafting-rule-grid border-b border-border-subtle">
       <div class="bench-container py-lg">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <ButtonLink href="/labs" variant="secondary">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
@@ -30,19 +30,21 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
           </ButtonLink>
         </div>
 
-        <div class="grid-text-plate p-5 sm:p-7">
-          <div class="max-w-3xl space-y-3">
+        <div class="grid-text-plate p-4 sm:p-5">
+          <div class="max-w-3xl space-y-2">
             <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-              {"LAB // NGN 110 · OPEN-LOOP VS PROPOSED REV 2"}
+              {"LAB // NGN 110 · TIMED RUN VS SELF-CORRECTING REV 2"}
             </p>
 
             <h1 class="text-2xl font-semibold leading-[1.12]">Robot Car Hairpin Simulator</h1>
 
             <p class="text-base text-ink-secondary">
-              Watch two cars race the 13.14 m NGN 110 hairpin track under the same track conditions:
-              the ghost car uses the competition&apos;s timed open-loop turn, and the solid car
-              models a proposed Rev 2 closed-loop controller (not yet built in hardware). Tweak tire
-              grip, weight, steering play, or battery charge to see where fixed timing breaks down.
+              Interactive bench: race two simulated cars around the 13.14 m NGN 110 hairpin track
+              under identical tire grip, chassis weight, steering play, and battery charge. An
+              open-loop run follows a fixed timer with no sensor feedback, while a closed-loop
+              controller measures speed and turn rate to steer back on course. The ghost car models
+              the competition&apos;s timed run, and the solid car models a proposed Rev 2 design
+              that has not been built on physical hardware.
             </p>
           </div>
         </div>
@@ -50,7 +52,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
     </section>
 
     <section>
-      <div class="bench-container py-md">
+      <div class="bench-container py-sm">
         <RobotCarBench idPrefix="lab-robot-car" />
       </div>
     </section>

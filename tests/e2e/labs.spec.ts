@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
   attachRuntimeMonitors,
+  expectNoAxeViolations,
   expectNoHorizontalOverflow,
   installCspObserver,
   THEMES,
   VIEWPORTS,
 } from "./helpers";
 
-test("labs STM32 bench keeps full presets, quick-pick selector, and expanded inspector", async ({
+test("labs STM32 bench keeps full presets, quick-pick selector, and collapsed inspector", async ({
   page,
 }) => {
   for (const viewport of VIEWPORTS) {
@@ -19,7 +20,8 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and expanded ins
     await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
     await expect(bench.locator("[data-preset]")).toHaveCount(6);
     await expect(bench.locator("[data-sel-pick]")).toHaveCount(4);
-    await expect(bench.locator("[data-inspector-details]")).toHaveJSProperty("open", true);
+    const inspector = bench.locator("[data-inspector-details]");
+    await expect(inspector).toHaveJSProperty("open", false);
 
     await bench.locator('[data-preset="rh-30-edge"]').click();
     await expect(bench.locator("[data-lcd-screen]")).toHaveAttribute("data-row1", /Low/);
@@ -53,6 +55,19 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and expanded ins
       page,
       `Horizontal overflow on /labs/stm32-env-monitor at ${viewport.width}x${viewport.height}`,
     );
+
+    const summary = inspector.locator("summary");
+    const summaryBox = await summary.boundingBox();
+    expect(summaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await summary.click();
+    await expect(inspector).toHaveJSProperty("open", true);
+    await expectNoHorizontalOverflow(
+      page,
+      `Horizontal overflow on /labs/stm32-env-monitor expanded inspector at ${viewport.width}x${viewport.height}`,
+    );
+    await expectNoAxeViolations(page, {
+      label: `Axe violations on /labs/stm32-env-monitor expanded inspector (${viewport.name})`,
+    });
   }
 });
 
@@ -76,9 +91,32 @@ test("robot car simulator lab mounts canvas, controls respond, reduced-motion re
     expect(canvasBox?.width ?? 0).toBeGreaterThan(250);
     expect(canvasBox?.height ?? 0).toBeGreaterThan(180);
 
+    // Detailed physics telemetry drawer defaults to collapsed while summary row stays live
+    const telemetryDrawer = bench.locator("[data-telemetry-details]");
+    await expect(telemetryDrawer).toHaveJSProperty("open", false);
+
     // Step +0.1 s resets from completed state and advances cleanly by 0.10 s
     await bench.locator('[data-action="step"]').click();
+    await expect(bench.locator('[data-summary="cl-t"]')).toHaveText("0.10 s");
     await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.10 s");
+
+    // Expanding/collapsing telemetry drawer preserves [data-hud="cl-t"] and passes overflow + axe
+    const telemetrySummary = telemetryDrawer.locator("summary");
+    const telemetrySummaryBox = await telemetrySummary.boundingBox();
+    expect(telemetrySummaryBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await telemetrySummary.click();
+    await expect(telemetryDrawer).toHaveJSProperty("open", true);
+    await expect(bench.locator('[data-hud="cl-t"]')).toBeVisible();
+    await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.10 s");
+    await expectNoHorizontalOverflow(
+      page,
+      `Horizontal overflow on /labs/robot-car-sim expanded telemetry at ${viewport.width}x${viewport.height}`,
+    );
+    await expectNoAxeViolations(page, {
+      label: `Axe violations on /labs/robot-car-sim expanded telemetry (${viewport.name})`,
+    });
+    await telemetrySummary.click();
+    await expect(telemetryDrawer).toHaveJSProperty("open", false);
 
     // Switching mass to 575 g re-runs deterministically in reduced-motion
     await bench.locator('[data-control-mass="575"]').click();

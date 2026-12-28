@@ -18,7 +18,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
   <div class="domain-scope" style={scopeStyle}>
     <section class="drafting-rule-grid border-b border-border-subtle">
       <div class="bench-container py-lg">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
           <ButtonLink href="/labs" variant="secondary">
             <span aria-hidden="true">&larr;</span>
             <span>Back to /labs</span>
@@ -30,8 +30,8 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
           </ButtonLink>
         </div>
 
-        <div class="grid-text-plate p-5 sm:p-7">
-          <div class="max-w-3xl space-y-3">
+        <div class="grid-text-plate p-4 sm:p-5">
+          <div class="max-w-3xl space-y-2">
             <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
               {"LAB // COE 241L · STM32L476RG"}
             </p>
@@ -39,10 +39,10 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
             <h1 class="text-2xl font-semibold leading-[1.12]">STM32L476RG Environmental Monitor</h1>
 
             <p class="text-base text-ink-secondary">
-              Move the temperature, light, and humidity sliders or press the virtual buttons to see
-              how the STM32L476RG monitor updates its 16&times;2 LCD, alert LEDs, and buzzer. This
-              hand-ported Rust-WASM behavioral model reproduces the 30.0% humidity rounding quirk
-              and lets you compare the original{" "}
+              Interactive bench: adjust temperature, light, and humidity sliders or press the
+              virtual buttons to test how the STM32L476RG monitor drives its 16&times;2 LCD, alert
+              LEDs, and buzzer. This hand-ported Rust-WASM behavioral model reproduces the 30.0%
+              humidity rounding quirk and compares the original{" "}
               <code class="text-sm">Delay(500)</code> loop against a simulated 16 ms polling mode.
             </p>
           </div>
@@ -51,7 +51,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
     </section>
 
     <section>
-      <div class="bench-container py-md">
+      <div class="bench-container py-sm">
         <Stm32EnvBench idPrefix="lab-stm32" />
       </div>
     </section>

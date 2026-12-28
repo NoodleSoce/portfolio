@@ -54,13 +54,19 @@ const HUD_ROWS = [
   { key: "minclr", label: "min clearance", initial: "0.375 m" },
   { key: "phase", label: "phase", initial: "STRAIGHT 1" },
 ] as const;
+const SUMMARY_STATS = [
+  { key: "t", label: "Run Time", initial: "0.00 s" },
+  { key: "s", label: "Distance", initial: "0.00 m" },
+  { key: "v", label: "Speed", initial: "0.00 m/s" },
+  { key: "minclr", label: "Wall Clearance", initial: "0.375 m" },
+] as const;
 ---
 
 <section
-  class="rc-bench not-prose relative rounded-md border border-border-strong bg-surface p-4 text-ink-primary sm:p-5"
+  class="rc-bench not-prose relative rounded-card border border-border-strong bg-surface p-4 text-ink-primary sm:p-5"
   data-robot-car-bench
   data-sim-state="initializing"
-  aria-label="Robot Car Open-Loop vs Rev 2 Closed-Loop Simulator"
+  aria-label="Robot Car Timed Run vs Self-Correcting Rev 2 Simulator"
 >
   <!-- Hidden CSS token probes for CSP-safe Canvas 2D theme resolution -->
   <div class="rc-theme-probes" aria-hidden="true">
@@ -80,12 +86,6 @@ const HUD_ROWS = [
 
     <div class="flex flex-wrap items-center gap-2">
       <span
-        data-ol-cal
-        class="rounded-sm border border-border-subtle bg-elevated px-2 py-0.5 tabular-nums text-ink-secondary"
-      >
-        OL CAL t1=3.05s · t2=4.63s
-      </span>
-      <span
         data-view-mode
         class="rounded-sm border border-border-subtle bg-elevated px-2 py-0.5 text-ink-secondary"
       >
@@ -101,7 +101,7 @@ const HUD_ROWS = [
   </div>
 
   <!-- Projected-3D / Reduced-Motion Orthographic Viewport -->
-  <div class="mt-4 overflow-hidden rounded-sm border border-border-subtle bg-elevated">
+  <div class="mt-4 overflow-hidden rounded-md border border-border-subtle bg-elevated">
     <div class="rc-viewport relative w-full">
       <canvas
         data-sim-canvas
@@ -112,18 +112,18 @@ const HUD_ROWS = [
       ></canvas>
     </div>
 
-    <!-- Legend Strip -->
+    <!-- Plain-English Legend Strip -->
     <div
       class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border-subtle bg-surface px-3 py-2 font-mono text-xs text-ink-secondary"
     >
-      <div class="flex flex-wrap items-center gap-4">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <span class="inline-flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-closed" aria-hidden="true"></span>
-          <span>Solid: Rev 2 Closed-Loop</span>
+          <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+          <span>Self-Correcting (Rev 2 Closed-Loop: uses speed + turn sensors)</span>
         </span>
         <span class="inline-flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-open" aria-hidden="true"></span>
-          <span>Ghost: Open-Loop Timed</span>
+          <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+          <span>Timed Run (Open-Loop: fixed timer, no sensors)</span>
         </span>
         <span class="inline-flex items-center gap-2">
           <span class="rc-swatch-x font-semibold" aria-hidden="true">&times;</span>
@@ -134,6 +134,68 @@ const HUD_ROWS = [
     </div>
   </div>
 
+  <!-- 4-Stat Plain-English Summary Row -->
+  <div class="mt-4 space-y-2">
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-ink-secondary"
+    >
+      <span class="font-medium uppercase tracking-wider text-ink-primary">RUN SUMMARY</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+          <span>Self-Correcting:</span>
+          <span
+            data-summary="cl-result"
+            data-status="running"
+            class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
+          >
+            RUNNING
+          </span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+          <span>Timed Run:</span>
+          <span
+            data-summary="ol-result"
+            data-status="running"
+            class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
+          >
+            RUNNING
+          </span>
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {SUMMARY_STATS.map((stat) => (
+        <div class="min-w-0 rounded-md border border-border-subtle bg-elevated p-3 font-mono">
+          <p class="text-xs uppercase tracking-wider text-ink-secondary">{stat.label}</p>
+          <div class="mt-1.5 flex items-baseline justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs text-ink-secondary">
+              <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+              <span>Self</span>
+            </span>
+            <span
+              data-summary={`cl-${stat.key}`}
+              class="text-sm font-medium tabular-nums text-ink-primary"
+            >
+              {stat.initial}
+            </span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
+              <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+              <span>Timed</span>
+            </span>
+            <span data-summary={`ol-${stat.key}`} class="text-xs tabular-nums text-ink-secondary">
+              {stat.initial}
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
   <!-- Screen-reader live summary updated on run completion -->
   <p class="sr-only" role="status" aria-live="polite" data-sim-summary></p>
 
@@ -141,12 +203,12 @@ const HUD_ROWS = [
   <div class="mt-4 grid gap-4 lg:grid-cols-12">
     <!-- Left Column: Transport, Mass, IR Toggle & Seed -->
     <div
-      class="flex min-w-0 flex-col justify-between gap-4 rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-5"
+      class="flex min-w-0 flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-5"
     >
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span class="font-medium tracking-wider text-ink-primary">TRANSPORT CONTROLS</span>
-          <span class="text-ink-secondary">FIXED dt = 1/240 s</span>
+          <span class="text-ink-secondary">FIXED 240 Hz STEP</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
@@ -154,7 +216,7 @@ const HUD_ROWS = [
             type="button"
             data-action="run"
             aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
           >
             Run
           </button>
@@ -162,21 +224,21 @@ const HUD_ROWS = [
             type="button"
             data-action="pause"
             aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
           >
             Pause
           </button>
           <button
             type="button"
             data-action="step"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
           >
             Step +0.1 s
           </button>
           <button
             type="button"
             data-action="reset"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
           >
             Reset
           </button>
@@ -193,7 +255,7 @@ const HUD_ROWS = [
             data-control-mass="850"
             data-active="true"
             aria-pressed="true"
-            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-sm border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
           >
             <span class="font-medium">850 g</span>
             <span class="text-ink-secondary">4200 mAh · 45 m&Omega;</span>
@@ -203,7 +265,7 @@ const HUD_ROWS = [
             data-control-mass="575"
             data-active="false"
             aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-sm border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
           >
             <span class="font-medium">575 g</span>
             <span class="text-ink-secondary">Compact · 75 m&Omega;</span>
@@ -219,7 +281,7 @@ const HUD_ROWS = [
             data-control-ir
             data-active="true"
             aria-pressed="true"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
           >
             IR Edge: ON
           </button>
@@ -227,7 +289,7 @@ const HUD_ROWS = [
 
         <div class="flex flex-col justify-between gap-1.5">
           <label for={seedId} class="font-mono text-xs font-medium text-ink-primary">
-            NOISE SEED (PRNG)
+            NOISE SEED
           </label>
           <input
             id={seedId}
@@ -237,25 +299,25 @@ const HUD_ROWS = [
             step="1"
             value="1"
             data-control="seed"
-            class="min-h-11 w-full rounded-sm border border-border-strong bg-surface px-3 font-mono text-xs tabular-nums text-ink-primary"
+            class="min-h-11 w-full rounded-control border border-border-strong bg-surface px-3 font-mono text-xs tabular-nums text-ink-primary"
           >
         </div>
       </div>
     </div>
 
-    <!-- Right Column: Physical Disturbance Sliders -->
+    <!-- Right Column: Track & Car Condition Sliders -->
     <div
-      class="flex min-w-0 flex-col justify-between gap-3 rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-7"
+      class="flex min-w-0 flex-col justify-between gap-3 rounded-md border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-7"
     >
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-        <span class="font-medium tracking-wider text-ink-primary">DISTURBANCE PARAMETERS</span>
-        <span class="text-ink-secondary">NOMINAL CAL: &mu;=0.80 · 0&deg; · 100%</span>
+        <span class="font-medium tracking-wider text-ink-primary">TRACK &amp; CAR CONDITIONS</span>
+        <span class="text-ink-secondary">Timed baseline: grip 0.80 · drift 0&deg; · full pack</span>
       </div>
 
-      <!-- Surface Grip mu -->
+      <!-- Tire Grip -->
       <div class="space-y-1 border-b border-border-subtle pb-2.5">
         <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={muId} class="font-medium text-ink-primary">Surface Grip (&mu;)</label>
+          <label for={muId} class="font-medium text-ink-primary">Tire Grip</label>
           <span data-val="mu" class="rc-closed-text font-medium tabular-nums">0.60</span>
         </div>
         <input
@@ -274,12 +336,10 @@ const HUD_ROWS = [
         </div>
       </div>
 
-      <!-- Steering Bias -->
+      <!-- Steering Drift -->
       <div class="space-y-1 border-b border-border-subtle pb-2.5">
         <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={biasId} class="font-medium text-ink-primary">
-            Steering Trim Bias (&delta;_bias)
-          </label>
+          <label for={biasId} class="font-medium text-ink-primary">Steering Drift</label>
           <span data-val="bias" class="rc-closed-text font-medium tabular-nums">+2.0&deg;</span>
         </div>
         <input
@@ -298,12 +358,10 @@ const HUD_ROWS = [
         </div>
       </div>
 
-      <!-- MG90S Backlash -->
+      <!-- Steering Play -->
       <div class="space-y-1 border-b border-border-subtle pb-2.5">
         <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={backlashId} class="font-medium text-ink-primary">
-            MG90S Linkage Backlash (b)
-          </label>
+          <label for={backlashId} class="font-medium text-ink-primary">Steering Play</label>
           <span data-val="backlash" class="rc-closed-text font-medium tabular-nums">3.0&deg;</span>
         </div>
         <input
@@ -322,12 +380,10 @@ const HUD_ROWS = [
         </div>
       </div>
 
-      <!-- Initial Charge -->
+      <!-- Battery Charge -->
       <div class="space-y-1">
         <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={chargeId} class="font-medium text-ink-primary">
-            Initial 3S LiPo Charge
-          </label>
+          <label for={chargeId} class="font-medium text-ink-primary">Battery Charge</label>
           <span data-val="charge" class="rc-closed-text font-medium tabular-nums">70%</span>
         </div>
         <input
@@ -341,89 +397,115 @@ const HUD_ROWS = [
           class="rc-slider min-h-11 w-full"
         >
         <div class="flex justify-between font-mono text-xs text-ink-secondary">
-          <span>0% (11.1 V Voc)</span>
-          <span>100% (12.6 V Voc)</span>
+          <span>0% (11.1 V empty)</span>
+          <span>100% (12.6 V full)</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Dual-Car Tabular-Nums Telemetry HUD -->
-  <div class="mt-4 grid gap-4 md:grid-cols-2">
-    <!-- Rev 2 Closed-Loop Telemetry -->
-    <div class="rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4">
+  <!-- Collapsed-by-Default Detailed Physics Telemetry & Gains -->
+  <details
+    data-telemetry-details
+    class="rc-telemetry-details mt-4 overflow-hidden rounded-card border border-border-subtle bg-elevated font-mono"
+  >
+    <summary
+      class="rc-telemetry-summary flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:px-4"
+    >
+      <span class="flex items-center gap-2 font-medium tracking-wider text-ink-primary">
+        <span class="rc-telemetry-chevron" aria-hidden="true">&#9656;</span>
+        <span>Detailed Physics Telemetry &amp; Gains</span>
+      </span>
+      <span class="text-ink-muted">Controller gains, OL calibration &amp; 12-row HUD</span>
+    </summary>
+
+    <div class="space-y-4 border-t border-border-subtle p-3 sm:p-4">
       <div
-        class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
+        class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm border border-border-subtle bg-surface p-2.5 text-xs text-ink-secondary"
       >
-        <div class="flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-closed" aria-hidden="true"></span>
-          <Heading
-            class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
-          >
-            Rev 2 Closed-Loop
-          </Heading>
-        </div>
-        <span
-          data-hud="cl-result"
-          data-status="running"
-          class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
-        >
-          RUNNING
+        <span data-ol-cal class="tabular-nums text-ink-primary">OL CAL t1=3.05s · t2=4.63s</span>
+        <span class="tabular-nums">
+          Speed PI: Kp 0.15, Ki 0.40 · Yaw PID: Kp 1.25, Ki 0.45, Kd 0.08 · IR centering: Ky 0.85
         </span>
       </div>
 
-      <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
-        {HUD_ROWS.map((row) => (
-          <div class="min-w-0">
-            <dt class="text-ink-secondary">{row.label}</dt>
-            <dd
-              data-hud={`cl-${row.key}`}
-              class="truncate font-medium tabular-nums text-ink-primary"
-            >
-              {row.initial}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-
-    <!-- Open-Loop Competition Telemetry -->
-    <div class="rounded-sm border border-border-subtle bg-elevated p-3 sm:p-4">
-      <div
-        class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
-      >
-        <div class="flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-open" aria-hidden="true"></span>
-          <Heading
-            class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
+      <div class="grid gap-4 md:grid-cols-2">
+        <!-- Self-Correcting (Rev 2 Closed-Loop) Telemetry -->
+        <div class="rounded-sm border border-border-subtle bg-surface p-3 sm:p-4">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
           >
-            Open-Loop Timed (NGN 110)
-          </Heading>
-        </div>
-        <span
-          data-hud="ol-result"
-          data-status="running"
-          class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
-        >
-          RUNNING
-        </span>
-      </div>
-
-      <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
-        {HUD_ROWS.map((row) => (
-          <div class="min-w-0">
-            <dt class="text-ink-secondary">{row.label}</dt>
-            <dd
-              data-hud={`ol-${row.key}`}
-              class="truncate font-medium tabular-nums text-ink-primary"
+            <div class="flex items-center gap-2">
+              <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+              <Heading
+                class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
+              >
+                Self-Correcting (Rev 2 Closed-Loop)
+              </Heading>
+            </div>
+            <span
+              data-hud="cl-result"
+              data-status="running"
+              class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
             >
-              {row.initial}
-            </dd>
+              RUNNING
+            </span>
           </div>
-        ))}
-      </dl>
+
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
+            {HUD_ROWS.map((row) => (
+              <div class="min-w-0">
+                <dt class="text-ink-secondary">{row.label}</dt>
+                <dd
+                  data-hud={`cl-${row.key}`}
+                  class="truncate font-medium tabular-nums text-ink-primary"
+                >
+                  {row.initial}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <!-- Timed Run (Open-Loop, NGN 110) Telemetry -->
+        <div class="rounded-sm border border-border-subtle bg-surface p-3 sm:p-4">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-2.5 font-mono text-xs"
+          >
+            <div class="flex items-center gap-2">
+              <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+              <Heading
+                class="font-mono text-xs font-semibold uppercase tracking-wider text-ink-primary"
+              >
+                Timed Run (Open-Loop, NGN 110)
+              </Heading>
+            </div>
+            <span
+              data-hud="ol-result"
+              data-status="running"
+              class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
+            >
+              RUNNING
+            </span>
+          </div>
+
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-xs sm:grid-cols-3">
+            {HUD_ROWS.map((row) => (
+              <div class="min-w-0">
+                <dt class="text-ink-secondary">{row.label}</dt>
+                <dd
+                  data-hud={`ol-${row.key}`}
+                  class="truncate font-medium tabular-nums text-ink-primary"
+                >
+                  {row.initial}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
     </div>
-  </div>
+  </details>
 </section>
 
 <script>
@@ -620,8 +702,38 @@ mountRobotCarBenches();
   color: var(--text-primary);
 }
 
+/* Collapsible Detailed Physics Telemetry Drawer */
+.rc-telemetry-summary::-webkit-details-marker {
+  display: none;
+}
+
+.rc-telemetry-summary {
+  transition: background-color 140ms ease;
+}
+
+.rc-telemetry-summary:hover {
+  background-color: color-mix(in oklab, var(--rc-closed) 8%, var(--bg-elevated));
+}
+
+.rc-telemetry-summary:focus-visible {
+  outline: 2px solid var(--rc-closed);
+  outline-offset: -2px;
+}
+
+.rc-telemetry-chevron {
+  display: inline-block;
+  color: var(--rc-closed);
+  transition: transform 140ms ease;
+}
+
+.rc-telemetry-details[open] .rc-telemetry-chevron {
+  transform: rotate(90deg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rc-btn {
+  .rc-btn,
+  .rc-telemetry-summary,
+  .rc-telemetry-chevron {
     transition: none;
   }
 }
