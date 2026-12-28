@@ -2,7 +2,7 @@
 
 ## Project Map
 
-- `docs/STATE.md`: Git-owned project state, overhaul checklist, locked decisions, shipped history, and 3-lane model routing.
+- `docs/STATE.md`: Git-owned project state, overhaul checklist, locked decisions, shipped history, and hybrid workflow/model routing (Gemini Desktop Task Mode + Antigravity).
 - `src/styles/`: `tokens.css` (Drafting Bench OKLCH `light-dark()` tokens), `global.css` (Tailwind v4 `@theme inline` mappings and base rules), `prose.css` (MDX/datasheet typography, `@scope`, print CSS).
 - `src/data/`: `site.ts` (site metadata, nav, public links — zero email), `profile.json` & `profile.ts` (single-source AUS `COE 497` identity/status, coursework, skills, honors shared with `cv/omar-hamdan-cv.typ`), `domains.ts` (domain keys, labels, `DOMAIN_ACCENT_TOKENS`), `labs.ts` (interactive lab catalog), `projects.ts` (canonical `sortProjects()`, shared project status labels, hardware preview images, and `WorkSelector` catalog).
 - `src/layouts/`: `BaseLayout.astro` (HTML5 shell, SEO/OG with optional `ogType`/`ogImage`/`ogImageAlt`, `Person` JSON-LD on `/` & `/about`, IBM Plex fonts, CSP hash registration, `<slot name="head" />`), `ArticleLayout.astro` (datasheet chrome, `ogType="article"`, per-project OG card, TOC, `ProjectPager`).
@@ -19,7 +19,7 @@
 - `firmware/stm32-env-monitor/main.c` (`@firmware/*` alias): Verbatim `COE 241L` C firmware source.
 - `crates/stm32-env-sim/` & `src/assets/wasm/stm32_env_sim.wasm`: Zero-dep `no_std` Rust-WASM STM32L476RG behavioral model crate and committed 1-page WASM artifact (`8,773` bytes / `8.6 KB`).
 - `cv/omar-hamdan-cv.typ` & `public/omar-hamdan-cv.pdf`: Typst source (reading `src/data/profile.json`) and deterministically compiled 1-page public CV PDF (IBM Plex extracted from pinned `@fontsource` WOFF1 files + fixed creation timestamp).
-- `scripts/context.mjs`, `scripts/og.mjs`, `scripts/og-card.typ` & `public/og-image.png`, `public/og/`: Unified Node 24+ context exporter (`just ctx <sync|diff|bundle>`) and deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`).
+- `scripts/context.mjs`, `scripts/og.mjs`, `scripts/og-card.typ` & `public/og-image.png`, `public/og/`: Optional fallback Node 24+ context exporter (`just ctx <sync|diff|bundle>` for unmounted web/mobile chat or external audits) and deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`).
 - `tests/unit/robot-car-physics.test.ts` & `tests/e2e/`: Node native unit tests (`node --test`) and modular Playwright + axe browser suite (`helpers.ts`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`) across all 10 routes (zero disabled axe rules).
 - `.agents/`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`verify-and-commit`, `webapp-testing`, `rust-test-writer`), and `mcp_config.json`.
 
@@ -49,14 +49,16 @@
 - `just pdf` / `just check-pdf` — Deterministically compile `cv/omar-hamdan-cv.typ` to `public/omar-hamdan-cv.pdf` using pinned `@fontsource` IBM Plex WOFF1 -> TTF extraction and a fixed timestamp (or verify byte equality read-only).
 - `just og` / `just check-og` — Deterministically render all `1200×630` per-route OG PNG cards (`public/og-image.png`, `public/og/**/*.png`) via Typst + pinned IBM Plex fonts (or verify byte equality read-only).
 - `just preview` — Build and serve locally via global `wrangler dev`.
-- `just ctx <sync|diff|bundle> [args]` — Export repo context (`sync` writes gitignored `portfolio-sync.txt` with Git snapshot, `docs/STATE.md`, `AGENTS.md`, full `.agents/rules/*.md`, `Justfile` recipes, and Playwright route inventory; `diff` and `bundle` export diffs and XML bundles).
+- `just ctx <sync|diff|bundle> [args]` — Optional fallback context exporter for unmounted web/mobile chat or external read-only audits (`sync` writes gitignored `portfolio-sync.txt`; `diff` and `bundle` export diffs and XML bundles; Gemini Desktop Task Mode reads the repo directly).
 - Human-only (never run by agents): `just push`, `just ship`.
 
-## Local Git Rules
+## Multi-Agent Workflow & Local Git Rules
 
-- Agents may create local Conventional Commits on feature branches (never directly on `main`) only after `just verify` (and `just test-ui` for UI/CSP changes) passes cleanly.
-- Include the 2–3 line `docs/STATE.md` update in the same feature commit for every coding slice.
-- Strictly forbidden for agents: `git push`, `git push --force`, `git reset --hard`, `git rebase -i`, `just push`, and `just ship`.
+- **Co-Operators & Single Source of Truth:** This repository is worked on locally by **Gemini Desktop App (Task Mode)** (architect, file-verified slice planner, live diff reviewer, and direct light-edit operator for docs/state/small 1–3 file slices) and **Antigravity** (multi-file UI/E2E builder, Rust-WASM/physics/Canvas engineer, and cross-family auditor). Both share `AGENTS.md`, `docs/STATE.md`, `.agents/rules/*.md`, and `.agents/skills/*` as the single source of truth.
+- **Single-Writer Lock & Pre-Flight Check:** Never run Gemini Desktop Task Mode edits and Antigravity edits concurrently. Before making any edit, check `git branch --show-current` and `git status --short`: never edit or commit directly on `main`, and if unexpected dirty or untracked files exist (e.g., from the other local agent or Omar), stop and confirm before modifying or staging them.
+- **Verification & Same-Commit State Sync:** Local Conventional Commits are allowed on feature branches only after `just verify` (and `just test-ui` for UI/CSP, `just wasm` for Rust, `just pdf` for CV, `just og` for OG metadata) passes cleanly after the final edit. Include the 2–3 line `docs/STATE.md` update in the same feature commit.
+- **Clean Handoff Summary:** Stop immediately after committing and report the branch name, commit hash, `git diff --stat`, and exact verification results so Gemini Desktop Task Mode can run a live `review diff` directly on the repo.
+- **Strictly Forbidden (Human-Only across ALL agents):** Committing directly to `main`, `git push`, `git push --force`, `git reset --hard`, `git checkout -- .`, `git clean -fd`, `git rebase -i`, `git add -f` on ignored/excluded files (including local-only `docs/opus-audit-notes.md`), `just push`, and `just ship`.
 
 ## Shared Repo Skills (`.agents/skills/`)
 

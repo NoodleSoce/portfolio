@@ -73,20 +73,20 @@ just dev
 
 Run `just` with no arguments to list all recipes.
 
-| Command                         | What it does                                                                                                                                                                                                |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `just dev`                      | Start the local Astro dev server.                                                                                                                                                                           |
-| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, `check-og`, and `astro build`.                                            |
-| `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                                                                |
-| `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                                                                |
-| `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                                                                           |
-| `just pdf`                      | Unpack pinned `@fontsource` IBM Plex WOFF1 files to static TTFs and compile `cv/omar-hamdan-cv.typ` deterministically to `public/omar-hamdan-cv.pdf`.                                                       |
-| `just check-pdf`                | Compile `cv/omar-hamdan-cv.typ` deterministically to a temp file and verify byte equality with `public/omar-hamdan-cv.pdf` (read-only; also run inside `just verify`).                                      |
-| `just og`                       | Compile deterministic `1200×630` per-route OG PNG cards (`public/og-image.png`, `public/og/**/*.png`) via Typst + pinned IBM Plex fonts.                                                                    |
-| `just check-og`                 | Compile all per-route OG cards to a temp directory and verify byte equality with committed PNGs (read-only; also run inside `just verify`).                                                                 |
-| `just preview`                  | Build and serve `dist/` locally via global `wrangler dev`.                                                                                                                                                  |
-| `just ctx <sync\|diff\|bundle>` | Export live state (`portfolio-sync.txt` with Git snapshot, `docs/STATE.md`, `AGENTS.md`, `.agents/rules/*.md`, `Justfile` recipes, and Playwright routes), diffs, or XML bundles via `scripts/context.mjs`. |
-| `just push` / `just ship`       | Release recipes (`ship` verifies once, runs Playwright once, pushes `main`, and deploys via global `wrangler`).                                                                                             |
+| Command                         | What it does                                                                                                                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just dev`                      | Start the local Astro dev server.                                                                                                                                                       |
+| `just verify`                   | Read-only quality gate: Biome CI, `astro check`, Node unit tests, `cargo test --locked`, WASM freshness check, Knip, `check-pdf`, `check-og`, and `astro build`.                        |
+| `just fix`                      | Format and apply safe lint fixes with Biome.                                                                                                                                            |
+| `just test-ui [args]`           | Build `dist/` and run Playwright + axe against `astro preview` on port `4322` (never `astro dev`, so CSP and built assets match production).                                            |
+| `just wasm`                     | Test `crates/stm32-env-sim`, build release WASM, and update `src/assets/wasm/stm32_env_sim.wasm`.                                                                                       |
+| `just pdf`                      | Unpack pinned `@fontsource` IBM Plex WOFF1 files to static TTFs and compile `cv/omar-hamdan-cv.typ` deterministically to `public/omar-hamdan-cv.pdf`.                                   |
+| `just check-pdf`                | Compile `cv/omar-hamdan-cv.typ` deterministically to a temp file and verify byte equality with `public/omar-hamdan-cv.pdf` (read-only; also run inside `just verify`).                  |
+| `just og`                       | Compile deterministic `1200×630` per-route OG PNG cards (`public/og-image.png`, `public/og/**/*.png`) via Typst + pinned IBM Plex fonts.                                                |
+| `just check-og`                 | Compile all per-route OG cards to a temp directory and verify byte equality with committed PNGs (read-only; also run inside `just verify`).                                             |
+| `just preview`                  | Build and serve `dist/` locally via global `wrangler dev`.                                                                                                                              |
+| `just ctx <sync\|diff\|bundle>` | Optional context/diff/bundle exporter (`portfolio-sync.txt`, `portfolio-diff.txt`, `portfolio-context.txt`) via `scripts/context.mjs` for web/mobile chat or external snapshot sharing. |
+| `just push` / `just ship`       | Release recipes (`ship` verifies once, runs Playwright once, pushes `main`, and deploys via global `wrangler`).                                                                         |
 
 `package.json` intentionally keeps only `dev`, `build`, and `preview` so `just` remains the single place for multi-toolchain commands.
 

@@ -120,7 +120,7 @@ preview:
     pnpm astro build
     wrangler dev
 
-# Context exporter for web chat: just ctx <sync|diff|bundle> [args...]
+# Optional fallback context exporter (web/mobile chat or external audits): just ctx <sync|diff|bundle> [args...]
 ctx cmd *args:
     node scripts/context.mjs {{cmd}} {{args}}
 

@@ -19,14 +19,15 @@ Hard pre-commit gate. Never commit or report a task done until every relevant ch
 4. **CV changes (`cv/omar-hamdan-cv.typ` or `src/data/profile.json`):** `just pdf` to update `public/omar-hamdan-cv.pdf` (verify strictly 1 page) and `just check-pdf`.
 5. **OG metadata or route card changes (`scripts/og*`, project frontmatter, `src/data/{site,profile.json,labs,domains}`):** `just og` to regenerate `public/og-image.png` and `public/og/**/*.png`, then verify with `just check-og`.
 
-## 2. Scope & Hygiene Review
+## 2. Scope, Co-Operator & Hygiene Review
 
-- Run `git status --short` and `git diff --stat`.
-- Confirm only intended slice files are modified or untracked.
-- Ensure no `portfolio-diff.txt`, `portfolio-context.txt`, `portfolio-sync.txt`, `test-results/`, or scratch files are staged or tracked.
+- Run `git branch --show-current`, `git status --short`, and `git diff --stat`.
+- Confirm you are on a feature branch (never `main`) and only intended slice files are modified or untracked — never sweep up unexpected uncommitted edits left by a co-operator (Gemini Desktop Task Mode or Omar).
+- Confirm `docs/STATE.md` includes a concise 2–3 line update for this slice in the same commit.
+- Ensure no `portfolio-diff.txt`, `portfolio-context.txt`, `portfolio-sync.txt`, `test-results/`, `docs/opus-audit-notes.md`, or scratch/env files are staged or tracked (never use `git add -f`).
 
-## 3. Local-Only Conventional Commit
+## 3. Local-Only Conventional Commit & Handoff
 
 - Stage only the intended slice files and commit on a feature branch (never directly on `main`) with a Conventional Commit (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `refactor(...)`).
-- Stop immediately after committing and report the branch, commit hash, and exact verification commands/results.
-- **Strictly forbidden (human-only):** `git push`, `git push --force`, `git reset --hard`, `git rebase -i`, `just push`, and `just ship`.
+- Stop immediately after committing and print a concise handoff summary (branch name, commit hash, `git diff --stat`, and exact verification commands/results) so Gemini Desktop Task Mode can run a live `review diff` directly on the repo.
+- **Strictly forbidden (human-only across ALL agents):** Committing to `main`, `git push`, `git push --force`, `git reset --hard`, `git checkout -- .`, `git clean -fd`, `git rebase -i`, `just push`, and `just ship`.
