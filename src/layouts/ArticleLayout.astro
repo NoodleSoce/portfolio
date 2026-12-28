@@ -17,8 +17,21 @@ interface Props {
 }
 
 const { entry, headings, prev, next } = Astro.props;
-const { title, summary, date, domain, course, status, stack, repoUrl, accentHue, draft } =
-  entry.data;
+const {
+  title,
+  summary,
+  date,
+  domain,
+  course,
+  status,
+  stack,
+  repoUrl,
+  labHref,
+  labLabel,
+  impact,
+  accentHue,
+  draft,
+} = entry.data;
 
 const scopeStyle = getDomainAccentStyle(domain, accentHue);
 ---
@@ -40,6 +53,9 @@ const scopeStyle = getDomainAccentStyle(domain, accentHue);
       status={status}
       stack={stack}
       repoUrl={repoUrl}
+      labHref={labHref}
+      labLabel={labLabel}
+      impact={impact}
       draft={draft}
     />
 

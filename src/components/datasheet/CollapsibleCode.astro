@@ -1,0 +1,82 @@
+---
+interface Props {
+  title: string;
+  meta?: string | undefined;
+  open?: boolean | undefined;
+}
+
+const { title, meta, open = false } = Astro.props;
+---
+
+<details
+  class="not-prose cc-details overflow-hidden rounded-md border border-border-subtle bg-surface"
+  data-collapsible-code
+  open={open || undefined}
+>
+  <summary
+    class="cc-summary flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2.5 font-mono text-xs text-ink-primary transition-colors hover:bg-elevated"
+  >
+    <span class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+      <span class="font-semibold tracking-wide">{title}</span>
+      {meta && <span class="text-ink-muted tabular-nums">{meta}</span>}
+    </span>
+    <span class="flex shrink-0 items-center gap-2 text-ink-secondary">
+      <span class="cc-label-closed">Expand</span>
+      <span class="cc-label-open">Collapse</span>
+      <span
+        aria-hidden="true"
+        class="cc-chevron inline-block text-sm leading-none transition-transform"
+        >+</span
+      >
+    </span>
+  </summary>
+
+  <div
+    class="cc-body border-t border-border-subtle bg-elevated [&_pre]:m-0 [&_pre]:overflow-x-auto [&_pre]:p-4 [&_pre]:font-mono [&_pre]:text-xs [&_pre]:leading-relaxed [&_pre]:text-ink-primary [&_pre:focus-visible]:outline-2 [&_pre:focus-visible]:-outline-offset-2 [&_pre:focus-visible]:outline-accent"
+  >
+    <slot />
+  </div>
+</details>
+
+<style>
+.cc-summary {
+  list-style: none;
+}
+
+.cc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.cc-summary:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
+.cc-label-open {
+  display: none;
+}
+
+.cc-details[open] .cc-label-closed {
+  display: none;
+}
+
+.cc-details[open] .cc-label-open {
+  display: inline;
+}
+
+.cc-details[open] .cc-chevron {
+  transform: rotate(45deg);
+}
+
+.cc-body {
+  --astro-code-background: var(--bg-elevated);
+  tab-size: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-summary,
+  .cc-chevron {
+    transition: none;
+  }
+}
+</style>

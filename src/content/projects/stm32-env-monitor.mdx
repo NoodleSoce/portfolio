@@ -7,12 +7,25 @@ course: "COE 241L"
 status: "completed"
 stack: ["C", "STM32L476RG", "ADC1 / GPIO", "HD44780 LCD", "Proteus", "Rust-WASM"]
 repoUrl: "https://github.com/NoodleSoce/portfolio/blob/main/firmware/stm32-env-monitor/main.c"
+labHref: "/labs/stm32-env-monitor"
+labLabel: "Open Rust-WASM Lab"
+impact:
+  - label: "Result"
+    value: "9/9 Proteus States"
+  - label: "Role"
+    value: "2-Person Lab (COE 241L)"
+  - label: "Target"
+    value: "STM32L476RG (Bare-Metal C)"
+  - label: "Simulator"
+    value: "8.6 KB Rust-WASM"
 featured: true
 draft: false
 ---
 
 import stm32ProteusSim from "@assets/media/stm32-proteus-sim.png";
 import ArchivalFigure from "@components/datasheet/ArchivalFigure.astro";
+import CollapsibleCode from "@components/datasheet/CollapsibleCode.astro";
+import DatasheetDivider from "@components/datasheet/DatasheetDivider.astro";
 import FirmwareSourceViewer from "@components/datasheet/FirmwareSourceViewer.astro";
 import Stm32SignalChain from "@components/diagrams/Stm32SignalChain.astro";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
@@ -51,6 +64,8 @@ Try the controls below. Check the **30.0% Quantization Edge** preset to trigger 
 
 <Stm32EnvBench idPrefix="proj-stm32" />
 
+<DatasheetDivider />
+
 ### Verified Pin Map
 
 | Pin / Bus | Connected Hardware | Mode / Configuration | Electrical & Functional Notes |
@@ -70,6 +85,8 @@ Try the controls below. Check the **30.0% Quantization Edge** preset to trigger 
 <p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
 `RCC->AHB2ENR |= 5UL` enables both `GPIOA` (bit 0) and `GPIOC` (bit 2). `GPIOB` (used by `PB3–PB5` and `PB10` for the LM016L `D4–D7` lines) is not clocked or configured in `main.c`; that setup is left to the external `lcd.h` helper called via `lcd_init()`, which is not stored in this repository. Each remaining pin is configured with explicit bit shifts on `MODER` and `PUPDR`, and outputs on `PA4–PA7` and `PA9` are cleared before entering the loop:
+
+<CollapsibleCode title="GPIOA / GPIOC Register Init" meta="verbatim C · main.c">
 
 ```c
 RCC->AHB2ENR |= 5UL; // 101: enable GPIOA and GPIOC peripheral clocks
@@ -91,6 +108,8 @@ GPIOA->ODR &= ~((15UL << 4) | (1UL << 9));
 
 lcd_init(); // initialize 16x2 LCD
 ```
+
+</CollapsibleCode>
 
 ### Sequential ADC1 Reads & Sensor Equations
 

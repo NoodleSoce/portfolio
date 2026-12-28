@@ -1,8 +1,14 @@
 ---
 import Badge from "@components/ui/Badge.astro";
+import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
 import { DOMAIN_LABELS, type ProjectDomain } from "@data/domains";
 import { type ProjectStatus, STATUS_DOT_TONE, STATUS_LABEL } from "@data/projects";
+
+interface ImpactItem {
+  readonly label: string;
+  readonly value: string;
+}
 
 interface Props {
   title: string;
@@ -13,12 +19,34 @@ interface Props {
   stack: readonly string[];
   course?: string | undefined;
   repoUrl?: string | undefined;
+  labHref?: string | undefined;
+  labLabel?: string | undefined;
+  impact?: readonly ImpactItem[] | undefined;
   draft?: boolean | undefined;
 }
 
-const { title, summary, date, domain, status, stack, course, repoUrl, draft = false } = Astro.props;
+const {
+  title,
+  summary,
+  date,
+  domain,
+  status,
+  stack,
+  course,
+  repoUrl,
+  labHref,
+  labLabel,
+  impact,
+  draft = false,
+} = Astro.props;
 
 const isoDate = date.toISOString().slice(0, 10);
+const impactGridClass =
+  impact?.length === 2
+    ? "sm:grid-cols-2"
+    : impact?.length === 3
+      ? "sm:grid-cols-3"
+      : "sm:grid-cols-2 lg:grid-cols-4";
 ---
 
 <header class="drafting-rule-grid border-b border-border-subtle">
@@ -32,16 +60,27 @@ const isoDate = date.toISOString().slice(0, 10);
         <span>/projects</span>
       </a>
 
-      {repoUrl && (
-        <a
-          href={repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-strong bg-elevated px-3.5 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-accent hover:bg-accent-subtle"
-        >
-          <span>Source Repository</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
+      {(labHref || repoUrl) && (
+        <div class="flex flex-wrap items-center gap-2.5">
+          {labHref && (
+            <ButtonLink href={labHref} variant="primary">
+              <span>{labLabel ?? "Open Live Lab"}</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
+          )}
+
+          {repoUrl && (
+            <a
+              href={repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-2 rounded-control border border-border-strong bg-elevated px-3.5 font-mono text-xs text-ink-primary no-underline transition-colors hover:border-accent hover:bg-accent-subtle"
+            >
+              <span>Source Repository</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          )}
+        </div>
       )}
     </div>
 
@@ -77,6 +116,27 @@ const isoDate = date.toISOString().slice(0, 10);
           {summary}
         </p>
       </div>
+
+      {impact && impact.length > 0 && (
+        <dl
+          aria-label="Project impact summary"
+          class:list={[
+            "mt-5 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border-subtle bg-border-subtle",
+            impactGridClass,
+          ]}
+        >
+          {impact.map((item) => (
+            <div class="bg-surface px-4 py-3">
+              <dt class="font-mono text-xs uppercase tracking-wider text-ink-muted">
+                {item.label}
+              </dt>
+              <dd class="mt-1 text-sm font-medium leading-snug text-ink-primary tabular-nums">
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <ul
         class="mt-5 flex flex-wrap gap-1.5 border-t border-border-subtle pt-4"
