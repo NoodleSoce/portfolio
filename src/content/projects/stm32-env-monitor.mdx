@@ -1,6 +1,6 @@
 ---
 title: "STM32L476RG Environmental Monitor"
-summary: "Bare-metal C indoor monitor for STM32L476RG that reads temperature, light, and humidity to drive an LCD, LEDs, and buzzer. Paired with a Rust-WASM behavioral simulator you can try live."
+summary: "Bare-metal C monitor for STM32L476RG reading temperature, light, and humidity across a 16x2 LCD, four alert LEDs, and a 5 V piezo buzzer. Paired with a Rust-WASM behavioral simulator."
 date: 2026-11-26
 domain: "embedded"
 course: "COE 241L"
@@ -30,28 +30,15 @@ import FirmwareSourceViewer from "@components/datasheet/FirmwareSourceViewer.ast
 import Stm32SignalChain from "@components/diagrams/Stm32SignalChain.astro";
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 
-## At a Glance
+## Overview
 
-- **What:** Indoor monitor in bare-metal C for STM32L476RG that tracks temperature, humidity, and light, paired with a hand-ported Rust-WASM behavioral simulator.
-- **Role & Course:** 2-person COE 241L lab project at AUS; shared firmware, sensor scaling, fault logic, and Proteus testing.
-- **Stack:** Bare-metal C on STM32L476RG (Proteus simulation on STM32F401VE), 12-bit ADC, 16×2 LCD, and Rust-WASM.
-- **Key Result:** Passed 9 Proteus test states covering normal bands, the `30.0%` humidity rounding edge, and the Light-screen buzzer exemption.
+In a two-person COE 241L lab at AUS, we built an indoor environmental monitor in bare-metal C targeting the STM32L476RG. We split the firmware, sensor scaling, fault logic, and Proteus verification across nine test states. Every pass checks temperature, humidity, and light even when the 16x2 LCD displays only one reading. Normal bands are inclusive: `18.0–28.0 °C` (`64.4–82.4 °F`) for temperature and `30.0–60.0% RH` for humidity. Readings outside either range flag `Low` or `High`, drive four status LEDs, and sound a 5 V piezo buzzer unless the screen is set to light.
 
-## Problem & Constraint
+Three hardware constraints drove our code. The ambient light sensor output runs inverted, so brighter rooms produce lower voltage and darkness flags strictly above `3.0 V`; the buzzer stays silent in Light mode even during a temperature or humidity fault. Our power button is momentary rather than latched, so releasing it drops all outputs and had to cancel the 2.8-second startup animation cleanly. Finally, while the firmware targets the STM32L476RG, Proteus ran the schematic on an STM32F401VE compatibility layer. Our toughest test case caught a 12-bit humidity rounding edge right at `30.0% RH` that still trips the `Low` alert.
 
-The lab asked for an indoor monitor that checks temperature, humidity, and light on every loop—even when only one reading is on the LCD. Normal ranges are inclusive: `18.0–28.0 °C` (`64.4–82.4 °F`) for temperature and `30.0–60.0% RH` for humidity. Going outside either range flags `Low` or `High`, updates the alert LEDs, and sounds a 5 V piezo buzzer (unless the screen is set to light).
+The browser bench below is a hand-ported `no_std` Rust-WASM behavioral model of the C loop. It reproduces the ADC rounding, thresholds, LED rules, and `Delay(500)` loop timing, but it does not execute compiled STM32 machine code or emulate every hardware register.
 
-Three hardware constraints shaped the code:
-
-- **Inverted light sensor:** The APDS-9002 phototransistor uses a 1 kΩ pull-up (`R1`) to 3.3 V, so brighter light means a lower voltage (`1.24 V` bright up to `3.30 V` dark). Darkness flags strictly above `3.0 V` (`v_light > 3.0`), and the buzzer stays silent in Light mode even during a temperature or humidity fault.
-- **Active-low buttons:** `PC11`, `PC12`, and `PC13` use external 4.7 kΩ pull-ups and 470 Ω series resistors (`R5–R7`), so a press reads `0` and internal pulls stay off (`PUPDR = 0`). `PC11` is a momentary hold-to-run button (it has no latch), so releasing it drops all outputs.
-- **Proteus compatibility:** The C code targets STM32L476RG registers (`RCC->AHB2ENR |= 5UL`). Inside Proteus, the schematic runs on an STM32F401VE through `proteus_l476_compat.h`, `lcd.h`, and `adc.h`.
-
-The interactive simulator below (and at [`/labs/stm32-env-monitor`](/labs/stm32-env-monitor)) is a hand-ported `no_std` Rust-WASM behavioral model of `firmware/stm32-env-monitor/main.c`. It matches the ADC rounding, thresholds, LED rules, and `Delay(500)` loop delay. It does not run compiled STM32 machine code or model every hardware register.
-
-## Design & Tradeoffs
-
-<Stm32SignalChain />
+## Visual Proof & Live Bench
 
 <ArchivalFigure
   src={stm32ProteusSim}
@@ -60,13 +47,19 @@ The interactive simulator below (and at [`/labs/stm32-env-monitor`](/labs/stm32-
   caption="Proteus simulation circuit: TC1047A (PC0), inverted APDS-9002 (PC1), HIH-5030 (PC2), LM016L 16×2 LCD reading 114.71 F / High, PA4–PA7 LEDs, PC11–PC13 active-low buttons, and 2N2222/1N4007 piezo buzzer driver on PA9. Runs the STM32L476RG firmware via the STM32F401VE Proteus compatibility layer."
 />
 
-Try the controls below. Check the **30.0% Quantization Edge** preset to trigger the rounding quirk, or switch to **16 ms polling (simulated timer)** to feel how much faster the buttons respond than with `Delay(500)`. You can also open the [standalone lab page](/labs/stm32-env-monitor).
+<Stm32SignalChain />
+
+Interactive bench: test threshold presets or switch between `Delay(500)` and `16 ms` polling. Also available on the [standalone lab page](/labs/stm32-env-monitor).
 
 <Stm32EnvBench idPrefix="proj-stm32" />
 
 <DatasheetDivider />
 
+## Pin Map & Register Initialization
+
 ### Verified Pin Map
+
+Because the APDS-9002 sits behind a 1 kΩ pull-up to 3.3 V, bright light pulls the pin down to `1.24 V` while darkness leaves it near `3.30 V`; the code flags `Dark` above `3.0 V`. Buttons on `PC11–PC13` use external 4.7 kΩ pull-ups and 470 Ω series resistors, so internal pulls remain disabled (`PUPDR = 00`) and a press reads logic `0`.
 
 | Pin / Bus | Connected Hardware | Mode / Configuration | Electrical & Functional Notes |
 | --- | --- | --- | --- |
@@ -80,11 +73,11 @@ Try the controls below. Check the **30.0% Quantization Edge** preset to trigger 
 | `PA9` | Piezo Buzzer Driver | Digital output (`MODER=01`) | Drives 2N2222 NPN (`Q1`) switching 5 V + 1N4007 flyback (`D1`) |
 | `PA8`, `PA10`, `PB3–PB5`, `PB10` | LM016L 16×2 LCD | 4-bit HD44780 parallel | `PA8` (`RS`), `PA10` (`E`), `D4–D7` configured by `lcd_init()` |
 
-### Register Initialization
+### GPIOA & GPIOC Register Setup
 
 <p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
-`RCC->AHB2ENR |= 5UL` enables both `GPIOA` (bit 0) and `GPIOC` (bit 2). `GPIOB` (used by `PB3–PB5` and `PB10` for the LM016L `D4–D7` lines) is not clocked or configured in `main.c`; that setup is left to the external `lcd.h` helper called via `lcd_init()`, which is not stored in this repository. Each remaining pin is configured with explicit bit shifts on `MODER` and `PUPDR`, and outputs on `PA4–PA7` and `PA9` are cleared before entering the loop:
+Setting `RCC->AHB2ENR |= 5UL` clocks only `GPIOA` and `GPIOC` while clearing the LED and buzzer outputs before the loop; `GPIOB` (driving the LM016L `D4–D7` lines on `PB3–PB5` and `PB10`) is delegated to the external `lcd.h` helper called via `lcd_init()`, which is not stored in this repository.
 
 <CollapsibleCode title="GPIOA / GPIOC Register Init" meta="verbatim C · main.c">
 
@@ -111,15 +104,15 @@ lcd_init(); // initialize 16x2 LCD
 
 </CollapsibleCode>
 
-### Sequential ADC1 Reads & Sensor Equations
+## Sequential ADC1 Reads & Sensor Equations
 
-Each pass reads `ADC1` channels 1, 2, and 3 sequentially using `ADC1_Init(0, ch, 6)` followed by `Read_ADC1()`, then converts raw 12-bit counts (`0..4095`) against the 3.3 V reference:
+A 12-bit ADC slices the 3.3 V reference into 4,096 discrete steps of roughly 0.8 mV each, turning sequential reads from `ADC1` channels 1, 2, and 3 (`ADC1_Init(0, ch, 6)` then `Read_ADC1()`) into terminal voltages.
 
 $$
 V_{\text{out}} = \frac{\text{ADC}}{4096.0} \times 3.3\;\text{V}, \qquad V_{\text{LSB}} = \frac{3.3}{4096} \approx 805.7\;\mu\text{V}
 $$
 
-From those terminal voltages, the firmware computes temperature in Celsius and Fahrenheit (TC1047A) and relative humidity (HIH-5030 at 3.3 V):
+Those voltages map linearly to temperature (10 mV/°C above a 0.50 V zero-degree offset for the TC1047A) and ratiometrically to relative humidity (HIH-5030 scaled against 3.3 V).
 
 $$
 T_{^\circ\text{C}} = \frac{V_{\text{temp}} - 0.5}{0.01}, \qquad T_{^\circ\text{F}} = \frac{9}{5}T_{^\circ\text{C}} + 32, \qquad \text{RH}\,(\%) = \frac{(V_{\text{humid}} / 3.3) - 0.1515}{0.00636}
@@ -131,11 +124,15 @@ $$
 | HIH-5030 Humidity | `PC2` (`Ch 3`) | $30.0\% \le \text{RH} \le 60.0\%$ | `hum_low` if $\text{RH} < 30.0$, `hum_high` if $\text{RH} > 60.0$ |
 | APDS-9002 Ambient Light | `PC1` (`Ch 2`) | $1.24\;\text{V} \le V_{\text{light}} \le 3.00\;\text{V}$ (`Bright`) | `is_dark` when $V_{\text{light}} > 3.0$ (`Dark`) |
 
+## Control Loops & Full Source
+
 ### Startup Animation & Abort Guard
 
 <p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
-When `PC11` is held low and `started == 0`, the unit writes `"Initializing"` and appends four dots across columns 12–15 while sweeping `PA4..PA7` forward and `PA6..PA4` backward (`100 ms` per step, 2.8 s total). Checking `GPIOC->IDR` inside every loop and again right after the outer loop keeps a mid-startup release from turning on `PA4` or setting `started = 1`:
+Checking `GPIOC->IDR` inside every LED sweep loop and again after the outer loop lets a mid-startup `PC11` release cancel the 2.8 s `"Initializing"` sequence (`100 ms` per step across `PA4–PA7` forward and `PA6–PA4` back) without lighting `PA4` or latching `started = 1`.
+
+<CollapsibleCode title="Startup Animation & Abort Guard" meta="verbatim C · main.c">
 
 ```c
 // run the startup animation once when the power button is pressed
@@ -181,11 +178,13 @@ if (!started) {
 }
 ```
 
+</CollapsibleCode>
+
 ### LED Logic, Selector Dispatch & Buzzer Output
 
 <p class="source-caption">Verbatim from firmware/stm32-env-monitor/main.c</p>
 
-Active-low buttons `PC12` (MSB) and `PC13` (LSB) form `selector = (btn_msb << 1) | btn_lsb`. LEDs update independently of the active screen, whereas the `PA9` buzzer tracks only the parameter currently displayed—and stays off in Light mode (`selector == 2`):
+Active-low buttons `PC12` (MSB) and `PC13` (LSB) form `selector = (btn_msb << 1) | btn_lsb` to pick the LCD reading and gate the `PA9` buzzer (always silent when `selector == 2`), while all four LEDs update independently of the active screen.
 
 | `PC12` (MSB) | `PC13` (LSB) | `selector` | LCD Line 1 | Buzzer (`PA9`) Condition |
 | --- | --- | --- | --- | --- |
@@ -193,6 +192,8 @@ Active-low buttons `PC12` (MSB) and `PC13` (LSB) form `selector = (btn_msb << 1)
 | `1` (Released) | `0` (Pressed) | `1` (`01`) | `Hum:  XX.XX %` | `hum_out` ($\text{RH} < 30.0\%$ or $\text{RH} > 60.0\%$) |
 | `0` (Pressed) | `1` (Released) | `2` (`10`) | `Light: X.XX V` | Exempt (always `0`) |
 | `0` (Pressed) | `0` (Pressed) | `3` (`11`) | `Temp: XX.XX F` | `temp_out` ($T < 18.0$ or $T > 28.0\,^\circ\text{C}$) |
+
+<CollapsibleCode title="LED Logic, Selector Dispatch & Buzzer Output" meta="verbatim C · main.c">
 
 ```c
 // led 2 (pa5): on when temperature is high and the room is dark
@@ -274,18 +275,18 @@ else GPIOA->ODR &= ~(1UL << 9);
 Delay(500);
 ```
 
+</CollapsibleCode>
+
 <FirmwareSourceViewer />
 
-## The Hardest Bug
+## Edge Cases & Proteus Verification
 
-Two edge cases caused trouble during Proteus testing:
+### Boundary Faults
 
-1. **Mid-startup `PC11` release falling through to `started = 1`:** Early on, releasing `PC11` during the 2.8 s LED sweep broke only out of the inner `for` loop. Execution dropped straight past the outer loop, turned on `PA4`, and set `started = 1` with the power button no longer held. Checking `(GPIOC->IDR & (1UL << 11)) != 0` inside every sweep loop *and* right after the outer `for` loop—clearing `PA4–PA7`, wiping the LCD, and issuing `continue`—made startup cancellation clean at any step.
-2. **The `30.0% RH` 12-bit quantization boundary:** Setting the HIH-5030 stimulus in Proteus to exactly `30.0% RH` places the ideal sensor voltage at $3.3 \times (0.00636 \times 30.0 + 0.1515) = 1.12959\;\text{V}$. A 12-bit unipolar `ADC1` truncates that to code `1402` (`1.12954 V`), which converts back to `29.9977%` in ideal floating point; the recorded Proteus run displayed `29.76 %` (the raw `ADC1` count in Proteus was not logged, so the exact offset below the ideal code was not isolated). Because `rh < 30.0` triggers strictly below `30.0%`, that boundary reads `Low` in Proteus (and prints `30.00 %` / `Low` under ideal 2-decimal rounding in the browser simulator[^1]). By contrast, `60.0% RH` quantizes slightly inside the upper bound (`59.67 %` recorded in Proteus, `59.98%` ideal) and stays `Normal`.
+1. **Mid-startup `PC11` release fall-through:** Initially, releasing `PC11` during the 2.8 s LED sweep exited only the inner `for` loop, allowing execution to continue past the outer loop, energize `PA4`, and set `started = 1`. Re-reading `(GPIOC->IDR & (1UL << 11)) != 0` inside every sweep loop and immediately after the outer loop, then clearing `PA4–PA7`, wiping the LCD, and issuing `continue`, guarantees clean abort at any step.
+2. **12-bit quantization at `30.0% RH`:** A 12-bit ADC slices 3.3 V into 4,096 discrete steps (about 0.8 mV each). Setting the HIH-5030 stimulus to exactly `30.0% RH` places the ideal sensor voltage at $3.3 \times (0.00636 \times 30.0 + 0.1515) = 1.12959\;\text{V}$. Because of integer truncation, that input lands on code `1402` (`1.12954 V`), which converts back to `29.9977%` in ideal floating point and trips `rh < 30.0` (`Low`) by two thousandths of a percent (displaying `30.00 %` / `Low` under ideal 2-decimal rounding in the browser simulator[^1]). The recorded Proteus run displayed `29.76 %` / `Low` (the raw `ADC1` count in Proteus was not logged, so the extra offset below code `1402` was not isolated). At the upper boundary, `60.0% RH` quantizes slightly inside the band (`59.67 %` recorded in Proteus, `59.98%` ideal) and stays `Normal`.
 
-## Proof & Numbers
-
-Every mode, threshold boundary, LED truth-table entry, and buzzer exemption was tested in Proteus before sign-off:
+### Proteus Test Matrix (9/9 States)
 
 | # | Test Case | Mode (`PC12:PC13`) | Observed LCD Output | LEDs (`PA4–PA7`) | Buzzer (`PA9`) |
 | --- | --- | --- | --- | --- | --- |
@@ -299,10 +300,12 @@ Every mode, threshold boundary, LED truth-table entry, and buzzer exemption was 
 | 8 | Dark Room + High Temp (Hot & Humid) | `10` (`Light`) | `Light: 3.29 V` / `Dark` | `LED 1` (`PA4`), `LED 2` (`PA5`), `LED 4` (`PA7`) ON; `LED 3` XOR OFF | OFF (Exempt) |
 | 9 | Hot & Humid Combined Fault | `11` (`°F`) | `Temp: 114.71 F` / `High` | `LED 1` (`PA4`), `LED 4` (`PA7`) ON; `LED 3` (`PA6`) XOR OFF | ON |
 
-## What I Would Change Next Time
+### Compatibility & Next-Revision Notes
 
-- **Replace `Delay(500)` with a hardware timer interrupt:** Pressing `PC12` or `PC13` between reads can wait up to half a second before the screen reacts. A hardware timer for the 500 ms sensor cycle plus ~16 ms button checks removes that lag, which the simulator's **16 ms polling (simulated timer)** toggle previews.
-- **Average multiple ADC samples:** Averaging 8 or 16 readings per channel would calm down electrical noise on a real board.
-- **Update the LCD in place:** Calling `lcd_clear()` on every pass makes a real HD44780 screen flicker. Overwriting fixed positions with trailing spaces keeps it steady.
+The C source targets `STM32L476RG` registers (`RCC->AHB2ENR |= 5UL`), while Proteus simulated the circuit on an `STM32F401VE` through `proteus_l476_compat.h`, `lcd.h`, and `adc.h`. Three firmware revisions are planned for future hardware builds:
+
+- **Replace `Delay(500)` with a hardware timer:** Button presses between blocking reads can wait up to 500 ms before updating the display. Moving the 500 ms sensor cadence and ~16 ms button scan to non-blocking timer scheduling removes that input lag; the simulator's `16 ms` polling toggle previews that responsiveness without running a hardware timer interrupt.
+- **Oversample ADC channels:** Averaging 8 or 16 conversions per channel reduces electrical noise on physical sensor wiring.
+- **Overwrite LCD fields in place:** Calling `lcd_clear()` every cycle causes flicker on a physical HD44780 screen; writing fixed-width strings with trailing spaces keeps the display steady.
 
 [^1]: Normal temperature ($18.0\,^\circ\text{C} \le T \le 28.0\,^\circ\text{C}$) and normal humidity ($30.0\% \le \text{RH} \le 60.0\%$) use inclusive bounds, flagging faults only on `< 30.0` or `> 60.0`. Because 12-bit quantization rounds `30.0%` down to code `1402` (`29.9977%`), `rh < 30.0` evaluates `true` while a 2-decimal formatter rounds `29.9977` up to `30.00 %`.

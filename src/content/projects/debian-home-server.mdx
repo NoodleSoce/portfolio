@@ -1,62 +1,55 @@
 ---
 title: "Self-Hosted Debian Home Server"
-summary: "In-progress Debian 13.8 home server on a spare HP EliteBook. Runs core services on systemd and apps in rootless Podman Quadlets for private remote access without opening router ports."
+summary: "In-progress headless Debian 13.8 server on an HP EliteBook running systemd core networking and rootless Podman Quadlets over a WireGuard mesh with zero open router ports."
 date: 2026-12-19
 domain: "systems"
 status: "in-progress"
 stack: ["Debian 13.8", "Podman Quadlets", "systemd", "NetBird / Tailscale", "Caddy", "Authelia"]
+impact:
+  - label: "Hardware"
+    value: "HP EliteBook (i5-8265U, 16 GB)"
+  - label: "Target OS"
+    value: "Debian 13.8 + LUKS"
+  - label: "Access"
+    value: "0 Open Router Ports (NetBird)"
+  - label: "Status"
+    value: "In Progress (Telemetry TBD)"
 featured: false
 draft: false
 ---
 
+import DatasheetDivider from "@components/datasheet/DatasheetDivider.astro";
 import HomelabTopology from "@components/diagrams/HomelabTopology.astro";
 
-## At a Glance
+## Overview
 
-- **What:** Headless Debian 13.8 home server on a spare HP EliteBook for private Git, DNS ad blocking, and small web apps.
-- **Hardware:** Intel i5-8265U, 16 GB DDR4 RAM, and a single 512 GB LUKS-encrypted SSD.
-- **Setup:** Native systemd for core networking and backups, rootless Podman Quadlets for apps, WireGuard VPN, and Authelia login.
-- **Status:** In progress; live power, memory, and restore numbers are still `TBD` until the install is finished.
+I am turning a spare HP EliteBook into a quiet, low-power home server for private Git hosting, local ad-blocking DNS, uptime alerts, and small web tools I can reach away from home without opening router ports. Running a laptop headless with the lid shut sets clear practical boundaries: one 512 GB encrypted SSD holds the OS, logs, containers, and data together; light background services keep heat and fan noise down; and an 80% BIOS charge cap lets the built-in battery ride out short outages while reducing cell wear. Keeping everything on one machine also creates a blind spot: if the laptop freezes or waits at the disk-encryption prompt after a reboot, self-hosted monitoring goes dark with it.
 
-<HomelabTopology/>
+I left out Home Assistant (no smart-home gear yet), n8n (no recurring automations), and Ollama (too slow on a laptop CPU with 16 GB RAM). The install is still in progress, so every live power, memory, and restore measurement remains marked `TBD` until measured on the running host.
 
-## Goal and Constraints
+<HomelabTopology />
 
-I am turning a spare HP EliteBook into a quiet, low-power 24/7 home server for private Git hosting, local ad-blocking DNS, uptime alerts, and small web tools I can reach from outside my home network. Running a laptop headless brings a few practical limits:
+<DatasheetDivider />
 
-- **One 512 GB encrypted SSD:** The OS, logs, containers, and local data all share one drive. Heavy logging or nonstop metric writes can fill or wear it down if left unchecked.
-- **Closed-lid heat and noise:** Keeping the lid shut all day means sticking to light background services and avoiding constant high-CPU workloads.
-- **Built-in battery backup:** Limiting charge to 80% in the HP BIOS lets the laptop battery ride out short power cuts without wearing out the cells as fast.
-- **No open router ports:** I do not want to expose home dashboards directly to the internet or forward router ports, so remote access has to work reliably from mobile data and public Wi-Fi over a private VPN mesh.
-- **Everything on one machine:** If the laptop freezes or reboots to the disk-encryption prompt, any monitoring running on it goes down at the same time.
+## Architecture Tradeoffs
 
-## Stack and Choices
+Putting the VPN and reverse proxy inside the same container runtime as application services lets one bad update cut off remote access. Keeping `NetBird`, `AdGuard Home`, and `Caddy` on native `systemd` isolates the core network while rootless Podman Quadlets run `Forgejo`, `Authelia`, and monitoring.
 
-Core networking stays outside the container runtime so a bad container update cannot lock me out of DNS, HTTPS, or SSH.
-
-| Layer | Choice | Why |
+| Layer | Choice | Tradeoff / Rationale |
 | --- | --- | --- |
-| Core host services | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald`, `restic`) | Keeps VPN, split DNS, reverse proxy, log caps, and backups working even if containers restart or break. |
-| Container runtime | Rootless Podman Quadlets | One runtime instead of splitting services across Docker and Podman. No root daemon, container logs follow the host `journald` cap, and `podman-auto-update.timer` handles updates with automatic rollback (since Watchtower is archived). |
-| Remote access | NetBird (Tailscale as backup) | Open-source WireGuard mesh with zero open home ports. Tailscale stays as a backup if strict outside networks block NetBird. |
-| Monitoring and alerts | Beszel, Uptime Kuma, and `ntfy` (Prometheus + Grafana + Loki planned on Pi 5) | Lightweight Quadlets handle CPU, RAM, disk, temperature, uptime checks, and push alerts on the single SSD; heavier metric and log storage waits for the planned Raspberry Pi 5 (16 GB). |
-| Git and login | Forgejo + Authelia | Private Git mirror for my projects and server configs, paired with SQLite-backed Authelia for `forward_auth` SSO and 2FA through Caddy. |
+| Core host services | Native `systemd` (`NetBird`, `AdGuard Home`, `Caddy`, `Beszel Agent`, `journald`, `restic`) | VPN, split DNS, reverse proxy, log caps, and backups stay reachable during container restarts or broken updates. |
+| Container runtime | Rootless Podman Quadlets | Single container runtime with no root daemon; container logs inherit the host `journald` cap, and `podman-auto-update.timer` manages updates with rollback (Watchtower is archived). |
+| Remote access | NetBird (Tailscale as backup) | Open-source WireGuard mesh requiring zero open router ports; Tailscale stays configured as a fallback on restrictive outside networks. |
+| Monitoring and alerts | Beszel, Uptime Kuma, and `ntfy` (`Prometheus + Grafana + Loki` planned on Pi 5) | Lightweight Quadlets track CPU, RAM, disk, temperature, uptime checks, and push alerts without saturating the single SSD; heavier time-series and log retention waits for an external node. |
+| Git and login | Forgejo + Authelia | Private Git mirror for repositories and server configs, protected by SQLite-backed Authelia `forward_auth` SSO and 2FA behind Caddy. |
 
-A few services I tried before are intentionally left off this build:
+## SSD Freeze Investigation
 
-- **Home Assistant:** I do not have smart-home devices to connect to it right now, so there is no reason to keep it running.
-- **n8n:** I do not have recurring automations that justify maintaining it yet.
-- **Local LLMs (Ollama):** Running models on CPU alone with an i5-8265U and 16 GB RAM is too slow to be useful day to day.
+Earlier fresh Debian install attempts on this EliteBook hit runaway log writes that filled the SSD and forced hard reboots. The current unconfirmed hypothesis is a PCIe AER (Advanced Error Reporting) error flood triggered by Linux PCIe power management (ASPM) on this laptop's hardware. Once the headless Debian 13.8 install is stable, the isolation plan captures exact errors via `dmesg` and `journalctl` while enforcing a `200M` `journald` cap, then compares `pcie_aspm=off` against `pci=noaer` alongside idle wall power before selecting a permanent boot flag.
 
-## SSD Freeze Issue (Under Investigation)
+## Hardware Specs & Measurements
 
-On earlier fresh Debian install attempts on this laptop, runaway log writes repeatedly filled the SSD until the system froze and needed a hard reboot.
-
-My current hypothesis is a PCIe AER (Advanced Error Reporting) error flood caused by how Linux PCIe power management (ASPM) interacts with this laptop's hardware. Once the current headless Debian 13.8 install is up and stable, the first step is to capture the actual errors with `dmesg` and `journalctl` while keeping `journald` capped at `200M`, then test `pcie_aspm=off` against `pci=noaer` and compare idle power draw before picking a permanent fix.
-
-## Specs and Measurements
-
-Hardware specs below are from the laptop. Live power, memory, bug-fix, and restore numbers will be filled in once the server is up and measured.
+Hardware specs reflect the physical HP EliteBook chassis. All live power, memory, root-cause, and restore entries remain `TBD` until measured post-install.
 
 | Item | Value | Notes |
 | --- | --- | --- |
@@ -73,17 +66,15 @@ Hardware specs below are from the laptop. Live power, memory, bug-fix, and resto
 
 ## Planned Raspberry Pi 5 (16 GB) Node
 
-Running monitoring on the same laptop it watches means alerts stop working if the laptop hangs or waits at the LUKS unlock screen after a power loss. Adding a Raspberry Pi 5 (16 GB) later fixes that blind spot and gives me a board I can reuse across other hardware projects.
+Because monitoring hosted on the EliteBook cannot report hangs or stalled LUKS unlock prompts on the same machine, a planned Raspberry Pi 5 (`16 GB`) node decouples observability from the primary server and doubles as reusable hardware bench equipment:
 
-Planned setup for the Pi:
+- **Base OS & mesh:** 64-bit Debian or Raspberry Pi OS Lite running rootless Podman Quadlets over the same WireGuard mesh.
+- **External monitoring:** `Prometheus`, `Grafana`, and `Loki` (with explicit disk caps) polling the EliteBook remotely so metrics and alerts survive host outages.
+- **Optional portfolio status feed:** An outbound-only script pushing uptime, CPU temperature, and RAM usage to a Cloudflare Worker and KV store with zero inbound home ports.
+- **Reusable hardware bench:** Python and Rust tooling for GPIO, I2C, SPI, and UART testing, plus spare capacity for Home Assistant if smart-home hardware is added later.
 
-- **OS and containers:** 64-bit Debian or Raspberry Pi OS Lite, rootless Podman Quadlets, joined to the same WireGuard mesh.
-- **Separate monitoring:** Prometheus, Grafana, and Loki (with disk caps) checking the EliteBook from outside so metrics and alerts survive if the laptop goes offline.
-- **Optional portfolio status feed:** An outbound-only script pushing basic server status (uptime, CPU temperature, RAM usage) to a Cloudflare Worker and KV store so this website can show live stats without opening any inbound ports at home.
-- **Reusable hardware bench:** Python and Rust tools for GPIO, I2C, SPI, and UART so the Pi can double as a test board for embedded projects or run Home Assistant later.
+## Next-Revision Hardware Changes
 
-## What I Would Change Next Time
-
-- **Remote unlock for disk encryption:** Full-disk LUKS stops the server from booting unattended after a power outage. Adding a PiKVM or serial console later would let me enter the passphrase remotely.
-- **Separate drive for logs and metrics:** Keeping heavy log and metric writes off the main OS drive reduces wear and stops a runaway log from freezing the whole machine.
-- **Hardware with Linux battery-threshold support:** HP EliteBooks only expose the 80% charge cap in BIOS. A machine that exposes charge limits in Linux (`sysfs`) makes battery health easier to check and automate.
+- **Remote LUKS unlock:** Full-disk encryption blocks unattended reboots after power loss; adding a PiKVM or serial console enables remote passphrase entry.
+- **Dedicated log and metric drive:** Isolating heavy writes from the OS SSD reduces flash wear and prevents runaway logs from locking the primary filesystem.
+- **Linux `sysfs` battery thresholds:** HP EliteBooks expose the 80% charge limit only in BIOS; hardware exposing charge thresholds through `sysfs` allows automated monitoring and adjustment under Linux.

@@ -1,12 +1,23 @@
 ---
 title: "3D-Printed Autonomous Robot Car"
-summary: "2nd-place 3D-printed autonomous robot car built for AUS NGN 110 (700+ students). Competed with open-loop timed steering, and followed up with a proposed Rev 2 closed-loop design."
+summary: "3D-printed rear-wheel-drive robot car built for the AUS NGN 110 EcoVelocity Challenge (2nd / 700+ students). Competed with open-loop timed steering; Rev 2 closed-loop modeled in browser."
 date: 2024-12-01
 domain: "hardware"
 course: "NGN 110"
 status: "completed"
 stack: ["Arduino / C++", "FreeCAD / Cura", "PLA+ (Ender-3 V2)", "A2212/13T 1000KV", "50 Hz Servo PWM", "3S LiPo"]
 repoUrl: "https://github.com/NoodleSoce/portfolio/tree/main/src/scripts/robot-car-sim"
+labHref: "/labs/robot-car-sim"
+labLabel: "Open Hairpin Simulator"
+impact:
+  - label: "Result"
+    value: "2nd / 700+ Students"
+  - label: "Role"
+    value: "Team Lead (5-Person, NGN 110)"
+  - label: "Track"
+    value: "13.14 m Hairpin (~4.5–5.5 s est.)"
+  - label: "Mass"
+    value: "~850 g (4200 mAh 3S)"
 featured: true
 draft: false
 ---
@@ -15,6 +26,7 @@ import { getImage } from "astro:assets";
 import robotCarBench from "@assets/media/robot-car-bench.jpeg";
 import robotCarRunPoster from "@assets/media/robot-car-run-poster.jpg";
 import ArchivalFigure from "@components/datasheet/ArchivalFigure.astro";
+import DatasheetDivider from "@components/datasheet/DatasheetDivider.astro";
 import RobotCarControlArchitecture from "@components/diagrams/RobotCarControlArchitecture.astro";
 import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
 
@@ -24,24 +36,15 @@ export const optimizedRobotCarPoster = await getImage({
   width: 848,
 });
 
-## At a Glance
+## Overview
 
-- **What:** 3D-printed rear-wheel-drive robot car running a timed steering sequence for the 22nd NGN 110 EcoVelocity Challenge.
-- **Role & Course:** Team lead for a 5-person group at AUS (Fall 2024); handled CAD edits, 3D printing, soldering, debugging, and tuning.
-- **Build:** PLA+ chassis in FreeCAD, brushless rear-wheel drive, metal-gear steering servo, Arduino controller, and a 3S LiPo battery.
-- **Key Result:** Placed 2nd out of 700+ students with an estimated `~4.5–5.5 s` run (unofficial timing). Heavy battery weight (`~850 g`) cost us 1st place.
+I led a five-person student team for the Fall 2024 AUS NGN 110 EcoVelocity Challenge, handling CAD edits, 3D printing, soldering, debugging, and track tuning. The goal was a fully autonomous start-to-finish run around a `13.14 m` U-shaped hairpin on smooth taped plywood, scored by balancing run time against total car weight.
 
-## Problem & Constraint
+Right before race day, a power-rail fault killed our Arduino Nano along with the motor speed controller. Rather than rebuilding the hand-soldered perfboard harness, we swapped in an ELEGOO UNO R3 wired straight into the empty Nano sockets, retuned the timed run for the plywood floor, and finished 2nd overall out of 700+ students. Our estimated `~4.5–5.5 s` official run (unofficial stopwatch and video timing; faster tests broke `4.5 s`) was roughly half the 1st-place run time or less. Still, picking the cheapest locally available `4200 mAh` 3S LiPo pushed the car to `~850 g`, and that extra mass cost us 1st place under the scoring formula.
 
-The Fall 2024 EcoVelocity track was a U-shaped hairpin on smooth taped plywood: two `5 m × 1 m` straights separated by a `1 m` gap and joined by a `180°` turn (`0.5 m` inner radius, `1.0 m` lane width), about `13.14 m` along the centerline.
+Because the competition car had no sensors closing the loop, it ran blind on fixed timers: accelerate straight, turn through the hairpin for a preset duration, straighten out, and cut throttle. Any shift in floor grip, battery charge, or steering play changed where the car ended up. The proposed Rev 2 follow-up replaces blind timers with sensors tracking speed and heading so the car corrects drift automatically; that closed-loop design exists only as a browser model below and has not been built on physical hardware.
 
-Competition rules required a fully autonomous start-to-finish run. Bluetooth was allowed only for start and stop commands, so we kept a Bluetooth module on the bench to trigger test runs and removed it before race day after it behaved flakily.
-
-Scoring weighed run time against total car weight. On our single official run, the car finished cleanly in an estimated `~4.5–5.5 s` at `~11%` throttle (stopwatch and video estimate, since official times were not published; faster test runs broke `4.5 s`). That put us at roughly half the 1st-place run time or less, but our oversized `4200 mAh 3S` battery brought the car to `~850 g`—heavy enough that a much lighter car beat us on the score formula.
-
-## Design & Tradeoffs
-
-<RobotCarControlArchitecture />
+## Visual Proof
 
 <ArchivalFigure
   src={robotCarBench}
@@ -49,56 +52,6 @@ Scoring weighed run time against total car weight. On our single official run, t
   alt="Bench photograph of the completed 3D-printed PLA+ robot car showing black chassis and red front and rear wings, ELEGOO UNO R3 beneath the hand-soldered green perfboard harness, 4200 mAh 3S LiPo battery, MG90S steering servo, and A2212 1000KV brushless motor driving the 2:1 herringbone rear gear."
   caption="3D-printed PLA+ chassis and wings, ELEGOO UNO R3 beneath the hand-soldered perfboard harness, 4200 mAh 3S LiPo, MG90S steering servo, and A2212 1000KV brushless motor driving the 2:1 herringbone rear gear."
 />
-
-### Chassis and Fabrication
-
-We started from the open-source **Carduino II** design (Thingiverse `thing:4233353`, CC-BY by Elia Cannizzaro) along with two community remixes: `Carduino V2 stronger front bumper` (`T0m1sl4v`) and `Better gear for carduino` (`isntw`). I modified roughly half of the parts in **FreeCAD**, sliced them in **Cura**, and printed them in **PLA+** on a **Creality Ender-3 V2**.
-
-Main CAD and mechanical edits:
-
-- **Wheels and bearing seats:** Went through roughly 5 wheel and hub iterations to fit `65 mm` foam-insert road tires and four `8×12×3.5 mm` ball bearings cleanly without binding or slipping off the hubs.
-- **Fasteners and reinforcement:** Sized M3 pilot holes to `2.85 mm` for self-tapping grip in PLA+ and thickened the rear suspension and wing mounts after early parts snapped during testing.
-- **Packaging and gear mesh:** Modified the `2:1` herringbone rear gear, resized battery and electronics standoffs for the actual pack and board footprint, and added custom side wings on the chassis plate to mount the ESC and LEDs while keeping front steering clearance.
-- **Suspension preload:** Used rubber bands as a simple, tunable preload mechanism rather than sourcing coil springs.
-
-### Drivetrain and Steering
-
-Rear-wheel drive ran off an **A2212/13T 1000KV** brushless outrunner through a `2:1` 3D-printed herringbone gear reduction onto a solid rear axle. We printed and tested a 3D-printed bevel rear differential first, then rejected it because scaling tolerances, print surface quality, and gear tooth durability all failed under load. A solid axle traded away inner/outer wheel speed difference in the hairpin for a mesh that survived full-run torque.
-
-Up front, two **SG90** plastic-gear servos stripped and failed during testing. Replacing them with a **TowerPro MG90S** metal-gear micro servo eliminated steering gear failures for the rest of the build and competition day.
-
-### Electronics, Control Code, and Power
-
-Control ran on open-loop timing using Arduino `<Servo.h>` (`ESC.attach(9)`), outputting a standard `50 Hz` servo PWM signal. Each run stepped through a fixed sequence: arming delay, timed straight, timed `180°` steering turn, timed straight, and throttle cut.
-
-Wiring started around an **Arduino Nano** socketed onto a **hand-soldered perfboard**, which also carried a 2-resistor `5 V -> 3.3 V` voltage divider on the Bluetooth module's RX line. Before closing up the harness, I verified point-to-point solder joints with an **XL830L** digital multimeter (continuity checks and `5 V` rail checks).
-
-For power, we bought a **J Power 4200 mAh 3S (11.1 V nominal)** LiPo with an XT60 connector because it was the cheapest locally available 3S pack. That decision saved money upfront and meant we never worried about running flat during practice, but it drove the `~850 g` weight penalty.
-
-## The Hardest Bug
-
-Because the car had no sensors closing the loop, three separate failure modes stacked on top of each other:
-
-1. **Surface sensitivity:** Our tuning moved across four floors: a slick new parking lot, balanced backyard tiles, rough asphalt, and the smooth taped plywood competition track. Each surface changed tire slip and rolling drag, invalidating the previous straight and turn durations and forcing full retunes with conservative safety margins.
-2. **Mechanical play and battery sag:** Slop in the printed front bearing seats and steering linkage caused gradual curved drift instead of true straight tracking. Battery voltage sag under load also shifted top speed slightly between consecutive runs, so the same millisecond delays did not travel the exact same distance twice.
-3. **Hardware attrition and field recovery:** During integration, an ESC BEC / power-rail fault fried the Arduino Nano, and the ESC had to be replaced as well. We also lost two SG90 servos, dropped the flaky Bluetooth module, and cracked printed steering and rear mounts under hard acceleration. To recover before race day without rebuilding the wiring harness, we dropped in an **ELEGOO UNO R3** and jumpered every signal directly into the empty Nano sockets on the hand-soldered perfboard.
-
-## Proof & Numbers
-
-| Item | Value | Notes |
-| --- | --- | --- |
-| Competition Result | `2nd / 700+` students | 22nd NGN110 Competition (EcoVelocity, Fall 2024) |
-| Estimated Run Time | `~4.5–5.5 s` (`< 4.5 s` tests) | Stopwatch/video estimate (official time unpublished) at `~11%` throttle; roughly half or less of 1st-place time |
-| Track Geometry | `~13.14 m` centerline | Two `5 m × 1 m` straights, `1 m` inner gap, `0.5 m` inner-radius `180°` turn |
-| Footprint & Mass | `~35 × 25 cm`, `~850 g` | Oversized `4200 mAh 3S` pack dominated total mass |
-| Total Spend | `~850–900 AED` | Includes replacement ESC, servos, and controller |
-| Drivetrain | `A2212/13T 1000KV` + `2:1` | PLA+ herringbone reduction, solid rear axle (bevel diff rejected) |
-| Wheels & Bearings | `65 mm` tires, `4× 8×12×3.5 mm` | Foam-insert road tires; `~5` FreeCAD wheel/hub iterations |
-| Steering Actuator | `TowerPro MG90S` | Metal-gear micro servo; replaced 2 failed `SG90` units |
-| Controller & Signal | `ELEGOO UNO R3`, `50 Hz` PWM | `<Servo.h>` (`ESC.attach(9)`); jumpered into Nano perfboard sockets |
-| Battery Pack | `J Power 4200 mAh 3S` | `11.1 V` nominal LiPo, XT60 connector |
-| Fabrication | `FreeCAD` / `Cura` / `PLA+` | Printed on `Creality Ender-3 V2`; `2.85 mm` M3 pilot holes |
-| Bench Verification | `XL830L` multimeter | Continuity and `5 V` rail checks on perfboard wiring |
 
 <figure class="not-prose archival-figure overflow-hidden rounded-md border border-border-subtle bg-surface">
   <div class="overflow-hidden bg-canvas">
@@ -123,18 +76,66 @@ Because the car had no sensors closing the loop, three separate failure modes st
   </figcaption>
 </figure>
 
-## What I Would Change Next Time
+<DatasheetDivider />
 
-- **Cut battery mass first:** Swapping the `4200 mAh` pack for a compact high-C `450–850 mAh` 3S LiPo immediately removes `~250–300 g`, directly attacking the weight term in the time-vs-weight score.
-- **Isolate logic and servo power:** Add a dedicated `5 V` buck converter for the microcontroller and steering servo instead of depending on the ESC BEC rail.
-- **Close the control loop:** Replace blind timing delays with one sensor path or a combination of three:
-  1. A **wheel encoder** running distance and velocity PID to cancel tire slip and battery voltage sag.
-  2. An **IMU / gyroscope** (`MPU-6050` or `ICM-20948`) for straight-line heading hold and repeatable `180°` yaw integration through the hairpin.
-  3. An **IR line or edge sensor array** to follow the taped lane boundaries or centerline directly rather than dead-reckoning.
-- **Stiffen front steering hardware:** Tighten printed bearing seat tolerances around the front hubs and knuckles and switch to a metal tie-rod linkage to cut drift before software even steps in.
+## Mechanical & Electrical Design
 
-### Interactive Hairpin Simulator
+### Track Geometry & Rules
 
-Try the proposed Rev 2 closed-loop design against the competition's timed open-loop car on the 13.14 m hairpin track below (Rev 2 is a browser model, not yet built in hardware). Tweak surface grip, steering play, chassis weight, and battery charge to see where fixed timing breaks down, or open the [standalone lab page](/labs/robot-car-sim) for the full model assumptions.
+The Fall 2024 course consisted of two `5 m × 1 m` straights separated by a `1 m` inner gap and joined by a `180°` hairpin (`0.5 m` inner radius, `1.0 m` lane width), measuring roughly `13.14 m` along the centerline on smooth taped plywood. Rules permitted Bluetooth strictly for start and stop commands; a bench Bluetooth module triggered test runs during tuning and was removed before race day after intermittent dropouts. Scoring combined run time and total vehicle mass.
+
+### Chassis, Drivetrain & Steering
+
+Base geometry started from the open-source Carduino II design (Thingiverse `thing:4233353`, CC-BY by Elia Cannizzaro) plus two remixes: `Carduino V2 stronger front bumper` (`T0m1sl4v`) and `Better gear for carduino` (`isntw`). Roughly half of the parts were modified in FreeCAD, sliced in Cura, and printed in PLA+ on a Creality Ender-3 V2:
+
+- **Wheel hubs and bearings:** Five wheel/hub iterations achieved press-free alignment for `65 mm` foam-insert road tires and four `8×12×3.5 mm` ball bearings without binding or tire slip.
+- **Fasteners and mounts:** M3 pilot holes sized to `2.85 mm` provided self-tapping grip in PLA+; rear suspension and wing mounts were thickened after early cracks under load, with rubber bands supplying tunable suspension preload instead of coil springs.
+- **Side wings and clearance:** Modified battery and electronics standoffs matched physical footprints, while added chassis side wings mounted the ESC and status LEDs clear of front steering travel.
+- **Rear drive:** An `A2212/13T 1000KV` brushless outrunner drove a solid rear axle through a `2:1` 3D-printed herringbone gear. A 3D-printed bevel differential failed durability and tooth-mesh checks under load due to scaling tolerances and print finish, so the solid axle traded differential speed compensation for a reliable mesh.
+- **Steering servo:** Two `SG90` plastic-gear servos stripped during testing and were replaced by a `TowerPro MG90S` metal-gear micro servo, eliminating steering gear failures through race day.
+
+### Control Code, Harness & Power
+
+Open-loop path control ran via Arduino `<Servo.h>` (`ESC.attach(9)`), outputting a standard `50 Hz` servo PWM signal through a fixed timeline: arming delay, timed straight, timed `180°` steering turn, timed straight, and throttle cut. The hand-soldered perfboard harness originally socketed an Arduino Nano alongside a 2-resistor `5 V -> 3.3 V` divider for the bench Bluetooth RX line. Point-to-point continuity and `5 V` rail checks were verified with an `XL830L` digital multimeter prior to integration. Power came from a `J Power 4200 mAh 3S` (`11.1 V` nominal) LiPo on an XT60 connector, selected as the lowest-cost locally available 3S pack; generous capacity eliminated practice charging stops but drove the `~850 g` mass penalty.
+
+## Failure Modes & Build Proof
+
+### Stacked Open-Loop Failure Modes
+
+1. **Surface sensitivity:** Testing progressed across four floors (slick new parking lot, backyard tiles, rough asphalt, and smooth taped plywood). Changes in tire slip and rolling drag invalidated prior straight and turn durations, forcing full retunes with conservative clearance margins.
+2. **Mechanical play and battery sag:** Slop in printed front bearing seats and steering linkages induced gradual curved drift instead of true straight tracking. Voltage sag under acceleration also shifted speed slightly between consecutive runs, varying total distance for identical millisecond delays.
+3. **Component attrition and recovery:** An ESC BEC / power-rail fault damaged the Arduino Nano during integration, requiring both an ESC replacement and a controller swap into an `ELEGOO UNO R3` jumpered directly into the empty Nano perfboard sockets. Two stripped `SG90` servos, flaky Bluetooth hardware, and cracked steering/rear prints added further iteration before race day.
+
+### Verified Build Specifications
+
+| Item | Value | Notes |
+| --- | --- | --- |
+| Competition Result | `2nd / 700+` students | 22nd NGN110 Competition (EcoVelocity, Fall 2024) |
+| Estimated Run Time | `~4.5–5.5 s` (`< 4.5 s` tests) | Stopwatch/video estimate (official time unpublished) at `~11%` throttle; roughly half or less of 1st-place time |
+| Track Geometry | `~13.14 m` centerline | Two `5 m × 1 m` straights, `1 m` inner gap, `0.5 m` inner-radius `180°` turn |
+| Footprint & Mass | `~35 × 25 cm`, `~850 g` | Oversized `4200 mAh 3S` pack dominated total mass |
+| Total Spend | `~850–900 AED` | Includes replacement ESC, servos, and controller |
+| Drivetrain | `A2212/13T 1000KV` + `2:1` | PLA+ herringbone reduction, solid rear axle (bevel diff rejected) |
+| Wheels & Bearings | `65 mm` tires, `4× 8×12×3.5 mm` | Foam-insert road tires; `~5` FreeCAD wheel/hub iterations |
+| Steering Actuator | `TowerPro MG90S` | Metal-gear micro servo; replaced 2 failed `SG90` units |
+| Controller & Signal | `ELEGOO UNO R3`, `50 Hz` PWM | `<Servo.h>` (`ESC.attach(9)`); jumpered into Nano perfboard sockets |
+| Battery Pack | `J Power 4200 mAh 3S` | `11.1 V` nominal LiPo, XT60 connector |
+| Fabrication | `FreeCAD` / `Cura` / `PLA+` | Printed on `Creality Ender-3 V2`; `2.85 mm` M3 pilot holes |
+| Bench Verification | `XL830L` multimeter | Continuity and `5 V` rail checks on perfboard wiring |
+
+## Proposed Rev 2 & Interactive Simulator
+
+Rev 2 (`575 g`, speed PI + gyro yaw-hold + optional IR edge centering) is modeled in software at `/labs/robot-car-sim` and has not been built on physical hardware. Planned revisions address each competition bottleneck:
+
+- **Reduce battery mass:** Replacing the `4200 mAh` pack with a compact high-C `450–850 mAh` 3S LiPo cuts `~250–300 g`, directly improving the time-vs-weight score.
+- **Isolate logic and servo power:** A dedicated `5 V` buck converter separates the microcontroller and steering servo from the ESC BEC rail.
+- **Close the control loop:** Adding a wheel encoder (distance/velocity PID against tire slip and sag), an IMU / gyroscope (`MPU-6050` or `ICM-20948` for heading hold and `180°` yaw integration), and optional IR edge sensors eliminates dead-reckoning drift.
+- **Stiffen steering geometry:** Tighter front bearing-seat tolerances and a metal tie-rod linkage reduce mechanical play before software compensation acts.
+
+<RobotCarControlArchitecture />
+
+### Hairpin Comparison Bench
+
+Interactive bench: adjust surface grip, steering play, chassis mass, and battery charge to compare open-loop timing against the proposed Rev 2 model. Full model assumptions sit on the [standalone lab page](/labs/robot-car-sim).
 
 <RobotCarBench idPrefix="proj-robot-car" headingTag="h4" />
