@@ -21,7 +21,7 @@
 - `cv/omar-hamdan-cv.typ` & `public/omar-hamdan-cv.pdf`: Typst source (reading `src/data/profile.json`) and deterministically compiled 1-page public CV PDF (IBM Plex extracted from pinned `@fontsource` WOFF1 files + fixed creation timestamp).
 - `scripts/context.mjs`, `scripts/check-privacy.mjs`, `scripts/og.mjs`, `scripts/og-card.typ` & `public/og-image.png`, `public/og/`: Optional fallback Node 24+ context exporter (`just ctx <sync|diff|bundle>`), read-only non-CV privacy scanner (`just check-privacy`), and deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`).
 - `tests/unit/robot-car-physics.test.ts` & `tests/e2e/`: Node native unit tests (`node --test`) and modular Playwright + axe browser suite (`helpers.ts`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`) across all 10 routes (zero disabled axe rules).
-- `.agents/`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`verify-and-commit`, `webapp-testing`, `rust-test-writer`), and `mcp_config.json`.
+- `.agents/`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`portfolio-voice`, `verify-and-commit`, `webapp-testing`, `rust-test-writer`), and `mcp_config.json`.
 
 ## Stack Invariants
 
@@ -62,6 +62,7 @@
 
 ## Shared Repo Skills (`.agents/skills/`)
 
+- `portfolio-voice` — Calibrated plain-English engineering voice, 2-layer recruiter/datasheet structure, zero-fabrication lock, and anti-AI prose rules for MDX/UI copy.
 - `verify-and-commit` — Verification ladder, git scope check, and local-only Conventional Commit gate.
 - `webapp-testing` — Playwright + axe UI, theme, accessibility, and CSP testing against `astro preview`.
 - `rust-test-writer` — Deterministic `no_std`-friendly Rust unit tests under `crates/`.
