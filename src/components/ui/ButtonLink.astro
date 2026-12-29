@@ -14,12 +14,11 @@ const BASE =
 
 const VARIANT_CLASS: Record<Variant, string> = {
   primary: "btn-primary border px-4 font-medium",
-  accent:
-    "border border-accent bg-accent-subtle px-4 font-medium text-ink-primary hover:bg-surface",
+  accent: "btn-accent border border-accent bg-accent-subtle px-4 font-medium text-ink-primary",
   secondary:
     "border border-border-subtle bg-surface px-4 text-ink-primary hover:border-border-strong hover:bg-elevated",
   outline:
-    "border border-border-strong bg-surface px-4 font-medium text-ink-primary hover:border-accent hover:bg-accent-subtle",
+    "btn-outline border border-border-strong bg-surface px-4 font-medium text-ink-primary hover:border-accent",
   ghost: "px-1 text-ink-secondary hover:text-accent-text",
 };
 ---
@@ -44,13 +43,21 @@ const VARIANT_CLASS: Record<Variant, string> = {
 .btn-primary:hover {
   background-color: color-mix(
     in oklab,
-    light-dark(var(--accent-text), var(--accent-primary)) 86%,
+    light-dark(var(--accent-text), var(--accent-primary)) 88%,
     var(--text-primary)
   );
   border-color: color-mix(
     in oklab,
-    light-dark(var(--accent-text), var(--accent-primary)) 86%,
+    light-dark(var(--accent-text), var(--accent-primary)) 88%,
     var(--text-primary)
   );
+}
+
+.btn-accent:hover {
+  background-color: color-mix(in oklab, var(--accent-primary) 20%, var(--bg-elevated));
+}
+
+.btn-outline:hover {
+  background-color: color-mix(in oklab, var(--accent-primary) 14%, var(--bg-elevated));
 }
 </style>

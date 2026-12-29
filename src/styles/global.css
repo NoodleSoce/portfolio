@@ -5,18 +5,18 @@
   --footer-height: 7rem;
   --astro-code-foreground: var(--text-primary);
   --astro-code-background: var(--bg-surface);
-  --astro-code-token-constant: light-dark(oklch(0.45 0.14 295), oklch(0.79 0.11 295));
-  --astro-code-token-string: light-dark(oklch(0.44 0.09 155), oklch(0.79 0.12 155));
-  --astro-code-token-comment: light-dark(oklch(0.48 0.01 80), oklch(0.77 0.008 82));
-  --astro-code-token-keyword: light-dark(oklch(0.47 0.15 32), oklch(0.78 0.12 40));
-  --astro-code-token-parameter: light-dark(oklch(0.46 0.09 65), oklch(0.8 0.09 72));
-  --astro-code-token-function: light-dark(oklch(0.45 0.1 245), oklch(0.79 0.1 240));
-  --astro-code-token-string-expression: light-dark(oklch(0.44 0.09 155), oklch(0.79 0.12 155));
-  --astro-code-token-punctuation: light-dark(oklch(0.42 0.01 78), oklch(0.8 0.008 82));
-  --astro-code-token-link: light-dark(oklch(0.45 0.08 220), oklch(0.79 0.1 215));
-  --astro-code-token-inserted: light-dark(oklch(0.44 0.09 150), oklch(0.79 0.12 150));
-  --astro-code-token-deleted: light-dark(oklch(0.47 0.16 22), oklch(0.78 0.115 24));
-  --astro-code-token-changed: light-dark(oklch(0.47 0.1 70), oklch(0.8 0.11 75));
+  --astro-code-token-constant: light-dark(oklch(0.425 0.14 295), oklch(0.81 0.102 295));
+  --astro-code-token-string: light-dark(oklch(0.42 0.095 155), oklch(0.81 0.12 155));
+  --astro-code-token-comment: light-dark(oklch(0.465 0.011 78), oklch(0.75 0.014 252));
+  --astro-code-token-keyword: light-dark(oklch(0.45 0.148 34), oklch(0.79 0.12 42));
+  --astro-code-token-parameter: light-dark(oklch(0.44 0.092 65), oklch(0.82 0.095 74));
+  --astro-code-token-function: light-dark(oklch(0.43 0.1 245), oklch(0.81 0.105 240));
+  --astro-code-token-string-expression: light-dark(oklch(0.42 0.095 155), oklch(0.81 0.12 155));
+  --astro-code-token-punctuation: light-dark(oklch(0.39 0.011 76), oklch(0.805 0.01 252));
+  --astro-code-token-link: light-dark(oklch(0.43 0.072 216), oklch(0.81 0.105 215));
+  --astro-code-token-inserted: light-dark(oklch(0.42 0.095 150), oklch(0.81 0.12 150));
+  --astro-code-token-deleted: light-dark(oklch(0.445 0.16 22), oklch(0.79 0.118 24));
+  --astro-code-token-changed: light-dark(oklch(0.45 0.092 70), oklch(0.82 0.11 75));
 }
 
 @theme inline {
@@ -112,12 +112,14 @@
 
 .domain-scope {
   --accent-primary: light-dark(
-    oklch(var(--domain-l-light, 0.61) var(--domain-c-light, 0.19) var(--domain-hue, 40)),
-    oklch(var(--domain-l-dark, 0.72) var(--domain-c-dark, 0.18) var(--domain-hue, 40))
+    oklch(var(--domain-l-light, 0.605) var(--domain-c-light, 0.19) var(--domain-hue, 40)),
+    oklch(var(--domain-l-dark, 0.73) var(--domain-c-dark, 0.162) var(--domain-hue, 40))
   );
   --accent-text: light-dark(
-    oklch(var(--domain-text-l-light, 0.5) var(--domain-text-c-light, 0.155) var(--domain-hue, 40)),
-    oklch(var(--domain-l-dark, 0.72) var(--domain-c-dark, 0.18) var(--domain-hue, 40))
+    oklch(
+      var(--domain-text-l-light, 0.485) var(--domain-text-c-light, 0.148) var(--domain-hue, 40)
+    ),
+    oklch(var(--domain-l-dark, 0.73) var(--domain-c-dark, 0.162) var(--domain-hue, 40))
   );
   --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 }
@@ -133,12 +135,20 @@
   background-image:
     linear-gradient(
       to right,
-      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
+      light-dark(
+          color-mix(in oklab, var(--border-subtle) 38%, transparent),
+          color-mix(in oklab, var(--border-subtle) 36%, transparent)
+        )
+        1px,
       transparent 1px
     ),
     linear-gradient(
       to bottom,
-      color-mix(in oklab, var(--border-subtle) 30%, transparent) 1px,
+      light-dark(
+          color-mix(in oklab, var(--border-subtle) 38%, transparent),
+          color-mix(in oklab, var(--border-subtle) 36%, transparent)
+        )
+        1px,
       transparent 1px
     );
   background-position: center -1px;
@@ -150,6 +160,10 @@
     background-color: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);
+    box-shadow: light-dark(
+      0 1px 2px color-mix(in oklab, var(--text-primary) 4%, transparent),
+      inset 0 1px 0 color-mix(in oklab, var(--text-primary) 7%, transparent)
+    );
   }
 }
 

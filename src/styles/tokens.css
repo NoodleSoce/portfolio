@@ -1,37 +1,37 @@
 :root {
   color-scheme: light dark;
 
-  /* Drafting Bench Surfaces & Ink */
-  --bg-canvas: light-dark(oklch(0.965 0.007 85), oklch(0.115 0.004 80));
-  --bg-surface: light-dark(oklch(0.935 0.009 85), oklch(0.16 0.005 80));
-  --bg-elevated: light-dark(oklch(0.985 0.004 85), oklch(0.205 0.006 80));
+  /* Drafting Bench Surfaces & Ink (Light: Drafting Paper / Dark: Anodized Carbon) */
+  --bg-canvas: light-dark(oklch(0.958 0.0085 84), oklch(0.168 0.009 255));
+  --bg-surface: light-dark(oklch(0.922 0.011 83), oklch(0.215 0.011 255));
+  --bg-elevated: light-dark(oklch(0.992 0.0025 85), oklch(0.262 0.013 255));
   --nav-backdrop: color-mix(in oklab, var(--bg-canvas) 92%, transparent);
-  --border-subtle: light-dark(oklch(0.78 0.012 82), oklch(0.27 0.006 80));
-  --border-strong: light-dark(oklch(0.55 0.012 80), oklch(0.55 0.008 80));
-  --text-primary: light-dark(oklch(0.18 0.008 75), oklch(0.95 0.004 85));
-  --text-secondary: light-dark(oklch(0.38 0.01 78), oklch(0.84 0.006 82));
-  --text-muted: light-dark(oklch(0.49 0.01 80), oklch(0.77 0.006 82));
+  --border-subtle: light-dark(oklch(0.755 0.013 80), oklch(0.39 0.015 255));
+  --border-strong: light-dark(oklch(0.5 0.013 78), oklch(0.59 0.015 255));
+  --text-primary: light-dark(oklch(0.175 0.009 72), oklch(0.955 0.005 250));
+  --text-secondary: light-dark(oklch(0.36 0.011 76), oklch(0.85 0.009 252));
+  --text-muted: light-dark(oklch(0.47 0.011 78), oklch(0.755 0.012 252));
 
-  /* Precision Accent (vivid non-text fill vs. AA-compliant text on Paper; vivid on Carbon) */
+  /* Precision Accent (vivid non-text fill vs. AA-compliant text on Paper; in-gamut Carbon orange) */
   --accent-hue: 40;
   --accent-chroma-light: 0.19;
-  --accent-chroma-dark: 0.18;
+  --accent-chroma-dark: 0.162;
   --accent-primary: light-dark(
-    oklch(0.61 var(--accent-chroma-light) var(--accent-hue)),
-    oklch(0.72 var(--accent-chroma-dark) var(--accent-hue))
+    oklch(0.605 var(--accent-chroma-light) var(--accent-hue)),
+    oklch(0.73 var(--accent-chroma-dark) var(--accent-hue))
   );
   --accent-text: light-dark(
-    oklch(0.5 0.155 var(--accent-hue)),
-    oklch(0.72 var(--accent-chroma-dark) var(--accent-hue))
+    oklch(0.485 0.148 var(--accent-hue)),
+    oklch(0.745 0.155 var(--accent-hue))
   );
   --accent-subtle: color-mix(in oklab, var(--accent-primary) 12%, transparent);
 
   /* Dual-mode Instrument Tokens (Light: Drafting Paper Plotter / Dark: Carbon Oscilloscope) */
-  --bench-screen: light-dark(oklch(0.95 0.008 85), oklch(0.125 0.005 80));
-  --bench-grid: light-dark(oklch(0.83 0.01 82), oklch(0.23 0.008 180));
-  --bench-phosphor: light-dark(oklch(0.45 0.075 185), oklch(0.79 0.13 182));
-  --bench-trigger: light-dark(oklch(0.5 0.155 40), oklch(0.72 0.18 40));
-  --bench-ink: light-dark(oklch(0.18 0.008 75), oklch(0.92 0.005 85));
+  --bench-screen: light-dark(oklch(0.94 0.0095 84), oklch(0.14 0.011 255));
+  --bench-grid: light-dark(oklch(0.805 0.012 82), oklch(0.305 0.02 215));
+  --bench-phosphor: light-dark(oklch(0.43 0.075 182), oklch(0.8 0.13 182));
+  --bench-trigger: light-dark(oklch(0.485 0.148 40), oklch(0.73 0.162 40));
+  --bench-ink: light-dark(oklch(0.175 0.009 72), oklch(0.935 0.006 250));
 
   /* Typography (Astro 7 native Fonts API) */
   --font-display: var(--font-ibm-plex-sans);
