@@ -40,6 +40,11 @@ test-ui *args:
     pnpm astro build
     pnpm playwright test {{args}}
 
+# Capture Light + Dark Playwright screenshots of built dist/ routes into .tmp/screenshots/
+snap *args:
+    @if [[ ! -f dist/index.html ]]; then pnpm astro build; fi
+    node scripts/snap.mjs {{args}}
+
 # Run Rust tests, build release WASM, and update the committed .wasm artifact
 wasm:
     cargo test --locked --manifest-path crates/stm32-env-sim/Cargo.toml

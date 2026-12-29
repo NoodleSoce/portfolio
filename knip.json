@@ -4,6 +4,7 @@
     "scripts/check-privacy.mjs",
     "scripts/context.mjs",
     "scripts/og.mjs",
+    "scripts/snap.mjs",
     "tests/unit/*.test.ts"
   ],
   "ignoreBinaries": ["typst"],

@@ -15,3 +15,4 @@ portfolio-sync*.txt
 crates/**/target/
 test-results/
 playwright-report/
+.tmp/

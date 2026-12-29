@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type ConsoleMessage, expect, type Page } from "@playwright/test";
+import { type ConsoleMessage, expect, type Locator, type Page } from "@playwright/test";
 
 export const ROUTES = [
   "/",
@@ -18,6 +18,11 @@ export const ROUTES = [
 export const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844 },
+] as const;
+
+export const DESKTOP_FIT_VIEWPORTS = [
+  { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "desktop-1280", width: 1280, height: 800 },
 ] as const;
 
 export const THEMES = ["light", "dark"] as const;
@@ -155,6 +160,58 @@ export async function expectNoHorizontalOverflow(page: Page, message?: string): 
   } else {
     expect(overflow).toBe(false);
   }
+}
+
+export interface DesktopFitOptions {
+  maxHeightRatio?: number | undefined;
+  tolerancePx?: number | undefined;
+  fullViewport?: boolean | undefined;
+  label?: string | undefined;
+}
+
+export async function expectFitsDesktopViewport(
+  page: Page,
+  locator: Locator,
+  options?: DesktopFitOptions,
+): Promise<void> {
+  const maxHeightRatio = options?.maxHeightRatio ?? 1;
+  const tolerancePx = options?.tolerancePx ?? 2;
+  const fullViewport = options?.fullViewport ?? false;
+  const label = options?.label ?? "target";
+
+  await expectNoHorizontalOverflow(page, `Horizontal overflow while checking ${label}`);
+
+  const metrics = await locator.evaluate((el) => {
+    const header = document.querySelector("header[data-site-header]");
+    const navHeight = header ? header.getBoundingClientRect().height : 0;
+    const rect = el.getBoundingClientRect();
+    return {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      navHeight,
+      left: rect.left,
+      right: rect.right,
+      height: rect.height,
+    };
+  });
+
+  const availableHeight = fullViewport
+    ? metrics.innerHeight
+    : metrics.innerHeight - metrics.navHeight;
+  const maxHeight = availableHeight * maxHeightRatio + tolerancePx;
+
+  expect(
+    metrics.left,
+    `${label} clipped on left edge at ${metrics.innerWidth}x${metrics.innerHeight}`,
+  ).toBeGreaterThanOrEqual(-tolerancePx);
+  expect(
+    metrics.right,
+    `${label} clipped on right edge at ${metrics.innerWidth}x${metrics.innerHeight}`,
+  ).toBeLessThanOrEqual(metrics.innerWidth + tolerancePx);
+  expect(
+    metrics.height,
+    `${label} height (${Math.round(metrics.height)}px) exceeds desktop viewport budget (${Math.round(maxHeight)}px at ${metrics.innerWidth}x${metrics.innerHeight})`,
+  ).toBeLessThanOrEqual(maxHeight);
 }
 
 export async function expectNoAxeViolations(
