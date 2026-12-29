@@ -16,15 +16,22 @@ const ENGINE_RE = /\/_astro\/engine\.[A-Za-z0-9_-]+\.js$/;
 const HERO_JS_RE = /\/_astro\/WorkbenchHero\..+\.js$/;
 const OVERCLAIM_RE = /register-level|register-accurate|bit-accurate|exact C|Timer IRQ|SUNLU/i;
 const PROPS = [
-  ["robot-car", "Robot Car Sim", "/labs/robot-car-sim", "/projects/robot-car"],
-  ["stm32-env-monitor", "STM32 Env Lab", "/labs/stm32-env-monitor", "/projects/stm32-env-monitor"],
+  ["robot-car", "Robot Car Sim", "tl", "/labs/robot-car-sim", "/projects/robot-car"],
+  [
+    "stm32-env-monitor",
+    "STM32 Env Lab",
+    "tr",
+    "/labs/stm32-env-monitor",
+    "/projects/stm32-env-monitor",
+  ],
   [
     "debian-home-server",
     "Debian Server Lab",
+    "bl",
     "/labs/debian-home-server",
     "/projects/debian-home-server",
   ],
-  ["cv-about", "CV & About", "/about", "/omar-hamdan-cv.pdf"],
+  ["cv-about", "CV & About", "br", "/about", "/omar-hamdan-cv.pdf"],
 ] as const;
 const PROJECTS = [
   ["stm32-env-monitor", /\.png$/i],
@@ -32,10 +39,85 @@ const PROJECTS = [
   ["debian-home-server", null],
 ] as const;
 
-async function rect(loc: Locator) {
+type Box = { x: number; y: number; width: number; height: number };
+
+async function rect(loc: Locator): Promise<Box> {
   const b = await loc.boundingBox();
   expect(b).not.toBeNull();
-  return b as { x: number; y: number; width: number; height: number };
+  return b as Box;
+}
+
+function boxesOverlap(a: Box, b: Box, gap = 0): boolean {
+  return !(
+    a.x + a.width + gap <= b.x ||
+    b.x + b.width + gap <= a.x ||
+    a.y + a.height + gap <= b.y ||
+    b.y + b.height + gap <= a.y
+  );
+}
+
+async function expectVacatedCornerLayout(
+  hero: Locator,
+  id: string,
+  corner: "tl" | "tr" | "bl" | "br",
+  label: string,
+) {
+  const inspector = hero.locator("#wb-inspector-panel");
+  const activeSpot = hero.locator(`[data-wb-hotspot][data-wb-prop="${id}"]`);
+  const scrollCue = hero.locator("[data-wb-scroll-cue]");
+
+  await expect(inspector).toHaveAttribute("data-wb-corner", corner);
+  await expect(inspector).toHaveAttribute("data-wb-panel-state", "open");
+  await expect(inspector).toBeVisible();
+  await expect
+    .poll(() => activeSpot.evaluate((el) => getComputedStyle(el).transform))
+    .not.toBe("none");
+
+  const [heroBox, cardBox, spotBox, cueBox] = await Promise.all([
+    rect(hero),
+    rect(inspector),
+    rect(activeSpot),
+    rect(scrollCue),
+  ]);
+
+  // Card fits cleanly inside hero bounds with zero edge clipping
+  expect(cardBox.x, `${label}: left clip`).toBeGreaterThanOrEqual(heroBox.x + 8);
+  expect(cardBox.y, `${label}: top clip`).toBeGreaterThanOrEqual(heroBox.y + 8);
+  expect(cardBox.x + cardBox.width, `${label}: right clip`).toBeLessThanOrEqual(
+    heroBox.x + heroBox.width - 8,
+  );
+  expect(cardBox.y + cardBox.height, `${label}: bottom clip`).toBeLessThanOrEqual(
+    heroBox.y + heroBox.height - 8,
+  );
+
+  // Card sits in the prop's exact vacated corner quadrant
+  const midX = heroBox.x + heroBox.width * 0.5;
+  const midY = heroBox.y + heroBox.height * 0.5;
+  if (corner === "tl" || corner === "bl") {
+    expect(cardBox.x + cardBox.width, `${label}: left-half placement`).toBeLessThan(midX);
+  } else {
+    expect(cardBox.x, `${label}: right-half placement`).toBeGreaterThan(midX);
+  }
+  if (corner === "tl" || corner === "tr") {
+    expect(cardBox.y, `${label}: top-half placement`).toBeLessThan(midY);
+  } else {
+    expect(cardBox.y + cardBox.height, `${label}: bottom-half placement`).toBeGreaterThan(midY);
+  }
+
+  // Active prop hotspot moved cleanly to center and stays clear of card and scroll cue
+  expect(Math.abs(spotBox.x + spotBox.width * 0.5 - midX), `${label}: centered X`).toBeLessThan(28);
+  expect(Math.abs(spotBox.y + spotBox.height * 0.5 - midY), `${label}: centered Y`).toBeLessThan(
+    28,
+  );
+  expect(boxesOverlap(cardBox, spotBox, 12), `${label}: card overlaps centered prop`).toBe(false);
+  expect(boxesOverlap(cardBox, cueBox, 8), `${label}: card overlaps scroll cue`).toBe(false);
+
+  // Card clears all 3 remaining idle corner prop hotspots
+  for (const [otherId] of PROPS) {
+    if (otherId === id) continue;
+    const otherBox = await rect(hero.locator(`[data-wb-hotspot][data-wb-prop="${otherId}"]`));
+    expect(boxesOverlap(cardBox, otherBox, 8), `${label}: card overlaps ${otherId}`).toBe(false);
+  }
 }
 
 async function expectTargets(scope: Locator, css: string, minFont = 0) {
@@ -69,13 +151,24 @@ async function sampleCanvas(page: Page) {
   return page.locator("[data-wb-canvas]").evaluate((node) => {
     const c = node as HTMLCanvasElement;
     const ctx = c.getContext("2d");
-    if (!ctx || !c.width || !c.height) return { w: c.width, luma: -1, ok: 0 };
+    if (!ctx || !c.width || !c.height) return { w: c.width, luma: -1, centerLuma: -1, ok: 0 };
+    // Sample pure open ESD mat at top-center (offset +12px off center grid lines, always clear of props/cards)
     const [r = 0, g = 0, b = 0] = ctx.getImageData(
-      Math.floor(c.width / 2) + 12,
-      Math.floor(c.height / 2) + 12,
+      Math.floor(c.width * 0.5) + 12,
+      Math.floor(c.height * 0.12) + 12,
       1,
       1,
     ).data;
+    // Average luma across workbench center to detect prop arrival/departure
+    const cx = Math.floor(c.width * 0.5);
+    const cy = Math.floor(c.height * 0.5);
+    const centerSample = ctx.getImageData(cx - 24, cy - 24, 48, 48).data;
+    let centerSum = 0;
+    for (let i = 0; i < centerSample.length; i += 4) {
+      centerSum +=
+        ((centerSample[i] ?? 0) + (centerSample[i + 1] ?? 0) + (centerSample[i + 2] ?? 0)) / 3;
+    }
+    const centerLuma = centerSum / (centerSample.length / 4);
     const pts = [
       [0.5, 0.5],
       [0.17, 0.24],
@@ -92,7 +185,7 @@ async function sampleCanvas(page: Page) {
       ).data;
       return pa > 0 && pr + pg + pb > 0;
     }).length;
-    return { w: c.width, luma: (r + g + b) / 3, ok };
+    return { w: c.width, luma: (r + g + b) / 3, centerLuma, ok };
   });
 }
 
@@ -234,42 +327,104 @@ test("WorkbenchHero desktop inspect, keyboard nav, reduced motion, 0-FPS rAF, an
     await expectNoAxeViolations(page, { include: '[data-home-section="workbench-hero"]' });
 
     const eng = hero.locator("[data-wb-engraving]");
-    for (const [id, label, primary, secondary] of PROPS) {
+    const inspector = hero.locator("#wb-inspector-panel");
+    const restCenterLuma = (await sampleCanvas(page)).centerLuma;
+
+    for (const [id, label, corner, primary, secondary] of PROPS) {
       const btn = hero.locator(`[data-wb-hotspot][data-wb-prop="${id}"]`);
       await expect(btn).toContainText(label);
       await btn.click();
       await expect(hero).toHaveAttribute("data-wb-selected", id);
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await expectVacatedCornerLayout(hero, id, corner, `${id} (1440x900)`);
+      await expect
+        .poll(() => btn.locator(".wb-hotspot-tag").evaluate((e) => getComputedStyle(e).opacity))
+        .toBe("0");
       const detail = hero.locator(`[data-wb-detail="${id}"]`);
       await expect(detail.locator("a").first()).toHaveAttribute("href", primary);
       await expect(detail.locator(`a[href="${secondary}"]`)).toBeVisible();
     }
+    // Verify compositor-only transitions on the corner inspector panel
+    expect(await inspector.evaluate((el) => getComputedStyle(el).transitionProperty)).toMatch(
+      /^transform, opacity$|^opacity, transform$/,
+    );
     await expect.poll(() => eng.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
+
+    // Verify centered prop painted over open mat at center (dark mode contrasts bright CV sheet)
     const toggle = page.locator("header[data-site-header] [data-theme-toggle]");
     await toggle.click();
     await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect.poll(async () => (await sampleCanvas(page)).luma).toBeLessThan(70);
     await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+    const inspectedDarkSample = await sampleCanvas(page);
+    expect(inspectedDarkSample.centerLuma - inspectedDarkSample.luma).toBeGreaterThan(80);
     await expectNoAxeViolations(page, { include: '[data-home-section="workbench-hero"]' });
     await toggle.click();
     await page.evaluate(() => localStorage.removeItem("drafting-bench-theme"));
 
+    // Close via close button -> smooth reverse exit settles hidden, inert, and 0-FPS rAF
     await hero.locator('[data-wb-detail="cv-about"] [data-wb-close]').click();
+    await expect(inspector).toHaveJSProperty("inert", true);
+    await expect(inspector).toHaveAttribute("hidden", "");
+    await expect(inspector).toHaveAttribute("data-wb-panel-state", "closed");
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+    expect(Math.abs((await sampleCanvas(page)).centerLuma - restCenterLuma)).toBeLessThan(12);
+
+    // Keyboard open + Escape close restores focus and settles cleanly
     const spot = hero.locator('[data-wb-hotspot][data-wb-prop="stm32-env-monitor"]');
     await spot.focus();
     await page.keyboard.press("Enter");
     await expect(hero.locator('[data-wb-detail="stm32-env-monitor"]')).toBeVisible();
+    await expect(inspector).toHaveAttribute("data-wb-corner", "tr");
     await page.keyboard.press("Escape");
     await expect(spot).toBeFocused();
+    await expect(spot).toHaveAttribute("aria-expanded", "false");
+    await expect(inspector).toHaveJSProperty("inert", true);
+    await expect(inspector).toHaveAttribute("hidden", "");
     await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
     expect(await idleRaf(page)).toBe(0);
 
+    // Clicking active centered prop again dismisses smoothly; clicking empty mat also dismisses
+    const robotSpot = hero.locator('[data-wb-hotspot][data-wb-prop="robot-car"]');
+    await robotSpot.click();
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+    await robotSpot.click();
+    await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+    await expect(inspector).toHaveAttribute("hidden", "");
+    await expect(robotSpot).toBeFocused();
+
+    await robotSpot.click();
+    await expect(inspector).toHaveAttribute("data-wb-corner", "tl");
+    const heroBox = await rect(hero);
+    await page.mouse.click(heroBox.x + heroBox.width * 0.5, heroBox.y + 42);
+    await expect(hero).toHaveAttribute("data-wb-inspecting", "false");
+    await expect(inspector).toHaveAttribute("hidden", "");
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+
+    // Verify vacated-corner clearance & zero clipping at 1280x800 across all 4 corners
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await waitForAnimationFrame(page);
+    for (const [id, , corner] of PROPS) {
+      await hero.locator(`[data-wb-hotspot][data-wb-prop="${id}"]`).click();
+      await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
+      await expectVacatedCornerLayout(hero, id, corner, `${id} (1280x800)`);
+    }
+    await page.keyboard.press("Escape");
+    await expect(inspector).toHaveAttribute("hidden", "");
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // Reduced motion snaps prop & vacated-corner card immediately with zero motion
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(hero).toHaveAttribute("data-reduced-motion", "true");
     await hero.locator('[data-wb-hotspot][data-wb-prop="robot-car"]').click();
+    await expect(inspector).toHaveAttribute("data-wb-corner", "tl");
+    await expect(inspector).toHaveAttribute("data-wb-panel-state", "open");
+    await expect(hero).toHaveAttribute("data-wb-raf-active", "false");
     await expect(eng).toHaveCSS("opacity", "1");
     await page.keyboard.press("Escape");
+    expect(await inspector.evaluate((el) => (el as HTMLElement).hidden)).toBe(true);
     await expect(eng).toHaveCSS("opacity", "0");
     expect(await page.evaluate(() => window.__shadowBlurWrites ?? -1)).toBe(0);
     await mon.assertClean();
@@ -350,13 +505,14 @@ test("WorkbenchHero survives Back navigation and bfcache restore", async ({ page
     const hero = page.locator("[data-workbench-hero]");
     await hero.locator('[data-wb-hotspot][data-wb-prop="stm32-env-monitor"]').click();
     await Promise.all([
-      page.waitForURL("**/projects/stm32-env-monitor"),
+      page.waitForURL("**/projects/stm32-env-monitor", { waitUntil: "networkidle" }),
       hero
         .locator('[data-wb-detail="stm32-env-monitor"] a[href="/projects/stm32-env-monitor"]')
         .click(),
     ]);
     await expect(page.locator("h1")).toContainText("STM32");
-    await page.goBack({ waitUntil: "load" });
+    await waitForAnimationFrame(page);
+    await page.goBack({ waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/$/);
     await expect(hero).toHaveAttribute("data-wb-state", "ready");
     await waitForAnimationFrame(page);

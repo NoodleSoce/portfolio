@@ -7,7 +7,11 @@ import { getLabById, type LabId } from "@data/labs";
 import { PROFILE } from "@data/profile";
 import type { WorkGraphicId } from "@data/projects";
 import { SITE } from "@data/site";
-import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
+import {
+  WORKBENCH_PALETTE_KEYS,
+  type WorkbenchCorner,
+  type WorkbenchPropId,
+} from "@scripts/workbench/types";
 
 interface PropLink {
   readonly label: string;
@@ -26,6 +30,7 @@ interface WorkbenchPropSpec {
   readonly summary: string;
   readonly specs: readonly string[];
   readonly domain: ProjectDomain;
+  readonly corner: WorkbenchCorner;
   readonly cornerClass: string;
   readonly links: readonly PropLink[];
 }
@@ -34,6 +39,7 @@ interface WorkbenchLabSlot {
   readonly id: Exclude<WorkbenchPropId, "cv-about">;
   readonly labId: LabId;
   readonly serial: string;
+  readonly corner: WorkbenchCorner;
   readonly cornerClass: string;
 }
 
@@ -42,18 +48,21 @@ const WORKBENCH_LAB_SLOTS: readonly WorkbenchLabSlot[] = [
     id: "robot-car",
     labId: "lab-robot-car-sim",
     serial: "01",
+    corner: "tl",
     cornerClass: "wb-corner-tl",
   },
   {
     id: "stm32-env-monitor",
     labId: "lab-stm32-env-monitor",
     serial: "02",
+    corner: "tr",
     cornerClass: "wb-corner-tr",
   },
   {
     id: "debian-home-server",
     labId: "lab-debian-home-server",
     serial: "03",
+    corner: "bl",
     cornerClass: "wb-corner-bl",
   },
 ];
@@ -73,6 +82,7 @@ for (const slot of WORKBENCH_LAB_SLOTS) {
     summary: lab.spotlightSummary,
     specs: lab.stats.map((stat) => stat.value),
     domain: lab.domain,
+    corner: slot.corner,
     cornerClass: slot.cornerClass,
     links: [
       { label: "Launch Live Lab", href: lab.href },
@@ -96,6 +106,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
     summary: `Third-year ${PROFILE.degreeShort} student at the ${PROFILE.institution}, based in ${PROFILE.location}. ${PROFILE.internshipDetail}. Browse completed coursework, technical tools, and competition honors, or open the one-page public CV PDF.`,
     specs: [PROFILE.degreeShort, PROFILE.targetRole, "1-Page Public PDF"],
     domain: "hardware",
+    corner: "br",
     cornerClass: "wb-corner-br",
     links: [
       { label: "About & Coursework", href: "/about" },
@@ -114,6 +125,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
   data-wb-mode="workbench-3d"
   data-wb-inspecting="false"
   data-wb-selected=""
+  data-wb-corner=""
   data-wb-raf-active="false"
   data-reduced-motion="false"
   class="wb-hero relative flex min-h-[calc(100dvh-var(--nav-height))] w-full flex-col overflow-hidden border-b border-border-subtle md:h-[calc(100dvh-var(--nav-height))]"
@@ -154,22 +166,21 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
             style={accentStyle}
             data-wb-hotspot
             data-wb-prop={prop.id}
+            data-wb-corner={prop.corner}
             data-wb-title={prop.title}
             data-active="false"
             aria-expanded="false"
             aria-controls="wb-inspector-panel"
           >
-            <span class="wb-hotspot-tag">
-              <span class="wb-hotspot-dot" aria-hidden="true"></span>
-              <span class="font-mono text-xs font-semibold tabular-nums" aria-hidden="true">
-                {prop.serial}
-              </span>
-              <span class="wb-hotspot-sep" aria-hidden="true">
-                /
-              </span>
+            <span class="wb-hotspot-tag" aria-hidden="true">
+              <span class="wb-hotspot-dot"></span>
+              <span class="font-mono text-xs font-semibold tabular-nums">{prop.serial}</span>
+              <span class="wb-hotspot-sep">/</span>
               <span class="font-mono text-xs font-medium">{prop.benchLabel}</span>
             </span>
-            <span class="sr-only">: Inspect {prop.title}</span>
+            <span class="sr-only">
+              {prop.benchLabel}: Inspect {prop.title}
+            </span>
           </button>
         );
       })}
@@ -177,7 +188,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
 
     <!-- Main Content Layer: Centered Studio Title + Mobile 2x2 Tactile Grid + Inspection Panel -->
     <div
-      class="bench-container relative z-20 flex flex-1 flex-col justify-center pt-6 pb-4 md:pointer-events-none md:items-center md:py-0"
+      class="bench-container relative z-20 flex flex-1 flex-col justify-center pt-6 pb-4 md:static md:pointer-events-none md:items-center md:py-0"
     >
       <!-- Open-Mat Centered Identity (zero overlap with perimeter props) -->
       <div
@@ -274,27 +285,28 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         })}
       </div>
 
-      <!-- Compact Accessible Inspection Panel (desktop center overlay / mobile docked below grid) -->
+      <!-- Compact Accessible Inspection Panel (desktop vacated-corner dock / mobile below grid) -->
       <section
         id="wb-inspector-panel"
-        class="wb-inspector mt-4 w-full md:pointer-events-auto md:absolute md:top-1/2 md:left-1/2 md:mt-0 md:w-[min(29rem,calc(100vw-2rem))] md:-translate-x-1/2 md:-translate-y-1/2"
+        class="wb-inspector mt-4 w-full"
         aria-label="Bench item inspection"
         data-wb-inspector
+        data-wb-panel-state="closed"
         hidden
       >
         {WORKBENCH_PROPS.map((prop) => {
           const accentStyle = getDomainAccentStyle(prop.domain);
           return (
             <article
-              class="wb-detail-card domain-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated p-5 shadow-lg"
+              class="wb-detail-card domain-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated shadow-lg"
               style={accentStyle}
               data-wb-detail={prop.id}
               hidden
             >
               <CornerMarks />
 
-              <div class="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
-                <div class="min-w-0 space-y-1">
+              <div class="flex items-start justify-between gap-3 border-b border-border-subtle pb-2.5">
+                <div class="min-w-0 space-y-0.5">
                   <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-semibold uppercase tracking-wider wb-accent-ink">
                     <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
                       <span class="wb-hotspot-dot" aria-hidden="true"></span>
@@ -305,9 +317,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
                     </span>
                     <span class="text-ink-secondary">{prop.meta}</span>
                   </p>
-                  <h2 class="text-lg font-semibold leading-snug text-ink-primary sm:text-xl">
-                    {prop.title}
-                  </h2>
+                  <h2 class="text-lg font-semibold leading-snug text-ink-primary">{prop.title}</h2>
                 </div>
 
                 <button
@@ -320,10 +330,10 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
                 </button>
               </div>
 
-              <p class="mt-3 text-sm leading-relaxed text-ink-secondary">{prop.summary}</p>
+              <p class="mt-2.5 text-sm leading-snug text-ink-secondary">{prop.summary}</p>
 
               <ul
-                class="mt-3 flex flex-wrap gap-1.5"
+                class="mt-2.5 flex flex-wrap gap-1.5"
                 aria-label={`${prop.title} verified highlights`}
               >
                 {prop.specs.map((spec) => (
@@ -333,7 +343,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
                 ))}
               </ul>
 
-              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5">
                 <div class="flex flex-wrap items-center gap-2">
                   {prop.links.map((link, idx) => (
                     <a
@@ -341,7 +351,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
                       target={link.external ? "_blank" : undefined}
                       rel={link.external ? "noopener noreferrer" : undefined}
                       class:list={[
-                        "inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium text-ink-primary no-underline transition-colors",
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-mono text-xs font-medium text-ink-primary no-underline transition-colors",
                         idx === 0
                           ? "wb-detail-cta-primary"
                           : "border border-border-strong bg-surface hover:border-accent hover:bg-canvas",
@@ -488,8 +498,9 @@ mountWorkbenchHeroes();
 /* Hide center title smoothly on desktop while inspection panel is open */
 .wb-center {
   transition:
-    opacity 180ms ease,
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 180ms ease 60ms,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    visibility 0ms linear 60ms;
 }
 
 @media (min-width: 768px) {
@@ -498,6 +509,10 @@ mountWorkbenchHeroes();
     visibility: hidden;
     pointer-events: none;
     transform: scale(0.98);
+    transition:
+      opacity 180ms ease 0ms,
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+      visibility 0ms linear 180ms;
   }
 }
 
@@ -518,6 +533,13 @@ mountWorkbenchHeroes();
   align-items: flex-end;
   justify-content: center;
   border-radius: var(--radius-md);
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wb-hotspot[data-active="true"] {
+  transform: translate3d(var(--prop-dx, 0px), var(--prop-dy, 0px), 0) scale(1.22);
+  z-index: 15;
 }
 
 .wb-corner-tl {
@@ -559,15 +581,27 @@ mountWorkbenchHeroes();
   transition:
     border-color 150ms ease,
     background-color 150ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 180ms ease 60ms,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 60ms;
 }
 
 .wb-hotspot:hover .wb-hotspot-tag,
-.wb-hotspot:focus-visible .wb-hotspot-tag,
-.wb-hotspot[data-active="true"] .wb-hotspot-tag {
+.wb-hotspot:focus-visible .wb-hotspot-tag {
   border-color: var(--accent-primary);
   background-color: var(--wb-accent-tint);
   transform: translateY(0.65rem);
+}
+
+.wb-hotspot[data-active="true"] .wb-hotspot-tag {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.35rem) scale(0.95);
+  transition:
+    opacity 140ms ease 0ms,
+    transform 160ms ease 0ms,
+    visibility 0ms linear 140ms;
 }
 
 .wb-hotspot-dot {
@@ -636,8 +670,87 @@ mountWorkbenchHeroes();
   color: var(--text-muted);
 }
 
+/* Desktop vacated-corner inspector panel transitions (compositor-only transform & opacity) */
+@media (min-width: 768px) {
+  .wb-inspector {
+    --wb-card-inset-x: clamp(2rem, 2.8vw, 2.75rem);
+    --wb-card-inset-y: clamp(2rem, 4.3vh, 2.75rem);
+    position: absolute;
+    margin-top: 0;
+    width: clamp(20.5rem, 30.8vw, 26.25rem);
+    max-width: calc(100% - var(--wb-card-inset-x) * 2);
+    max-height: calc(100% - var(--wb-card-inset-y) * 2);
+    z-index: 30;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition:
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms ease;
+  }
+
+  .wb-inspector[data-wb-corner="tl"] {
+    top: var(--wb-card-inset-y);
+    left: var(--wb-card-inset-x);
+    right: auto;
+    bottom: auto;
+    --wb-enter-x: -14px;
+    --wb-enter-y: -10px;
+  }
+
+  .wb-inspector[data-wb-corner="tr"] {
+    top: var(--wb-card-inset-y);
+    right: var(--wb-card-inset-x);
+    left: auto;
+    bottom: auto;
+    --wb-enter-x: 14px;
+    --wb-enter-y: -10px;
+  }
+
+  .wb-inspector[data-wb-corner="bl"] {
+    bottom: var(--wb-card-inset-y);
+    left: var(--wb-card-inset-x);
+    top: auto;
+    right: auto;
+    --wb-enter-x: -14px;
+    --wb-enter-y: 10px;
+  }
+
+  .wb-inspector[data-wb-corner="br"] {
+    bottom: var(--wb-card-inset-y);
+    right: var(--wb-card-inset-x);
+    top: auto;
+    left: auto;
+    --wb-enter-x: 14px;
+    --wb-enter-y: 10px;
+  }
+
+  .wb-inspector[data-wb-panel-state="entering"] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--wb-enter-x, 0px), var(--wb-enter-y, 0px), 0) scale(0.96);
+    transition: none;
+  }
+
+  .wb-inspector[data-wb-panel-state="open"] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  .wb-inspector[data-wb-panel-state="closing"] {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(var(--wb-enter-x, 0px), var(--wb-enter-y, 0px), 0) scale(0.96);
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 200ms ease;
+  }
+}
+
 /* Inspection panel card */
 .wb-detail-card {
+  padding: clamp(0.9rem, 1.15vw, 1.15rem);
   border-color: color-mix(in oklab, var(--accent-primary) 65%, var(--border-strong));
   box-shadow: 0 18px 40px
     light-dark(
@@ -806,7 +919,9 @@ mountWorkbenchHeroes();
 @media (prefers-reduced-motion: reduce) {
   .wb-center,
   .wb-engraving,
+  .wb-hotspot,
   .wb-hotspot-tag,
+  .wb-inspector,
   .wb-mobile-card {
     transition: none;
   }

@@ -1,7 +1,15 @@
-import type { WorkbenchEngineHandle, WorkbenchPropId } from "../workbench/types";
+import type { WorkbenchCorner, WorkbenchEngineHandle, WorkbenchPropId } from "../workbench/types";
 
 const DESKTOP_MEDIA = "(min-width: 768px)";
 const REDUCED_MOTION_MEDIA = "(prefers-reduced-motion: reduce)";
+const PANEL_CLOSE_FALLBACK_MS = 300;
+
+const PROP_CORNERS: Readonly<Record<WorkbenchPropId, WorkbenchCorner>> = {
+  "robot-car": "tl",
+  "stm32-env-monitor": "tr",
+  "debian-home-server": "bl",
+  "cv-about": "br",
+};
 
 function isPropId(value: string | undefined): value is WorkbenchPropId {
   return (
@@ -42,6 +50,57 @@ function initWorkbenchHero(root: HTMLElement): void {
 
   let engine: WorkbenchEngineHandle | null = null;
   let engineLoadPromise: Promise<void> | null = null;
+  let closeFallbackTimer: number | null = null;
+  let closeTransitionHandler: ((event: TransitionEvent) => void) | null = null;
+
+  const cancelPendingClose = (): void => {
+    if (closeFallbackTimer !== null) {
+      window.clearTimeout(closeFallbackTimer);
+      closeFallbackTimer = null;
+    }
+    if (closeTransitionHandler !== null) {
+      inspector.removeEventListener("transitionend", closeTransitionHandler);
+      closeTransitionHandler = null;
+    }
+  };
+
+  const finalizeClosedInspector = (): void => {
+    cancelPendingClose();
+    inspector.hidden = true;
+    inspector.inert = true;
+    inspector.setAttribute("aria-hidden", "true");
+    inspector.dataset.wbPanelState = "closed";
+    inspector.removeAttribute("data-wb-corner");
+    for (const panel of detailPanels) {
+      panel.hidden = true;
+    }
+  };
+
+  const beginInspectorClose = (animateClose: boolean): void => {
+    if (!animateClose || reducedMotion || !isDesktop || inspector.hidden) {
+      finalizeClosedInspector();
+      return;
+    }
+
+    cancelPendingClose();
+    inspector.inert = true;
+    inspector.setAttribute("aria-hidden", "true");
+    inspector.dataset.wbPanelState = "closing";
+
+    const onEnd = (event: TransitionEvent): void => {
+      if (event.target !== inspector) return;
+      if (event.propertyName !== "transform") return;
+      if (selectedId !== null) return;
+      finalizeClosedInspector();
+    };
+    closeTransitionHandler = onEnd;
+    inspector.addEventListener("transitionend", onEnd);
+    closeFallbackTimer = window.setTimeout(() => {
+      if (selectedId === null) {
+        finalizeClosedInspector();
+      }
+    }, PANEL_CLOSE_FALLBACK_MS);
+  };
 
   const announce = (text: string): void => {
     if (liveStatus) {
@@ -88,10 +147,12 @@ function initWorkbenchHero(root: HTMLElement): void {
     return engineLoadPromise;
   };
 
-  const syncSelectionDom = (moveFocusToInspector: boolean): void => {
+  const syncSelectionDom = (moveFocusToInspector: boolean, animateTransition: boolean): void => {
     const isInspecting = selectedId !== null;
+    const activeCorner = selectedId ? PROP_CORNERS[selectedId] : "";
     root.dataset.wbSelected = selectedId ?? "";
     root.dataset.wbInspecting = String(isInspecting);
+    root.dataset.wbCorner = activeCorner;
 
     for (const btn of propTriggers) {
       const active = btn.dataset.wbProp === selectedId;
@@ -109,17 +170,39 @@ function initWorkbenchHero(root: HTMLElement): void {
       }
     }
 
-    // `hidden` alone removes the inspector from layout, focus order, and the accessibility tree
-    inspector.hidden = !isInspecting;
+    if (selectedId !== null) {
+      const corner = PROP_CORNERS[selectedId];
+      const prevCorner = inspector.dataset.wbCorner;
+      const wasHidden = inspector.hidden;
+      const shouldEnterFromOffset =
+        isDesktop && !reducedMotion && animateTransition && (wasHidden || prevCorner !== corner);
 
-    for (const panel of detailPanels) {
-      panel.hidden = panel.dataset.wbDetail !== selectedId;
-    }
+      cancelPendingClose();
+      inspector.inert = false;
+      inspector.removeAttribute("aria-hidden");
+      inspector.dataset.wbCorner = corner;
 
-    if (isInspecting && moveFocusToInspector) {
-      const activePanel = detailPanels.find((panel) => panel.dataset.wbDetail === selectedId);
-      const closeBtn = activePanel?.querySelector<HTMLButtonElement>("[data-wb-close]");
-      closeBtn?.focus({ preventScroll: true });
+      for (const panel of detailPanels) {
+        panel.hidden = panel.dataset.wbDetail !== selectedId;
+      }
+
+      if (shouldEnterFromOffset) {
+        inspector.dataset.wbPanelState = "entering";
+        inspector.hidden = false;
+        void inspector.offsetWidth;
+        inspector.dataset.wbPanelState = "open";
+      } else {
+        inspector.hidden = false;
+        inspector.dataset.wbPanelState = "open";
+      }
+
+      if (moveFocusToInspector) {
+        const activePanel = detailPanels.find((panel) => panel.dataset.wbDetail === selectedId);
+        const closeBtn = activePanel?.querySelector<HTMLButtonElement>("[data-wb-close]");
+        closeBtn?.focus({ preventScroll: true });
+      }
+    } else {
+      beginInspectorClose(animateTransition);
     }
 
     engine?.setInteractionState(hoveredId, selectedId);
@@ -129,7 +212,7 @@ function initWorkbenchHero(root: HTMLElement): void {
     if (selectedId === null) return;
     const prevId = selectedId;
     selectedId = null;
-    syncSelectionDom(false);
+    syncSelectionDom(false, true);
     announce("Closed workbench inspection panel.");
 
     if (restoreFocus) {
@@ -151,7 +234,7 @@ function initWorkbenchHero(root: HTMLElement): void {
     }
     selectedId = id;
     const title = triggerButton?.dataset.wbTitle ?? id;
-    syncSelectionDom(true);
+    syncSelectionDom(true, true);
     announce(`Inspecting ${title}. Press Escape or Close to return to bench.`);
   };
 
@@ -217,7 +300,7 @@ function initWorkbenchHero(root: HTMLElement): void {
   const onDesktopChange = (): void => {
     isDesktop = desktopQuery.matches;
     syncModeAttributes();
-    syncSelectionDom(false);
+    syncSelectionDom(false, false);
     if (isDesktop) {
       void ensureDesktopEngine();
     } else {
@@ -230,6 +313,9 @@ function initWorkbenchHero(root: HTMLElement): void {
   const onMotionChange = (): void => {
     reducedMotion = motionQuery.matches;
     syncModeAttributes();
+    if (reducedMotion && selectedId === null) {
+      finalizeClosedInspector();
+    }
     engine?.setReducedMotion(reducedMotion);
   };
   motionQuery.addEventListener("change", onMotionChange);
@@ -237,6 +323,7 @@ function initWorkbenchHero(root: HTMLElement): void {
   const teardown = (): void => {
     if (disposed) return;
     disposed = true;
+    cancelPendingClose();
     engine?.dispose();
     engine = null;
     document.removeEventListener("keydown", onKeyDown);
@@ -248,6 +335,9 @@ function initWorkbenchHero(root: HTMLElement): void {
 
   const onPageHide = (event: PageTransitionEvent): void => {
     if (event.persisted) {
+      if (selectedId === null) {
+        finalizeClosedInspector();
+      }
       engine?.pause();
       root.dataset.wbRafActive = "false";
       return;
@@ -261,7 +351,7 @@ function initWorkbenchHero(root: HTMLElement): void {
     reducedMotion = motionQuery.matches;
     hoveredId = null;
     syncModeAttributes();
-    syncSelectionDom(false);
+    syncSelectionDom(false, false);
     if (isDesktop) {
       if (engine) {
         engine.setDesktop(true);
@@ -287,7 +377,7 @@ function initWorkbenchHero(root: HTMLElement): void {
   window.addEventListener("pageshow", onPageShow);
 
   syncModeAttributes();
-  syncSelectionDom(false);
+  syncSelectionDom(false, false);
 
   if (isDesktop) {
     void ensureDesktopEngine().finally(() => {

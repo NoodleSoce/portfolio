@@ -16,10 +16,29 @@ import {
 
 const MAX_DPR = 2;
 const SETTLE_EPSILON = 0.001;
+const SELECT_SPRING_OMEGA = 19;
+const SELECT_SETTLE_EPSILON = 0.0015;
+const SELECT_VEL_EPSILON = 0.02;
 const POINTER_DEADBAND = 0.00025;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function stepCriticallyDamped(
+  current: number,
+  target: number,
+  velocity: number,
+  omega: number,
+  dt: number,
+): { readonly value: number; readonly velocity: number } {
+  const delta = current - target;
+  const coeff = velocity + omega * delta;
+  const exp = Math.exp(-omega * dt);
+  return {
+    value: target + (delta + coeff * dt) * exp,
+    velocity: (velocity - coeff * omega * dt) * exp,
+  };
 }
 
 export function createWorkbenchEngine(options: WorkbenchEngineOptions): WorkbenchEngineHandle {
@@ -73,10 +92,10 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
   let dprMediaQuery: MediaQueryList | null = null;
 
   const anims: Record<WorkbenchPropId, PropAnimState> = {
-    "robot-car": { hover: 0, select: 0 },
-    "stm32-env-monitor": { hover: 0, select: 0 },
-    "debian-home-server": { hover: 0, select: 0 },
-    "cv-about": { hover: 0, select: 0 },
+    "robot-car": { hover: 0, select: 0, selectVelocity: 0 },
+    "stm32-env-monitor": { hover: 0, select: 0, selectVelocity: 0 },
+    "debian-home-server": { hover: 0, select: 0, selectVelocity: 0 },
+    "cv-about": { hover: 0, select: 0, selectVelocity: 0 },
   };
 
   shadowCache.setColors(palette.shadowCast, palette.inkPrimary);
@@ -112,6 +131,8 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
 
   const syncHotspotPositions = (layouts: PropLayouts): void => {
     if (!isDesktop || width <= 0 || height <= 0) return;
+    const centerX = width * 0.5;
+    const centerY = height * 0.5;
     for (const btn of desktopHotspots) {
       const id = btn.dataset.wbProp;
       if (!isWorkbenchPropId(id)) continue;
@@ -122,10 +143,14 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
       const boxH = Math.max(44, Math.round(layout.h + padY * 2));
       const left = Math.round(layout.cx - boxW * 0.5);
       const top = Math.round(layout.cy - boxH * 0.5);
+      const dx = Math.round(centerX - layout.cx);
+      const dy = Math.round(centerY - layout.cy);
       btn.style.setProperty("--prop-x", `${left}px`);
       btn.style.setProperty("--prop-y", `${top}px`);
       btn.style.setProperty("--prop-w", `${boxW}px`);
       btn.style.setProperty("--prop-h", `${boxH}px`);
+      btn.style.setProperty("--prop-dx", `${dx}px`);
+      btn.style.setProperty("--prop-dy", `${dy}px`);
     }
   };
 
@@ -202,7 +227,8 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
       const anim = anims[id];
       if (
         Math.abs(targetHover - anim.hover) >= SETTLE_EPSILON ||
-        Math.abs(targetSelect - anim.select) >= SETTLE_EPSILON
+        Math.abs(targetSelect - anim.select) >= SELECT_SETTLE_EPSILON ||
+        Math.abs(anim.selectVelocity) >= SELECT_VEL_EPSILON
       ) {
         return false;
       }
@@ -223,6 +249,7 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
     for (const id of WORKBENCH_PROP_IDS) {
       anims[id].hover = hoveredId === id ? 1 : 0;
       anims[id].select = selectedId === id ? 1 : 0;
+      anims[id].selectVelocity = 0;
     }
   };
 
@@ -301,7 +328,16 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
       const targetSelect = selectedId === id ? 1 : 0;
       const anim = anims[id];
       anim.hover += (targetHover - anim.hover) * lerp;
-      anim.select += (targetSelect - anim.select) * lerp;
+
+      const stepped = stepCriticallyDamped(
+        anim.select,
+        targetSelect,
+        anim.selectVelocity,
+        SELECT_SPRING_OMEGA,
+        dt,
+      );
+      anim.select = stepped.value;
+      anim.selectVelocity = stepped.velocity;
 
       if (Math.abs(targetHover - anim.hover) < SETTLE_EPSILON) {
         anim.hover = targetHover;
@@ -309,8 +345,12 @@ export function createWorkbenchEngine(options: WorkbenchEngineOptions): Workbenc
         settled = false;
       }
 
-      if (Math.abs(targetSelect - anim.select) < SETTLE_EPSILON) {
+      if (
+        Math.abs(targetSelect - anim.select) < SELECT_SETTLE_EPSILON &&
+        Math.abs(anim.selectVelocity) < SELECT_VEL_EPSILON
+      ) {
         anim.select = targetSelect;
+        anim.selectVelocity = 0;
       } else {
         settled = false;
       }

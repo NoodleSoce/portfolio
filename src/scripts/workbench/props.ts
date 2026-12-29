@@ -8,13 +8,24 @@ import {
   traceRoundRect,
   withTopPlane,
 } from "./geometry";
-import type {
-  PropLayout,
-  PropLayouts,
-  WorkbenchPalette,
-  WorkbenchPropId,
-  WorkbenchRenderState,
+import {
+  type PropLayout,
+  type PropLayouts,
+  WORKBENCH_PROP_IDS,
+  type WorkbenchPalette,
+  type WorkbenchPropId,
+  type WorkbenchRenderState,
 } from "./types";
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function computeCenterScaleMult(layout: PropLayout, width: number, height: number): number {
+  const maxScaleW = (width * 0.275) / Math.max(1, layout.w);
+  const maxScaleH = (height * 0.44) / Math.max(1, layout.h);
+  return clamp(Math.min(1.32, maxScaleW, maxScaleH), 1.15, 1.32);
+}
 
 function makeFrame(layout: PropLayout, liftZ: number): LocalFrame {
   return {
@@ -728,7 +739,10 @@ function drawCvSheet3D(
 function drawReticleAndLeader(
   ctx: CanvasRenderingContext2D,
   cam: TopDownCamera,
-  layout: PropLayout,
+  homeLayout: PropLayout,
+  drawLayout: PropLayout,
+  scaleMult: number,
+  liftZ: number,
   palette: WorkbenchPalette,
   hoverStrength: number,
   selectStrength: number,
@@ -738,15 +752,17 @@ function drawReticleAndLeader(
   const active = Math.max(hoverStrength, selectStrength);
   if (active <= 0.01) return;
 
-  const accent = palette[layout.accentKey];
-  const pad = 16 - active * 5;
-  const hw = layout.w * 0.5 + pad;
-  const hh = layout.h * 0.5 + pad;
+  const accent = palette[drawLayout.accentKey];
+  const pad = (16 - active * 5) * scaleMult;
+  const hw = drawLayout.w * scaleMult * 0.5 + pad;
+  const hh = drawLayout.h * scaleMult * 0.5 + pad;
   const corner = 16;
 
-  // Project reticle center slightly elevated with the prop
-  const zReticle = (hoverStrength * 6 + selectStrength * 10) * layout.scale;
-  const center = projectPoint(cam, layout.cx, layout.cy, zReticle);
+  // Project reticle center locked onto the lifted, scaled prop
+  const zReticle = Math.max(liftZ, hoverStrength * 6 + selectStrength * 10) * drawLayout.scale;
+  const projected = projectPoint(cam, drawLayout.cx, drawLayout.cy, zReticle);
+  const centerX = drawLayout.cx + (projected.x - drawLayout.cx) * scaleMult;
+  const centerY = drawLayout.cy + (projected.y - drawLayout.cy) * scaleMult;
 
   ctx.save();
   ctx.globalAlpha = Math.min(1, active * 0.95);
@@ -754,10 +770,10 @@ function drawReticleAndLeader(
   ctx.lineWidth = selectStrength > 0.2 ? 2 : 1.5;
   ctx.lineCap = "square";
 
-  const x0 = center.x - hw;
-  const x1 = center.x + hw;
-  const y0 = center.y - hh;
-  const y1 = center.y + hh;
+  const x0 = centerX - hw;
+  const x1 = centerX + hw;
+  const y0 = centerY - hh;
+  const y1 = centerY + hh;
 
   // Four Braun/TE industrial corner L-brackets
   ctx.beginPath();
@@ -788,26 +804,30 @@ function drawReticleAndLeader(
     ctx.setLineDash([]);
   }
 
-  // Orthogonal 45-degree PCB leader trace linking selected prop to center inspection panel
-  if (selectStrength > 0.05) {
-    const isLeft = layout.cx < width * 0.5;
-    const isTop = layout.cy < height * 0.5;
-    const startX = isLeft ? x1 : x0;
-    const startY = isTop ? y1 - 24 : y0 + 24;
-    const cardHalfW = Math.min(238, width * 0.245);
-    const targetX = width * 0.5 + (isLeft ? -cardHalfW : cardHalfW);
-    const targetY = height * 0.5 + (isTop ? -44 : 44);
-    if (Math.abs(targetX - startX) > 28) {
-      const midX = startX + (targetX - startX) * 0.45;
-      const jog = Math.min(24, Math.abs(targetX - startX) * 0.25);
+  // Orthogonal 45-degree PCB leader trace linking centered prop back to its vacated-corner card
+  const leaderAlpha = clamp((selectStrength - 0.45) / 0.55, 0, 1);
+  if (leaderAlpha > 0.01) {
+    const isLeft = homeLayout.cx < width * 0.5;
+    const isTop = homeLayout.cy < height * 0.5;
+    const startX = isLeft ? x0 : x1;
+    const startY = isTop ? y0 + 28 : y1 - 28;
+    const cardInsetX = Math.max(32, Math.min(44, width * 0.028));
+    const cardW = Math.max(328, Math.min(420, width * 0.308));
+    const targetX = isLeft ? cardInsetX + cardW + 12 : width - cardInsetX - cardW - 12;
+    const targetY = isTop ? Math.min(y0 - 18, height * 0.3) : Math.max(y1 + 18, height * 0.7);
+    const horizontalGap = isLeft ? startX - targetX : targetX - startX;
 
-      ctx.globalAlpha = selectStrength * 0.85;
+    if (horizontalGap > 24) {
+      const midX = startX + (targetX - startX) * 0.42;
+      const jog = Math.min(20, horizontalGap * 0.3);
+
+      ctx.globalAlpha = leaderAlpha * 0.85;
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(startX, startY);
       ctx.lineTo(midX, startY);
-      ctx.lineTo(midX + (isLeft ? jog : -jog), targetY);
+      ctx.lineTo(midX + (isLeft ? -jog : jog), targetY);
       ctx.lineTo(targetX, targetY);
       ctx.stroke();
 
@@ -836,29 +856,64 @@ export function renderWorkbenchProps(
   shadowCache: ShadowSpriteCache,
   state: WorkbenchRenderState,
 ): void {
+  let totalSelect = 0;
+  for (const id of WORKBENCH_PROP_IDS) {
+    totalSelect += clamp(state.anims[id].select, 0, 1);
+  }
+
   const renderSingle = (id: WorkbenchPropId): void => {
-    const layout = layouts[id];
+    const homeLayout = layouts[id];
     const anim = state.anims[id];
-    const activeStrength = Math.max(anim.hover, anim.select);
-    const liftZ = state.reducedMotion ? 0 : anim.hover * 7 + anim.select * 11;
-    const dimmed = state.selectedId !== null && state.selectedId !== id;
+    const hoverT = clamp(anim.hover, 0, 1);
+    const selectT = clamp(anim.select, 0, 1);
+    const activeStrength = Math.max(hoverT, selectT);
+
+    const drawCx = homeLayout.cx + (state.width * 0.5 - homeLayout.cx) * selectT;
+    const drawCy = homeLayout.cy + (state.height * 0.5 - homeLayout.cy) * selectT;
+    const drawAngle = homeLayout.angle * (1 - selectT);
+    const targetScaleMult = computeCenterScaleMult(homeLayout, state.width, state.height);
+    const scaleMult = 1 + (targetScaleMult - 1) * selectT;
+
+    // Keep base layout.scale constant so ShadowSpriteCache stays 100% cache-hit during slide
+    const drawLayout: PropLayout =
+      selectT > 0
+        ? {
+            ...homeLayout,
+            cx: drawCx,
+            cy: drawCy,
+            angle: drawAngle,
+          }
+        : homeLayout;
+
+    const liftZ = state.reducedMotion
+      ? 0
+      : hoverT * 7 * (1 - selectT) + selectT * 13 + Math.sin(selectT * Math.PI) * 7;
+
+    const otherSelect = clamp(totalSelect - selectT, 0, 1);
+    const dimBase = 0.38 * (1 - hoverT * 0.6);
+    const alpha = 1 - otherSelect * (1 - selectT) * dimBase;
 
     ctx.save();
-    if (dimmed) {
-      ctx.globalAlpha = 0.62;
+    if (alpha < 0.999) {
+      ctx.globalAlpha = alpha;
+    }
+    if (scaleMult !== 1) {
+      ctx.translate(drawCx, drawCy);
+      ctx.scale(scaleMult, scaleMult);
+      ctx.translate(-drawCx, -drawCy);
     }
 
     switch (id) {
       case "robot-car": {
-        const steer = state.reducedMotion ? 0 : anim.hover * 0.12 + anim.select * 0.16;
-        drawRobotCar3D(ctx, cam, layout, palette, shadowCache, liftZ, steer);
+        const steer = state.reducedMotion ? 0 : hoverT * 0.12 + selectT * 0.16;
+        drawRobotCar3D(ctx, cam, drawLayout, palette, shadowCache, liftZ, steer);
         break;
       }
       case "stm32-env-monitor":
         drawStm32Monitor3D(
           ctx,
           cam,
-          layout,
+          drawLayout,
           palette,
           shadowCache,
           liftZ,
@@ -870,7 +925,7 @@ export function renderWorkbenchProps(
         drawEliteBookServer3D(
           ctx,
           cam,
-          layout,
+          drawLayout,
           palette,
           shadowCache,
           liftZ,
@@ -879,7 +934,7 @@ export function renderWorkbenchProps(
         );
         break;
       case "cv-about":
-        drawCvSheet3D(ctx, cam, layout, palette, shadowCache, liftZ);
+        drawCvSheet3D(ctx, cam, drawLayout, palette, shadowCache, liftZ);
         break;
     }
 
@@ -888,25 +943,28 @@ export function renderWorkbenchProps(
     drawReticleAndLeader(
       ctx,
       cam,
-      layout,
+      homeLayout,
+      drawLayout,
+      scaleMult,
+      liftZ,
       palette,
-      anim.hover,
-      anim.select,
+      hoverT,
+      selectT,
       state.width,
       state.height,
     );
   };
 
-  // Draw unselected props first, then hovered/selected prop on top for crisp elevation overlap
-  const ordered: WorkbenchPropId[] = [
-    "robot-car",
-    "stm32-env-monitor",
-    "debian-home-server",
-    "cv-about",
-  ];
+  // Keep active and returning props elevated above idle props throughout forward and reverse glides
+  const ordered: WorkbenchPropId[] = [...WORKBENCH_PROP_IDS];
   ordered.sort((a, b) => {
-    const score = (id: WorkbenchPropId): number =>
-      id === state.selectedId ? 2 : id === state.hoveredId ? 1 : 0;
+    const score = (id: WorkbenchPropId): number => {
+      const anim = state.anims[id];
+      if (id === state.selectedId) return 30 + anim.select;
+      if (anim.select > 0) return 20 + anim.select;
+      if (id === state.hoveredId) return 10 + anim.hover;
+      return anim.hover;
+    };
     return score(a) - score(b);
   });
 

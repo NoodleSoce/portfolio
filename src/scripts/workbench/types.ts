@@ -1,4 +1,5 @@
 export type WorkbenchPropId = "robot-car" | "stm32-env-monitor" | "debian-home-server" | "cv-about";
+export type WorkbenchCorner = "tl" | "tr" | "bl" | "br";
 
 export const WORKBENCH_PROP_IDS: readonly WorkbenchPropId[] = [
   "robot-car",
@@ -69,6 +70,7 @@ export type PropLayouts = Readonly<Record<WorkbenchPropId, PropLayout>>;
 export interface PropAnimState {
   hover: number;
   select: number;
+  selectVelocity: number;
 }
 
 export interface WorkbenchRenderState {
