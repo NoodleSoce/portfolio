@@ -13,6 +13,7 @@ export interface LabEntry {
   readonly href: string;
   readonly writeupHref: string;
   readonly title: string;
+  readonly benchLabel: string;
   readonly selectorTitle: string;
   readonly summary: string;
   readonly pillSummary: string;
@@ -33,13 +34,14 @@ export const LABS: readonly LabEntry[] = [
     href: "/labs/stm32-env-monitor",
     writeupHref: "/projects/stm32-env-monitor",
     title: "STM32L476RG Environmental Monitor (Rust-WASM)",
+    benchLabel: "STM32 Env Lab",
     selectorTitle: "STM32L476RG Environmental Monitor Lab",
     summary:
       "Hand-ported Rust-WASM behavioral model of the COE 241L STM32L476RG monitor. Adjust temperature, light, and humidity sliders, press the buttons, watch the 16×2 LCD and alert LEDs, and compare Delay(500) lag against 16 ms polling.",
     pillSummary:
       "Hand-ported no_std Rust-WASM behavioral model of the STM32L476RG monitor. Test thresholds, 30.0% RH rounding, and Delay(500) vs 16 ms polling.",
     spotlightSummary:
-      "Hand-ported no_std Rust-WASM behavioral model of the COE 241L firmware running locally in your browser. Sweep temperature, light, and humidity inputs, trigger ADC code 1402 at 30.0% RH (29.998% Low), and compare blocking Delay(500) lag against simulated 16 ms polling.",
+      "Hand-ported no_std Rust-WASM behavioral model of the COE 241L firmware running locally in the browser. Sweep temperature, light, and humidity inputs, trigger ADC code 1402 at 30.0% RH (29.998% Low), and compare blocking Delay(500) lag against simulated 16 ms polling.",
     domain: "embedded",
     course: "COE 241L",
     runtime: "RUST-WASM",
@@ -58,9 +60,10 @@ export const LABS: readonly LabEntry[] = [
     href: "/labs/robot-car-sim",
     writeupHref: "/projects/robot-car",
     title: "Robot Car Hairpin Simulator (Projected 3D)",
+    benchLabel: "Robot Car Sim",
     selectorTitle: "Robot Car Simulator",
     summary:
-      "Browser physics simulation of the 13.14 m NGN 110 hairpin track. Race the competition's timed open-loop car against a proposed Rev 2 closed-loop controller as you change weight, tire grip, steering play, and battery charge.",
+      "Browser physics simulation of the 13.14 m NGN 110 hairpin track. Race the competition's timed open-loop car against a proposed Rev 2 closed-loop controller across changes in weight, tire grip, steering play, and battery charge.",
     pillSummary:
       "Browser physics simulator for the 13.14 m hairpin track racing the timed open-loop car against a proposed Rev 2 closed-loop design.",
     spotlightSummary:
@@ -89,6 +92,7 @@ export const LABS: readonly LabEntry[] = [
     href: "/labs/debian-home-server",
     writeupHref: "/projects/debian-home-server",
     title: "Debian Home Server Architecture Lab (TS / SVG)",
+    benchLabel: "Debian Server Lab",
     selectorTitle: "Debian Home Server Architecture Lab",
     summary:
       "Data-driven architecture and failure-mode bench for the headless Debian 13.8 EliteBook server. Trace zero-port WireGuard traffic, CrowdSec drops, rootless Podman rollbacks, 200M journald log caps, and the planned Pi 5 alert node.",
@@ -112,6 +116,10 @@ export const LABS: readonly LabEntry[] = [
 ];
 
 const LAB_BY_ID: ReadonlyMap<LabId, LabEntry> = new Map(LABS.map((lab) => [lab.id, lab]));
+
+export function getLabById(id: LabId): LabEntry | undefined {
+  return LAB_BY_ID.get(id);
+}
 
 export function getLabHref(id: LabId): string | undefined {
   return LAB_BY_ID.get(id)?.href;

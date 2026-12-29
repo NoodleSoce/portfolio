@@ -35,22 +35,17 @@ test("homepage renders 3D Workbench Hero and interactive Work Selector without r
   const itemIds = await selector
     .locator("[data-ws-item]")
     .evaluateAll((nodes) => nodes.map((el) => el.getAttribute("data-ws-item")));
-  expect(itemIds).toEqual([
-    "stm32-env-monitor",
-    "robot-car",
-    "debian-home-server",
-    "lab-stm32-env-monitor",
-    "lab-robot-car-sim",
-    "lab-debian-home-server",
-  ]);
+  expect(itemIds).toEqual(["stm32-env-monitor", "robot-car", "debian-home-server"]);
 
-  for (const [id, href] of [
-    ["stm32-env-monitor", "/projects/stm32-env-monitor"],
-    ["robot-car", "/projects/robot-car"],
-    ["debian-home-server", "/projects/debian-home-server"],
+  for (const [id, writeupHref, labHref] of [
+    ["stm32-env-monitor", "/projects/stm32-env-monitor", "/labs/stm32-env-monitor"],
+    ["robot-car", "/projects/robot-car", "/labs/robot-car-sim"],
+    ["debian-home-server", "/projects/debian-home-server", "/labs/debian-home-server"],
   ] as const) {
     await selector.locator(`[data-ws-item="${id}"]`).click();
-    await expect(selector.locator(`[data-ws-panel="${id}"] a[href="${href}"]`)).toBeVisible();
+    const panel = selector.locator(`[data-ws-panel="${id}"]`);
+    await expect(panel.locator(`a[href="${writeupHref}"]`)).toBeVisible();
+    await expect(panel.locator(`a[href="${labHref}"]`)).toBeVisible();
   }
 });
 
@@ -577,7 +572,7 @@ test("homepage 3D business card passes axe with zero violations and zero overflo
   }
 });
 
-test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live preview bar, 30/70 split, keyboard nav, and reduced motion", async ({
+test("homepage Section 2 Work Selector supports Pills/Grid views, live preview bar, 30/70 split, keyboard nav, and reduced motion", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -595,10 +590,14 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(selector).toHaveAttribute("data-ws-ready", "true");
     await expect(selector).toHaveAttribute("data-ws-state", "list");
     await expect(selector).toHaveAttribute("data-ws-view", "pills");
-    await expect(selector).toHaveAttribute("data-ws-filter", "all");
+    await expect(selector).not.toHaveAttribute("data-ws-filter", /.*/);
+    await expect(selector.locator("[data-ws-filter-btn]")).toHaveCount(0);
     await expect(spotlight).toHaveJSProperty("inert", true);
     await expect(previewBar).toBeHidden();
-    await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(6);
+    await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(3);
+    await expect(page.locator("#selected-work-heading")).toHaveText("Selected Projects");
+    await expect(selector.locator('a[href="/projects"]')).toBeVisible();
+    await expect(selector.locator('a[href="/labs"]')).toBeVisible();
 
     // Content & factual guardrails on Section 2 prose
     const sectionText = (await selector.textContent()) ?? "";
@@ -606,6 +605,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     expectNoLeakedPii(sectionText, "Section 2");
     expect(sectionText).toContain("IN PROGRESS");
     expect(sectionText).toContain("TBD");
+    expect(sectionText).toContain("CrowdSec");
     expect(sectionText).toContain("proposed Rev 2");
     expect(sectionText).toContain("Led a 5-person team");
     expect(sectionText).not.toContain("Select any unit");
@@ -617,8 +617,8 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(selector.locator('[data-ws-item="robot-car"]')).toHaveAccessibleDescription(
       /^Led a 5-person team/,
     );
-    await expect(selector.locator('[data-ws-item="lab-stm32-env-monitor"]')).toHaveAccessibleName(
-      "STM32L476RG Environmental Monitor Lab",
+    await expect(selector.locator('[data-ws-item="debian-home-server"]')).toHaveAccessibleName(
+      "Self-Hosted Debian Home Server",
     );
 
     // Hardware thumbnails render immediately in list view (before clicking) with AVIF/WebP + lossless PNG fallback
@@ -643,20 +643,7 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     }
     await expect(selector.locator('[data-ws-row="debian-home-server"] picture')).toHaveCount(0);
 
-    // Category filter pills: ALL | PROJECTS | LABS
-    await selector.locator('[data-ws-filter-btn="project"]').click();
-    await expect(selector).toHaveAttribute("data-ws-filter", "project");
-    await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(3);
-
-    await selector.locator('[data-ws-filter-btn="lab"]').click();
-    await expect(selector).toHaveAttribute("data-ws-filter", "lab");
-    await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(3);
-
-    await selector.locator('[data-ws-filter-btn="all"]').click();
-    await expect(selector).toHaveAttribute("data-ws-filter", "all");
-    await expect(selector.locator("[data-ws-item]:visible")).toHaveCount(6);
-
-    // State A (Alt): Compact Icon Grid + Live Preview Bar updating on hover/focus
+    // State A (Alt): Compact Icon Grid (3 equal columns on desktop) + Live Preview Bar updating on hover/focus
     await selector.locator('[data-ws-view-btn="grid"]').click();
     await expect(selector).toHaveAttribute("data-ws-view", "grid");
     await expect(previewBar).toBeVisible();
@@ -667,6 +654,11 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
       "STM32L476RG Environmental Monitor",
     );
     await expect(selector.locator("[data-ws-live-status]")).toHaveText(/.+/);
+
+    const gridCols = await selector
+      .locator(".ws-items")
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
+    expect(gridCols).toBe(3);
 
     const robotTile = selector.locator('[data-ws-item="robot-car"]');
     await robotTile.hover();
@@ -748,17 +740,10 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
       expect(splitMetrics.spotlightShare).toBeLessThan(0.76);
     }
 
-    // Filtering out the active locked-on item collapses cleanly back to Full List and updates Grid preview bar
-    await selector.locator('[data-ws-filter-btn="lab"]').click();
+    // Switch back to Pills view (collapses State B) and test full keyboard flow: ArrowDown / ArrowUp / Enter / Esc + focus restore
+    await selector.locator('[data-ws-view-btn="pills"]').click();
     await expect(selector).toHaveAttribute("data-ws-state", "list");
     await expect(selector).toHaveAttribute("data-ws-selected", "");
-    await expect(spotlight).toHaveJSProperty("inert", true);
-    await expect(previewBar).toBeVisible();
-    await expect(previewBar.locator("[data-ws-preview-serial]")).toHaveText("04");
-
-    // Restore All + Pills and test full keyboard flow: ArrowDown / ArrowUp / Enter / Esc + focus restore
-    await selector.locator('[data-ws-filter-btn="all"]').click();
-    await selector.locator('[data-ws-view-btn="pills"]').click();
     await expect(selector).toHaveAttribute("data-ws-view", "pills");
 
     const item01 = selector.locator('[data-ws-item="stm32-env-monitor"]');
@@ -780,6 +765,9 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     await expect(selector).toHaveAttribute("data-ws-selected", "debian-home-server");
     const debianPanel = selector.locator('[data-ws-panel="debian-home-server"]');
     await expect(debianPanel).toBeVisible();
+    await expect(debianPanel).toContainText("CrowdSec");
+    await expect(debianPanel.locator('a[href="/projects/debian-home-server"]')).toBeVisible();
+    await expect(debianPanel.locator('a[href="/labs/debian-home-server"]')).toBeVisible();
     await expect(debianPanel.locator("picture")).toHaveCount(0);
     await expect(debianPanel.locator(".ws-schematic")).toHaveCount(1);
 
@@ -810,10 +798,10 @@ test("homepage Section 2 Work Selector supports filters, Pills/Grid views, live 
     // Reduced motion disables spring/stagger transitions and swaps state cleanly
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(selector).toHaveAttribute("data-reduced-motion", "true");
-    await selector.locator('[data-ws-item="lab-stm32-env-monitor"]').click();
+    await selector.locator('[data-ws-item="robot-car"]').click();
     await expect(selector).toHaveAttribute("data-ws-state", "selected");
     const reducedMotionAnim = await selector
-      .locator('[data-ws-panel="lab-stm32-env-monitor"] .ws-stagger-1')
+      .locator('[data-ws-panel="robot-car"] .ws-stagger-1')
       .evaluate((el) => getComputedStyle(el).animationName);
     expect(reducedMotionAnim).toBe("none");
 
@@ -1070,28 +1058,41 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
       // Idle axe check on Section 1
       await expectNoAxeViolations(page, { include: '[data-home-section="workbench-hero"]' });
 
-      // Click-to-inspect every real prop and verify verified links
+      // Click-to-inspect every real prop and verify lab-first links
       const propExpectations = [
         {
           id: "robot-car",
-          links: ["/projects/robot-car", "/labs/robot-car-sim"],
+          label: "Robot Car Sim",
+          meta: "LIVE LAB · CANVAS 3D",
+          primaryHref: "/labs/robot-car-sim",
+          links: ["/labs/robot-car-sim", "/projects/robot-car"],
         },
         {
           id: "stm32-env-monitor",
-          links: ["/projects/stm32-env-monitor", "/labs/stm32-env-monitor"],
+          label: "STM32 Env Lab",
+          meta: "LIVE LAB · RUST-WASM",
+          primaryHref: "/labs/stm32-env-monitor",
+          links: ["/labs/stm32-env-monitor", "/projects/stm32-env-monitor"],
         },
         {
           id: "debian-home-server",
-          links: ["/projects/debian-home-server"],
+          label: "Debian Server Lab",
+          meta: "LIVE LAB · TS / SVG",
+          primaryHref: "/labs/debian-home-server",
+          links: ["/labs/debian-home-server", "/projects/debian-home-server"],
         },
         {
           id: "cv-about",
+          label: "CV & About",
+          meta: null,
+          primaryHref: "/about",
           links: ["/about", "/omar-hamdan-cv.pdf"],
         },
       ] as const;
 
       for (const prop of propExpectations) {
         const trigger = hero.locator(`[data-wb-hotspot][data-wb-prop="${prop.id}"]`);
+        await expect(trigger).toContainText(prop.label);
         await trigger.click();
         await expect(hero).toHaveAttribute("data-wb-inspecting", "true");
         await expect(hero).toHaveAttribute("data-wb-selected", prop.id);
@@ -1099,6 +1100,10 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
         await expect(inspector).toHaveJSProperty("hidden", false);
         const detail = hero.locator(`[data-wb-detail="${prop.id}"]`);
         await expect(detail).toBeVisible();
+        if (prop.meta) {
+          await expect(detail).toContainText(prop.meta);
+        }
+        await expect(detail.locator("a").first()).toHaveAttribute("href", prop.primaryHref);
         for (const href of prop.links) {
           await expect(detail.locator(`a[href="${href}"]`)).toBeVisible();
         }
@@ -1236,6 +1241,18 @@ test("homepage Section 1 3D Workbench Hero supports perimeter prop inspection, k
 
     const mobileCards = hero.locator("[data-wb-mobile-card]");
     await expect(mobileCards).toHaveCount(4);
+    await expect(hero.locator('[data-wb-mobile-card][data-wb-prop="robot-car"]')).toContainText(
+      "Robot Car Sim",
+    );
+    await expect(
+      hero.locator('[data-wb-mobile-card][data-wb-prop="stm32-env-monitor"]'),
+    ).toContainText("STM32 Env Lab");
+    await expect(
+      hero.locator('[data-wb-mobile-card][data-wb-prop="debian-home-server"]'),
+    ).toContainText("Debian Server Lab");
+    await expect(hero.locator('[data-wb-mobile-card][data-wb-prop="cv-about"]')).toContainText(
+      "CV & About",
+    );
 
     // Touch targets >= 44px and zero horizontal overflow
     const cardSizes = await mobileCards.evaluateAll((nodes) =>
@@ -1320,7 +1337,7 @@ test("homepage keeps navbar visible at load without scroll-snap toggle, renders 
     await expect(labsCta).toContainText("Run STM32 Bench");
     // Exactly one in-hero pointer to Section 2 (the bottom scroll cue); CTAs never duplicate it
     await expect(hero.locator('a[href="#selected-work"]')).toHaveCount(1);
-    await expect(scrollCue).toContainText("Scroll to Selected Work");
+    await expect(scrollCue).toContainText("Scroll to Projects");
     const ctaMetrics = await hero.evaluate((root) =>
       Array.from(root.querySelectorAll<HTMLAnchorElement>("[data-wb-ctas] a")).map((a) => {
         const rect = a.getBoundingClientRect();
@@ -1503,7 +1520,7 @@ test("homepage keeps navbar visible at load without scroll-snap toggle, renders 
   }
 });
 
-test("WorkSelector regressions: collapseToList preserves scroll position for units 04/05 and view toggle collapses State B", async ({
+test("WorkSelector regressions: collapseToList preserves scroll position for units 02/03 and view toggle collapses State B", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1521,23 +1538,23 @@ test("WorkSelector regressions: collapseToList preserves scroll position for uni
 
   const scrollBaseline = await page.evaluate(() => window.scrollY);
 
-  // 1. Selecting unit 05 and collapsing via Esc does not yank viewport scroll
-  const unit05 = selector.locator('[data-ws-item="lab-robot-car-sim"]');
-  await unit05.click();
-  await expect(selector).toHaveAttribute("data-ws-selected", "lab-robot-car-sim");
+  // 1. Selecting unit 03 and collapsing via Esc does not yank viewport scroll
+  const unit03 = selector.locator('[data-ws-item="debian-home-server"]');
+  await unit03.click();
+  await expect(selector).toHaveAttribute("data-ws-selected", "debian-home-server");
   await page.keyboard.press("Escape");
   await expect(selector).toHaveAttribute("data-ws-state", "list");
-  await expect(unit05).toBeFocused();
+  await expect(unit03).toBeFocused();
   const scrollAfterEsc = await page.evaluate(() => window.scrollY);
   expect(Math.abs(scrollAfterEsc - scrollBaseline)).toBeLessThanOrEqual(4);
 
-  // Selecting unit 04 and collapsing via [<- Full List] does not yank viewport scroll
-  const unit04 = selector.locator('[data-ws-item="lab-stm32-env-monitor"]');
-  await unit04.click();
-  await expect(selector).toHaveAttribute("data-ws-selected", "lab-stm32-env-monitor");
-  await selector.locator('[data-ws-panel="lab-stm32-env-monitor"] [data-ws-back]').click();
+  // Selecting unit 02 and collapsing via [<- Full List] does not yank viewport scroll
+  const unit02 = selector.locator('[data-ws-item="robot-car"]');
+  await unit02.click();
+  await expect(selector).toHaveAttribute("data-ws-selected", "robot-car");
+  await selector.locator('[data-ws-panel="robot-car"] [data-ws-back]').click();
   await expect(selector).toHaveAttribute("data-ws-state", "list");
-  await expect(unit04).toBeFocused();
+  await expect(unit02).toBeFocused();
   const scrollAfterBack = await page.evaluate(() => window.scrollY);
   expect(Math.abs(scrollAfterBack - scrollBaseline)).toBeLessThanOrEqual(4);
 

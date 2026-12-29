@@ -12,9 +12,6 @@ interface Props {
 
 const { items } = Astro.props;
 
-const totalCount = items.length;
-const projectCount = items.filter((item) => item.category === "project").length;
-const labCount = items.filter((item) => item.category === "lab").length;
 const firstItem = items[0];
 const firstAccentStyle = firstItem
   ? getDomainAccentStyle(firstItem.domain, firstItem.accentHue)
@@ -45,72 +42,26 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
   data-ws-ready="false"
   data-ws-state="list"
   data-ws-view="pills"
-  data-ws-filter="all"
   data-ws-selected=""
   data-reduced-motion="false"
 >
   <div class="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
     <div class="max-w-2xl space-y-1.5">
       <p class="font-mono text-xs uppercase tracking-widest text-ink-muted">
-        Index // Builds &amp; Labs
+        Index // Engineering Builds
       </p>
-      <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">Selected Work</h2>
+      <h2 id="selected-work-heading" class="text-2xl font-semibold leading-tight">
+        Selected Projects
+      </h2>
       <p class="text-sm leading-relaxed text-ink-secondary">
-        Three builds across embedded firmware, competition hardware, and Linux systems, plus two
-        browser labs: a no_std Rust-WASM model of the STM32 firmware and a hairpin-track physics
-        sim.
+        Three projects across embedded firmware, competition robotics, and self-hosted Debian Linux,
+        each with a full writeup and live browser lab inside the spotlight.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2.5">
       <fieldset class="m-0 border-0 p-0">
-        <legend class="sr-only">Filter work by category</legend>
-        <div
-          class="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1"
-        >
-          <button
-            type="button"
-            data-ws-filter-btn="all"
-            data-active="true"
-            aria-pressed="true"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
-          >
-            <span>All</span>
-            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
-              >{String(totalCount).padStart(2, "0")}</span
-            >
-          </button>
-
-          <button
-            type="button"
-            data-ws-filter-btn="project"
-            data-active="false"
-            aria-pressed="false"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
-          >
-            <span>Projects</span>
-            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
-              >{String(projectCount).padStart(2, "0")}</span
-            >
-          </button>
-
-          <button
-            type="button"
-            data-ws-filter-btn="lab"
-            data-active="false"
-            aria-pressed="false"
-            class="ws-ctrl-btn inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3.5 font-mono text-xs font-medium"
-          >
-            <span>Labs</span>
-            <span aria-hidden="true" class="ws-ctrl-count tabular-nums"
-              >{String(labCount).padStart(2, "0")}</span
-            >
-          </button>
-        </div>
-      </fieldset>
-
-      <fieldset class="m-0 border-0 p-0">
-        <legend class="sr-only">Work list display mode</legend>
+        <legend class="sr-only">Project list display mode</legend>
         <div
           class="inline-flex items-center gap-1 rounded-md border border-border-subtle bg-surface p-1"
         >
@@ -185,7 +136,6 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
               class="ws-item domain-scope"
               style={accentStyle}
               data-ws-row={item.id}
-              data-ws-category={item.category}
               data-active="false"
             >
               <span class="ws-item-edge" aria-hidden="true"></span>
@@ -229,7 +179,6 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
                   id={titleId}
                   class="ws-item-title ws-item-trigger"
                   data-ws-item={item.id}
-                  data-ws-category={item.category}
                   data-ws-domain={item.domain}
                   data-ws-serial={item.serial}
                   data-ws-title={item.title}
@@ -323,7 +272,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
     <section
       id="ws-spotlight-shell"
       class="ws-spotlight-col min-w-0"
-      aria-label="Selected work spotlight"
+      aria-label="Selected project spotlight"
       data-ws-spotlight
       aria-hidden="true"
       inert
@@ -347,7 +296,7 @@ function getSerialDigitPaths(serial: string): readonly [string, string] {
               <span class="ws-slash-ribbon"></span>
             </div>
 
-            <!-- Giant low-opacity vector serial watermark (01..05) -->
+            <!-- Giant low-opacity vector serial watermark (01..03) -->
             <svg
               class="ws-watermark"
               viewBox="0 0 212 120"
@@ -568,14 +517,6 @@ mountWorkSelectors();
   border-color: var(--border-strong);
   background-color: var(--bg-elevated);
   color: var(--text-primary);
-}
-
-.ws-ctrl-count {
-  color: var(--text-muted);
-}
-
-.ws-ctrl-btn[data-active="true"] .ws-ctrl-count {
-  color: var(--accent-text);
 }
 
 /* Main workspace: Mobile stacked -> Desktop 30/70 Hero Split */
@@ -907,7 +848,7 @@ mountWorkSelectors();
 
 @media (min-width: 64rem) {
   .ws-root[data-ws-state="list"][data-ws-view="grid"] .ws-items {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

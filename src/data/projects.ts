@@ -3,7 +3,7 @@ import robotCarBench from "@assets/media/robot-car-bench.jpeg";
 import stm32ProteusSim from "@assets/media/stm32-proteus-sim.png";
 import type { ImageMetadata } from "astro";
 import { DOMAIN_LABELS, type ProjectDomain } from "./domains";
-import { getLabHref, LABS, type LabGraphicId, type LabId } from "./labs";
+import { getLabHref, type LabGraphicId, type LabId } from "./labs";
 
 type ProjectData = CollectionEntry<"projects">["data"];
 
@@ -20,8 +20,6 @@ export const STATUS_DOT_TONE = {
   "in-progress": "strong",
   archived: "muted",
 } as const satisfies Readonly<Record<ProjectStatus, "accent" | "strong" | "muted">>;
-
-type WorkCategory = "project" | "lab";
 
 export type WorkGraphicId = "stm32-mcu" | "server-node" | "robot-chassis" | LabGraphicId;
 
@@ -42,20 +40,9 @@ export interface WorkPreviewImage {
   readonly caption?: string;
 }
 
-interface ProjectWorkbenchDetails {
-  readonly benchLabel: string;
-  readonly mobileSubtitle: string;
-  readonly graphic: WorkGraphicId;
-  readonly title: string;
-  readonly summary: string;
-  readonly specs: readonly string[];
-  readonly links: readonly WorkCtaLink[];
-}
-
 export interface WorkSelectorItem {
   readonly id: string;
   readonly serial: string;
-  readonly category: WorkCategory;
   readonly title: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
@@ -75,8 +62,6 @@ export interface WorkSelectorItem {
 
 interface ProjectSelectorSupplement {
   readonly title?: string;
-  readonly workbenchLabel: string;
-  readonly workbenchSubtitle: string;
   readonly pillSummary: string;
   readonly spotlightSummary: string;
   readonly highlightItems: readonly string[];
@@ -93,8 +78,6 @@ type CuratedProjectId = (typeof PROJECT_ORDER)[number];
 const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupplement>> = {
   "stm32-env-monitor": {
     title: "STM32L476RG Environmental Monitor",
-    workbenchLabel: "STM32L476RG",
-    workbenchSubtitle: "COE 241L · Rust-WASM Lab",
     pillSummary:
       "Bare-metal C monitor reading temperature, light, and humidity on 12-bit ADC1 to drive a 16×2 LCD, LEDs, and buzzer.",
     spotlightSummary:
@@ -114,8 +97,6 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     labId: "lab-stm32-env-monitor",
   },
   "robot-car": {
-    workbenchLabel: "Robot Car",
-    workbenchSubtitle: "NGN 110 · 2nd / 700+",
     pillSummary:
       "Led a 5-person team to 2nd overall out of 700+ students in AUS NGN 110. 3D-printed PLA+ rear-wheel-drive chassis with a modeled Rev 2 closed-loop follow-up.",
     spotlightSummary:
@@ -135,12 +116,10 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
     labId: "lab-robot-car-sim",
   },
   "debian-home-server": {
-    workbenchLabel: "Debian Server",
-    workbenchSubtitle: "Debian 13.8 · In Progress",
     pillSummary:
       "In-progress headless Debian 13.8 server on a spare HP EliteBook running native systemd networking and rootless Podman Quadlets.",
     spotlightSummary:
-      "Headless Debian 13.8 (Trixie) server on a spare HP EliteBook for private Git, AdGuard DNS, and web tools with zero open router ports. Native systemd handles NetBird, Caddy, and restic backups while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live power and restore numbers remain TBD pending install.",
+      "Headless Debian 13.8 (Trixie) server on a spare HP EliteBook for private Git, AdGuard DNS, and web tools with zero open router ports. Native systemd handles NetBird, Caddy, CrowdSec, and restic backups while rootless Podman Quadlets isolate Authelia SSO, Forgejo, and Beszel. Live power and restore numbers remain TBD pending install.",
     highlightItems: ["i5-8265U · 16 GB RAM", "512 GB LUKS", "Telemetry TBD"],
     stats: [
       { label: "Host Hardware", value: "i5-8265U · 16 GB" },
@@ -148,6 +127,7 @@ const PROJECT_SUPPLEMENTS: Readonly<Record<CuratedProjectId, ProjectSelectorSupp
       { label: "Live Telemetry", value: "TBD (In Progress)" },
     ],
     graphic: "server-node",
+    labId: "lab-debian-home-server",
   },
 };
 
@@ -195,32 +175,6 @@ export function getProjectPreviewImage(id: string): WorkPreviewImage | undefined
   return PROJECT_SUPPLEMENTS[id].previewImage;
 }
 
-export function getProjectWorkbenchDetails(
-  entry: CollectionEntry<"projects">,
-): ProjectWorkbenchDetails {
-  if (!isCuratedProjectId(entry.id)) {
-    return {
-      benchLabel: entry.data.title,
-      mobileSubtitle: `${entry.data.course ?? DOMAIN_LABELS[entry.data.domain]} · ${STATUS_LABEL[entry.data.status]}`,
-      graphic: "stm32-mcu",
-      title: entry.data.title,
-      summary: entry.data.summary,
-      specs: entry.data.stack.slice(0, 3),
-      links: buildProjectCtas(entry),
-    };
-  }
-  const supplement = PROJECT_SUPPLEMENTS[entry.id];
-  return {
-    benchLabel: supplement.workbenchLabel,
-    mobileSubtitle: supplement.workbenchSubtitle,
-    graphic: supplement.graphic,
-    title: supplement.title ?? entry.data.title,
-    summary: supplement.spotlightSummary,
-    specs: supplement.highlightItems,
-    links: buildProjectCtas(entry, supplement.labId),
-  };
-}
-
 export function buildWorkSelectorItems(
   publishedProjects: readonly CollectionEntry<"projects">[],
 ): readonly WorkSelectorItem[] {
@@ -233,7 +187,6 @@ export function buildWorkSelectorItems(
 
     rawItems.push({
       id: entry.id,
-      category: "project",
       title: supplement.title ?? entry.data.title,
       pillSummary: supplement.pillSummary,
       spotlightSummary: supplement.spotlightSummary,
@@ -249,29 +202,6 @@ export function buildWorkSelectorItems(
       graphic: supplement.graphic,
       previewImage: supplement.previewImage,
       ctas: buildProjectCtas(entry, supplement.labId),
-    });
-  }
-
-  for (const lab of LABS) {
-    rawItems.push({
-      id: lab.id,
-      category: "lab",
-      title: lab.selectorTitle,
-      pillSummary: lab.pillSummary,
-      spotlightSummary: lab.spotlightSummary,
-      domain: lab.domain,
-      domainLabel: DOMAIN_LABELS[lab.domain],
-      kindLabel: "LIVE LAB",
-      statusLabel: lab.statusLabel,
-      course: lab.course,
-      highlight: lab.highlight,
-      stats: lab.stats,
-      stack: lab.stack,
-      graphic: lab.graphic,
-      ctas: [
-        { label: "Launch Live Lab", href: lab.href, kind: "lab" },
-        { label: "Read Writeup", href: lab.writeupHref, kind: "writeup" },
-      ],
     });
   }
 

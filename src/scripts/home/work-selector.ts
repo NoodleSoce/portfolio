@@ -1,15 +1,4 @@
-type WorkFilter = "all" | "project" | "lab";
 type WorkView = "pills" | "grid";
-
-const FILTER_LABELS: Readonly<Record<WorkFilter, string>> = {
-  all: "all builds and labs",
-  project: "projects only",
-  lab: "interactive labs only",
-};
-
-function isWorkFilter(value: string | undefined): value is WorkFilter {
-  return value === "all" || value === "project" || value === "lab";
-}
 
 function isWorkView(value: string | undefined): value is WorkView {
   return value === "pills" || value === "grid";
@@ -19,9 +8,6 @@ function initWorkSelector(root: HTMLElement): void {
   if (root.dataset.wsBound === "true") return;
   root.dataset.wsBound = "true";
 
-  const filterButtons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>("[data-ws-filter-btn]"),
-  );
   const viewButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ws-view-btn]"));
   const itemButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-ws-item]"));
   const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-ws-panel]"));
@@ -58,7 +44,6 @@ function initWorkSelector(root: HTMLElement): void {
   const desktopQuery = window.matchMedia("(min-width: 64rem)");
 
   let reducedMotion = motionQuery.matches;
-  let activeFilter: WorkFilter = "all";
   let activeView: WorkView = "pills";
   let selectedId: string | null = null;
   let previewId: string | null = itemButtons[0]?.dataset.wsItem ?? null;
@@ -104,31 +89,14 @@ function initWorkSelector(root: HTMLElement): void {
   };
 
   const syncDom = (announcement?: string): void => {
-    for (const button of itemButtons) {
-      const category = button.dataset.wsCategory;
-      const isHidden = activeFilter !== "all" && category !== activeFilter;
-      getItemRow(button).hidden = isHidden;
-      button.hidden = isHidden;
-    }
-
-    if (selectedId !== null) {
-      const activeButton = itemById.get(selectedId);
-      if (!activeButton || activeButton.hidden) {
-        selectedId = null;
-      }
+    if (selectedId !== null && !itemById.has(selectedId)) {
+      selectedId = null;
     }
 
     const isSelected = selectedId !== null;
-    root.dataset.wsFilter = activeFilter;
     root.dataset.wsView = activeView;
     root.dataset.wsState = isSelected ? "selected" : "list";
     root.dataset.wsSelected = selectedId ?? "";
-
-    for (const button of filterButtons) {
-      const isCurrent = button.dataset.wsFilterBtn === activeFilter;
-      button.setAttribute("aria-pressed", String(isCurrent));
-      button.dataset.active = String(isCurrent);
-    }
 
     for (const button of viewButtons) {
       const isCurrent = button.dataset.wsViewBtn === activeView;
@@ -203,7 +171,7 @@ function initWorkSelector(root: HTMLElement): void {
     if (selectedId === null) return;
     const focusTargetId = lastTriggerId ?? selectedId;
     selectedId = null;
-    syncDom("Returned to full work list.");
+    syncDom("Returned to project list.");
 
     if (restoreFocus) {
       const visible = getVisibleItems();
@@ -212,18 +180,6 @@ function initWorkSelector(root: HTMLElement): void {
       focusable?.focus({ preventScroll: true });
     }
   };
-
-  for (const button of filterButtons) {
-    button.addEventListener("click", () => {
-      const next = button.dataset.wsFilterBtn;
-      if (!isWorkFilter(next) || next === activeFilter) return;
-      activeFilter = next;
-      const visibleCount = itemButtons.filter(
-        (item) => activeFilter === "all" || item.dataset.wsCategory === activeFilter,
-      ).length;
-      syncDom(`Showing ${FILTER_LABELS[activeFilter]} (${visibleCount}).`);
-    });
-  }
 
   for (const button of viewButtons) {
     button.addEventListener("click", () => {
@@ -238,8 +194,8 @@ function initWorkSelector(root: HTMLElement): void {
       }
       syncDom(
         changedView
-          ? `Switched work list layout to ${activeView} view.`
-          : `Returned to full work list in ${activeView} view.`,
+          ? `Switched project list layout to ${activeView} view.`
+          : `Returned to project list in ${activeView} view.`,
       );
     });
   }

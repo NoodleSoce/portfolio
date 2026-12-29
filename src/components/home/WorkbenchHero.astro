@@ -1,17 +1,13 @@
 ---
-import type { CollectionEntry } from "astro:content";
 import WorkIcon from "@components/home/WorkIcon.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
 import CornerMarks from "@components/ui/CornerMarks.astro";
-import { DOMAIN_LABELS, getDomainAccentStyle, type ProjectDomain } from "@data/domains";
+import { getDomainAccentStyle, type ProjectDomain } from "@data/domains";
+import { getLabById, type LabId } from "@data/labs";
 import { PROFILE } from "@data/profile";
-import { getProjectWorkbenchDetails, STATUS_LABEL, type WorkGraphicId } from "@data/projects";
+import type { WorkGraphicId } from "@data/projects";
 import { SITE } from "@data/site";
 import { WORKBENCH_PALETTE_KEYS, type WorkbenchPropId } from "@scripts/workbench/types";
-
-interface Props {
-  projects: readonly CollectionEntry<"projects">[];
-}
 
 interface PropLink {
   readonly label: string;
@@ -30,62 +26,65 @@ interface WorkbenchPropSpec {
   readonly summary: string;
   readonly specs: readonly string[];
   readonly domain: ProjectDomain;
-  readonly accentHue?: number | undefined;
   readonly cornerClass: string;
   readonly links: readonly PropLink[];
 }
 
-interface WorkbenchProjectSlot {
+interface WorkbenchLabSlot {
   readonly id: Exclude<WorkbenchPropId, "cv-about">;
+  readonly labId: LabId;
   readonly serial: string;
   readonly cornerClass: string;
 }
 
-const WORKBENCH_PROJECT_SLOTS: readonly WorkbenchProjectSlot[] = [
+const WORKBENCH_LAB_SLOTS: readonly WorkbenchLabSlot[] = [
   {
     id: "robot-car",
+    labId: "lab-robot-car-sim",
     serial: "01",
     cornerClass: "wb-corner-tl",
   },
   {
     id: "stm32-env-monitor",
+    labId: "lab-stm32-env-monitor",
     serial: "02",
     cornerClass: "wb-corner-tr",
   },
   {
     id: "debian-home-server",
+    labId: "lab-debian-home-server",
     serial: "03",
     cornerClass: "wb-corner-bl",
   },
 ];
 
-const { projects } = Astro.props;
-const projectById = new Map(projects.map((entry) => [entry.id, entry]));
-
-const projectProps: WorkbenchPropSpec[] = [];
-for (const slot of WORKBENCH_PROJECT_SLOTS) {
-  const entry = projectById.get(slot.id);
-  if (!entry) continue;
-  const details = getProjectWorkbenchDetails(entry);
-  projectProps.push({
-    ...slot,
-    benchLabel: details.benchLabel,
-    mobileSubtitle: details.mobileSubtitle,
-    mobileGraphic: details.graphic,
-    title: details.title,
-    meta: `${entry.data.course ?? DOMAIN_LABELS[entry.data.domain]} · ${STATUS_LABEL[entry.data.status]}`,
-    summary: details.summary,
-    specs: details.specs,
-    domain: entry.data.domain,
-    accentHue: entry.data.accentHue,
-    links: details.links.map((cta) => ({ label: cta.label, href: cta.href })),
+const labProps: WorkbenchPropSpec[] = [];
+for (const slot of WORKBENCH_LAB_SLOTS) {
+  const lab = getLabById(slot.labId);
+  if (!lab) continue;
+  labProps.push({
+    id: slot.id,
+    serial: slot.serial,
+    benchLabel: lab.benchLabel,
+    mobileSubtitle: `${lab.course} · ${lab.statusLabel}`,
+    mobileGraphic: lab.graphic,
+    title: lab.selectorTitle,
+    meta: `LIVE LAB · ${lab.statusLabel}`,
+    summary: lab.spotlightSummary,
+    specs: lab.stats.map((stat) => stat.value),
+    domain: lab.domain,
+    cornerClass: slot.cornerClass,
+    links: [
+      { label: "Launch Live Lab", href: lab.href },
+      { label: "Read Writeup", href: lab.writeupHref },
+    ],
   });
 }
 
 const internshipTerm = PROFILE.targetRole.split(" · ")[0] ?? PROFILE.expectedGrad;
 
 const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
-  ...projectProps,
+  ...labProps,
   {
     id: "cv-about",
     serial: "04",
@@ -147,7 +146,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
     <!-- Desktop Keyboard-Focusable & Clickable Prop Hotspots (synced to 3D prop bounds) -->
     <div class="pointer-events-none absolute inset-0 z-10 hidden md:block">
       {WORKBENCH_PROPS.map((prop) => {
-        const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
+        const accentStyle = getDomainAccentStyle(prop.domain);
         return (
           <button
             type="button"
@@ -170,7 +169,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
               </span>
               <span class="font-mono text-xs font-medium">{prop.benchLabel}</span>
             </span>
-            <span class="sr-only"> — Inspect {prop.title}</span>
+            <span class="sr-only">: Inspect {prop.title}</span>
           </button>
         );
       })}
@@ -238,7 +237,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
       <!-- Mobile (< 768px) Crisp Style B 2x2 Tactile Bench Card Grid -->
       <div class="mt-6 grid grid-cols-2 gap-3 md:hidden" data-wb-mobile-grid>
         {WORKBENCH_PROPS.map((prop) => {
-          const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
+          const accentStyle = getDomainAccentStyle(prop.domain);
           return (
             <button
               type="button"
@@ -284,7 +283,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         hidden
       >
         {WORKBENCH_PROPS.map((prop) => {
-          const accentStyle = getDomainAccentStyle(prop.domain, prop.accentHue);
+          const accentStyle = getDomainAccentStyle(prop.domain);
           return (
             <article
               class="wb-detail-card domain-scope relative overflow-hidden rounded-md border border-border-strong bg-elevated p-5 shadow-lg"
@@ -371,7 +370,7 @@ const WORKBENCH_PROPS: readonly WorkbenchPropSpec[] = [
         data-wb-scroll-cue
         class="wb-scroll-cue inline-flex min-h-11 items-center gap-2 rounded-sm border border-border-strong bg-elevated px-4 font-mono text-xs font-medium text-ink-primary no-underline transition-colors hover:border-accent hover:bg-surface"
       >
-        <span>Scroll to Selected Work</span>
+        <span>Scroll to Projects</span>
         <span aria-hidden="true">&darr;</span>
       </a>
     </div>
