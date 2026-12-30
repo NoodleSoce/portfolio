@@ -10,6 +10,30 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f hooks/edit-churn-guard.mjs ] && exec node hooks/edit-churn-guard.mjs || exec node .agents/hooks/edit-churn-guard.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "[ -f hooks/post-edit-check.mjs ] && exec node hooks/post-edit-check.mjs || exec node .agents/hooks/post-edit-check.mjs",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "[ -f hooks/stop-diff-guard.mjs ] && exec node hooks/stop-diff-guard.mjs || exec node .agents/hooks/stop-diff-guard.mjs",
+        "timeout": 15
+      }
     ]
   }
 }

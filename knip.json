@@ -9,10 +9,5 @@
     ".agents/hooks/*.mjs"
   ],
   "ignoreBinaries": ["typst"],
-  "ignoreDependencies": [
-    "@astrojs/check",
-    "@biomejs/biome",
-    "@fontsource/ibm-plex-mono",
-    "@fontsource/ibm-plex-sans"
-  ]
+  "ignoreDependencies": ["@fontsource/ibm-plex-mono", "@fontsource/ibm-plex-sans"]
 }

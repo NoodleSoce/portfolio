@@ -23,6 +23,13 @@ description: "Write and run Playwright + axe UI, theme, accessibility, and CSP t
 - Collect `console` errors, `pageerror` exceptions, console CSP messages, and DOM `securitypolicyviolation` events (`window.__cspViolations`); assert all four arrays are empty.
 - Run `AxeBuilder` with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` with **zero disabled axe rules**. Never disable rules to hide regressions.
 
+## Targeted Spec Loop
+
+- Iterate on one spec file with `pnpm run test:e2e:one tests/e2e/<file>.spec.ts` (`playwright test --max-failures=1`) to stop on the first failing assertion.
+- Narrow further with `-g "<test title>"` while fixing selector or layout regressions.
+- Prefer `data-testid` (`testIdAttribute: 'data-testid'`) and ARIA role/label locators over brittle CSS chains.
+- Run the full `just test-ui` suite once the targeted spec is green.
+
 ## Verification
 
 - Finish with `just verify` and `pnpm playwright test`.
