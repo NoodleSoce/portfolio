@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: PREVIEW_URL,
+    testIdAttribute: "data-testid",
     trace: "retain-on-failure",
   },
   projects: [

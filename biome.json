@@ -49,10 +49,19 @@
       "preset": "recommended",
       "complexity": {
         "noImportantStyles": "error"
+      },
+      "suspicious": {
+        "noEmptyBlockStatements": "error"
       }
     }
   },
   "overrides": [
+    {
+      "includes": [".agents/rules/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    },
     {
       "includes": [
         "src/components/diagrams/*.astro",

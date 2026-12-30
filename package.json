@@ -11,7 +11,10 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:fast": "pnpm biome check && ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "test:e2e:one": "playwright test --max-failures=1",
+    "cv:check": "node scripts/check-typst.mjs cv/omar-hamdan-cv.typ /tmp/cv-check.pdf"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",

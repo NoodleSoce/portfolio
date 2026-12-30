@@ -200,7 +200,9 @@ function mountBench(root: HTMLElement): void {
       let len = 1;
       try {
         len = Math.max(1, line.getTotalLength());
-      } catch {}
+      } catch {
+        // Fallback to unit length when SVG geometry is unavailable (e.g., hidden or detached DOM).
+      }
       segs.push({ el: line, tone: hop.tone, len });
       totalLen += len;
     }

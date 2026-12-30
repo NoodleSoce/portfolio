@@ -19,9 +19,9 @@
 - `firmware/stm32-env-monitor/main.c` (`@firmware/*` alias): Verbatim `COE 241L` C firmware source.
 - `crates/stm32-env-sim/` & `src/assets/wasm/stm32_env_sim.wasm`: Zero-dep `no_std` Rust-WASM STM32L476RG behavioral model crate and committed 1-page WASM artifact (`8,773` bytes / `8.6 KB`).
 - `cv/omar-hamdan-cv.typ` & `public/omar-hamdan-cv.pdf`: Typst source (reading `src/data/profile.json`) and deterministically compiled 1-page public CV PDF (IBM Plex extracted from pinned `@fontsource` WOFF1 files + fixed creation timestamp).
-- `scripts/context.mjs`, `scripts/check-privacy.mjs`, `scripts/og.mjs`, `scripts/og-card.typ`, `scripts/snap.mjs` & `public/og-image.png`, `public/og/`: Optional fallback Node 24+ context exporter (`just ctx <sync|diff|bundle>`), read-only non-CV privacy scanner (`just check-privacy`), deterministic Typst `1200×630` per-route OG PNG generator (`just og` / `just check-og`), and Playwright Light + Dark screenshot capture script (`just snap`, writing gitignored `.tmp/screenshots/`).
+- `scripts/context.mjs`, `scripts/check-privacy.mjs`, `scripts/check-typst.mjs`, `scripts/og.mjs`, `scripts/og-card.typ`, `scripts/snap.mjs` & `public/og-image.png`, `public/og/`: Optional fallback context exporter (`just ctx <sync|diff|bundle>`), read-only privacy scanner (`just check-privacy`), pinned-font Typst checker (`pnpm run cv:check`), deterministic `1200×630` OG PNG generator (`just og` / `just check-og`), and Playwright screenshot capture (`just snap`, writing `.tmp/screenshots/`).
 - `tests/unit/robot-car-physics.test.ts` & `tests/e2e/`: Node native unit tests (`node --test`) and modular Playwright + axe browser suite (`helpers.ts` with `DESKTOP_FIT_VIEWPORTS`/`expectFitsDesktopViewport`, `routes-a11y.spec.ts`, `home.spec.ts`, `labs.spec.ts`, `seo-privacy.spec.ts`) across all 11 routes (zero disabled axe rules).
-- `.agents/` & `.antigravityignore`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`), shared skills (`portfolio-voice`, `verify-and-commit`, `webapp-testing`, `rust-test-writer`), fail-closed `PreToolUse` hooks (`hooks.json`, `hooks/guardrails.mjs`), `mcp_config.json`, and root `.antigravityignore`.
+- `.agents/` & `.antigravityignore`: Auto-loaded rules (`code-and-design.md`, `content-and-truth.md`, `simulators.md`, `e2e-tests.md`), shared skills (`portfolio-voice`, `verify-and-commit`, `webapp-testing`, `rust-test-writer`), lifecycle hooks (`hooks.json`, `hooks/{session-start,guardrails,git-cwd-guard,edit-churn-guard,post-edit-check,command-retry-guard,stop-diff-guard}.mjs`), `mcp_config.json`, and root `.antigravityignore`.
 
 ## Stack Invariants
 
@@ -42,6 +42,7 @@
 ## `just` Commands
 
 - `just dev` — Start local Astro dev server.
+- `just verify-fast` — Fast mid-slice check (Biome + Astro typecheck); reserve `just verify` for closeout.
 - `just verify` — Strictly read-only gate: Biome CI, Astro check, Node unit tests, locked Rust tests, WASM freshness check, Knip, `check-privacy` (non-CV PII guard), `check-pdf` (deterministic CV PDF freshness), `check-og` (deterministic per-route OG PNG freshness), and Astro build.
 - `just fix` — Apply Biome formatting and safe lint fixes.
 - `just test-ui [args]` — Build site and run Playwright + axe UI suite against `astro preview`.
@@ -58,7 +59,12 @@
 - **Co-Operators & Single Source of Truth:** This repository is worked on locally by **Gemini Desktop App (Task Mode)** (architect, file-verified slice planner, live diff reviewer, and direct light-edit operator for docs/state/small 1–3 file slices) and **Antigravity** (multi-file UI/E2E builder, Rust-WASM/physics/Canvas engineer, and cross-family auditor). Both share `AGENTS.md`, `docs/STATE.md`, `.agents/rules/*.md`, and `.agents/skills/*` as the single source of truth.
 - **Single-Writer Lock & Pre-Flight Check:** Never run Gemini Desktop Task Mode edits and Antigravity edits concurrently. Before making any edit, check `git branch --show-current` and `git status --short`: never edit or commit directly on `main`, and if unexpected dirty or untracked files exist (e.g., from the other local agent or Omar), stop and confirm before modifying or staging them.
 - **Verification & Same-Commit State Sync:** Local Conventional Commits are allowed on feature branches only after `just verify` (and `just test-ui` for UI/CSP, `just wasm` for Rust, `just pdf` for CV, `just og` for OG metadata) passes cleanly after the final edit. Include the 2–3 line `docs/STATE.md` update in the same feature commit.
+- **Fast Mid-Slice Checks & Retry Cap:** Use `just verify-fast` mid-slice, reserve `just verify` for closeout, and cap `gh`/`ssh`/`curl` retries at 1.
 - **Stream & Quota Discipline:** Keep individual file edits chunked (`<= 100` lines per edit call) to avoid 60-second stream cutoffs and retries, prefer quiet flags (`-q`) or `| tail -n 60` on verbose commands, and default Antigravity lanes to `High` effort (`Neon High` / `Helium High`) instead of `Extra`/`XHigh`.
+- **Batch Edits:** Plan and combine multi-hunk changes per file into a single edit call instead of sequential micro-patches (enforced by the `PostToolUse` churn guard at 3+ edits per session).
+- **Single Closeout Doc Sync:** Update `docs/STATE.md` and `README.md` once at slice closeout rather than rewriting docs mid-slice.
+- **Resilient Test Locators:** Prefer `data-testid` (`testIdAttribute: "data-testid"`) and ARIA role/label locators in `tests/` over brittle CSS class or structure chains.
+- **No Empty Catch or Stubs in `src/`:** Never leave empty `catch {}` blocks or `TODO`/`FIXME` stubs in `src/` (enforced by Biome `noEmptyBlockStatements` and the `Stop` diff guard).
 - **Clean Handoff Summary:** Stop immediately after committing and report the branch name, commit hash, `git diff --stat`, and exact verification results so Gemini Desktop Task Mode can run a live `review diff` directly on the repo.
 - **Strictly Forbidden (Human-Only across ALL agents — also enforced via `.agents/hooks.json`):** Committing directly to `main`, `git push`, `git push --force`, `git reset --hard`, `git checkout -- .`, `git clean -fd`, `git rebase -i`, `git add -f` on ignored/excluded files (including local-only `docs/opus-audit-notes.md`), `just push`, `just ship`, and `wrangler deploy`.
 
