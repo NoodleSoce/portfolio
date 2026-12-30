@@ -38,9 +38,9 @@ const SCENARIO_IDS = new Set([
   "power-luks",
 ]);
 const TOGGLE_DEFS: readonly (readonly [keyof SimulationToggles, string, string, string])[] = [
-  ["crowdsecEnabled", '[data-toggle="crowdsec"]', "Enabled", "Disabled"],
-  ["journaldCapped", '[data-toggle="journald"]', "200M Cap", "Uncapped"],
-  ["pi5Enabled", '[data-toggle="pi5"]', "+ Pi 5", "Single-Node"],
+  ["crowdsecEnabled", '[data-toggle="crowdsec"]', "Enabled", "Off"],
+  ["journaldCapped", '[data-toggle="journald"]', "200M", "Uncapped"],
+  ["pi5Enabled", '[data-toggle="pi5"]', "+ Pi 5", "Off"],
 ];
 
 const setVis = (el: SVGElement | null | undefined, on: boolean) =>
@@ -233,7 +233,8 @@ function mountBench(root: HTMLElement): void {
     const stBadge = q("[data-bench-status]");
     if (stBadge) {
       stBadge.dataset.state = "ready";
-      stBadge.textContent = reducedMotion ? "STATIC" : "LIVE";
+      stBadge.dataset.tone = snap.outcomeTone;
+      stBadge.dataset.mode = reducedMotion ? "static" : "live";
     }
     const outBadge = q("[data-outcome-badge]");
     if (outBadge) {
@@ -285,6 +286,10 @@ function mountBench(root: HTMLElement): void {
       inspectBadge.textContent = STATUS_LABELS[nodeSt];
       inspectBadge.dataset.status = nodeSt;
     }
+    const inspectBar = q("[data-inspect-bar]");
+    if (inspectBar && node) {
+      inspectBar.dataset.status = nodeSt;
+    }
     const notice = q("[data-telemetry-notice]");
     if (notice) {
       notice.hidden = !snap.telemetryNotice;
@@ -310,10 +315,14 @@ function mountBench(root: HTMLElement): void {
     for (const [i, li] of stepSlots.entries()) {
       const step = snap.steps[i];
       li.hidden = !step;
+      const reached = i <= snap.stepIndex;
+      const active = i === snap.stepIndex;
+      li.dataset.reached = String(reached);
+      li.dataset.active = String(active);
       const btn = li.querySelector<HTMLButtonElement>("button");
       if (!step || !btn) continue;
-      setPressed(btn, i === snap.stepIndex);
-      btn.dataset.reached = String(i <= snap.stepIndex);
+      setPressed(btn, active);
+      btn.dataset.reached = String(reached);
       btn.setAttribute("aria-label", `Step ${String(i + 1).padStart(2, "0")}: ${step.title}`);
     }
     for (const [id, el] of nodeEls.entries()) {

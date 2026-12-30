@@ -17,20 +17,20 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
 >
   <div class="domain-scope" style={scopeStyle}>
     <section data-robot-car-lab-header class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-1.5">
+      <div class="bench-container py-1">
         <div
-          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3.5 py-1.5"
+          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-3.5 py-1.5"
         >
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-                {"LAB // NGN 110 · TIMED VS REV 2"}
-              </p>
-              <h1 class="text-xl font-semibold leading-[1.12]">Robot Car Hairpin Simulator</h1>
-            </div>
-            <p class="text-xs leading-snug text-ink-secondary">
-              Race the competition timed run (ghost) against a proposed self-correcting Rev 2 car
-              (solid, not built on hardware) across grip, weight, steering play, and battery charge.
+          <div class="min-w-0 flex-1">
+            <p class="font-mono text-xs leading-none uppercase tracking-[0.14em] text-accent-text">
+              {"LAB // NGN 110 · TIMED VS REV 2"}
+            </p>
+            <h1 class="mt-[3px] text-xl font-semibold leading-[1.12]">
+              Robot Car Hairpin Simulator
+            </h1>
+            <p class="mt-0.5 text-xs leading-tight text-ink-secondary">
+              Timed open-loop run (ghost) vs. proposed Rev 2 loop (solid, modeled only) across grip,
+              mass, steering play, and battery charge.
             </p>
           </div>
 

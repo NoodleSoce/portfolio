@@ -347,7 +347,7 @@ export function buildOrthogonalPath(
         // Route cleanly through the horizontal row gutter underneath so layer headers stay unobstructed
         const fromBottom = from.y + from.height;
         const toBottom = to.y + to.height;
-        const laneY = Math.max(fromBottom, toBottom) + 5;
+        const laneY = Math.max(fromBottom, toBottom) + 9;
         return `M ${from.cx} ${fromBottom} V ${laneY} H ${to.cx} V ${toBottom}`;
       }
       return `M ${sX} ${from.cy} L ${eX} ${to.cy}`;
@@ -362,17 +362,17 @@ export function buildOrthogonalPath(
 }
 
 export function computeTopologyLayout(config: TopologyConfig = DEFAULT_TOPOLOGY): TopologyLayout {
-  const CARD_H = 38;
-  const ROW_GAP = 9;
-  const HEADER_H = 22;
+  const CARD_H = 54;
+  const ROW_GAP = 18;
+  const HEADER_H = 30;
 
   const hostCore = config.services.filter((s) => s.layer === "host-core");
   const workloads = config.services.filter((s) => s.layer === "workloads");
   const external = config.services.filter((s) => s.layer === "external");
   const rows = Math.max(Math.ceil(hostCore.length / 3), Math.ceil(workloads.length / 2), 3);
-  const layerBoxH = HEADER_H + rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + 8;
-  const hostFrame: RectBox = { x: 160, y: 20, width: 704, height: 22 + layerBoxH + 8 };
-  const layerY = hostFrame.y + 22;
+  const layerBoxH = HEADER_H + rows * CARD_H + Math.max(0, rows - 1) * ROW_GAP + 14;
+  const hostFrame: RectBox = { x: 160, y: 26, width: 704, height: 28 + layerBoxH + 10 };
+  const layerY = hostFrame.y + 28;
 
   const layerMap = new Map(config.layers.map((l) => [l.id, l]));
   const mkFrame = (
@@ -406,9 +406,9 @@ export function computeTopologyLayout(config: TopologyConfig = DEFAULT_TOPOLOGY)
   });
   const externalFrame = mkFrame("external", "External Node", "EXTERNAL NODE", {
     x: 8,
-    y: hostFrame.y + hostFrame.height + 9,
+    y: hostFrame.y + hostFrame.height + 16,
     width: 856,
-    height: 42,
+    height: 56,
   });
   const hasExternal = layerMap.has("external") || external.length > 0;
   const layers = hasExternal
@@ -437,7 +437,7 @@ export function computeTopologyLayout(config: TopologyConfig = DEFAULT_TOPOLOGY)
   for (const [i, boundary] of config.boundaryNodes.entries()) {
     addNode(boundary, "outside", boundary.layerLabel, {
       x: 8,
-      y: layerY + HEADER_H + i * (CARD_H + 22),
+      y: layerY + HEADER_H + i * (CARD_H + ROW_GAP),
       width: 120,
       height: CARD_H,
     });
@@ -475,10 +475,10 @@ export function computeTopologyLayout(config: TopologyConfig = DEFAULT_TOPOLOGY)
       service.layer,
       externalFrame.label,
       {
-        x: externalFrame.x + 8 + i * 210,
+        x: externalFrame.x + 10 + i * 214,
         y: externalFrame.y + 4,
-        width: 200,
-        height: 34,
+        width: 204,
+        height: 48,
       },
       Boolean(service.removable),
     );
@@ -494,8 +494,8 @@ export function computeTopologyLayout(config: TopologyConfig = DEFAULT_TOPOLOGY)
   return {
     width: 872,
     height: hasExternal
-      ? externalFrame.y + externalFrame.height + 6
-      : hostFrame.y + hostFrame.height + 8,
+      ? externalFrame.y + externalFrame.height + 8
+      : hostFrame.y + hostFrame.height + 10,
     natBoundaryX: 144,
     hostFrame,
     layers,
