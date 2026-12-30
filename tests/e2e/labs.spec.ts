@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
   attachRuntimeMonitors,
+  DESKTOP_FIT_VIEWPORTS,
+  expectFitsDesktopViewport,
   expectNoAxeViolations,
   expectNoHorizontalOverflow,
   installCspObserver,
   THEMES,
   VIEWPORTS,
+  waitForAnimationFrame,
 } from "./helpers";
 
 test("labs STM32 bench keeps full presets, quick-pick selector, and collapsed inspector", async ({
@@ -290,7 +293,7 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
     expect(robotMetrics.domainHue).toBe("38");
     expect(debianMetrics.domainHue).toBe("235");
 
-    for (const metrics of [stm32Metrics, robotMetrics, debianMetrics]) {
+    for (const metrics of [stm32Metrics, robotMetrics]) {
       expect(metrics.h1FontSize).toBe(indexMetrics.h1FontSize);
       expect(metrics.h1LineHeight).toBe(indexMetrics.h1LineHeight);
       expect(metrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
@@ -299,14 +302,133 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
       expect(metrics.padLeft).toBe(indexMetrics.padLeft);
       expect(metrics.padRight).toBe(indexMetrics.padRight);
     }
+
+    // Debian lab uses a compact 1-screen cockpit top bar while sharing container horizontal rhythm
+    expect(debianMetrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
+    expect(debianMetrics.padLeft).toBe(indexMetrics.padLeft);
+    expect(debianMetrics.padRight).toBe(indexMetrics.padRight);
   }
 });
 
-test("debian home server lab runs all 5 scenarios, toggles, keyboard node inspection, reduced motion, drawer, and zero axe/CSP violations", async ({
+test("debian home server lab fits 1 desktop viewport, animates packet dot, docks inspector in view, and passes all scenarios/toggles/a11y/CSP", async ({
   page,
 }) => {
   await installCspObserver(page);
 
+  // Desktop 1-screen cockpit ergonomics at 1440x900 and 1280x800 (Light + Dark, normal motion)
+  for (const vp of DESKTOP_FIT_VIEWPORTS) {
+    for (const theme of THEMES) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+      const monitor = attachRuntimeMonitors(page);
+
+      try {
+        await page.goto("/labs/debian-home-server", { waitUntil: "networkidle" });
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+        const bench = page.locator("[data-debian-server-bench]");
+        await expect(bench).toHaveCount(1);
+        await expect(bench).toHaveAttribute("data-bench-state", "ready");
+        await expect(bench).toHaveAttribute("data-reduced-motion", "false");
+
+        // Full cockpit fits cleanly in 1 desktop viewport with zero vertical scrolling needed
+        await expectFitsDesktopViewport(page, bench, {
+          label: `debian cockpit (${vp.name}, ${theme})`,
+        });
+
+        const fitMetrics = await page.evaluate(() => {
+          const header = document.querySelector("header[data-site-header]");
+          const benchEl = document.querySelector("[data-debian-server-bench]");
+          const shell = document.querySelector("[data-topology-shell]");
+          const svg = document.querySelector("[data-topology-svg]");
+          const inspector = document.querySelector("[data-node-inspector]");
+          if (!header || !benchEl || !shell || !svg || !inspector) return null;
+          const headerRect = header.getBoundingClientRect();
+          const benchRect = benchEl.getBoundingClientRect();
+          const shellRect = shell.getBoundingClientRect();
+          const svgRect = svg.getBoundingClientRect();
+          const inspRect = inspector.getBoundingClientRect();
+          return {
+            innerWidth: window.innerWidth,
+            innerHeight: window.innerHeight,
+            scrollY: window.scrollY,
+            headerBottom: headerRect.bottom,
+            benchTop: benchRect.top,
+            benchBottom: benchRect.bottom,
+            shellScrollOverflow: shell.scrollWidth - shell.clientWidth,
+            svgFitsShell:
+              svgRect.left >= shellRect.left - 1 &&
+              svgRect.right <= shellRect.right + 1 &&
+              svgRect.width > 500,
+            inspTop: inspRect.top,
+            inspBottom: inspRect.bottom,
+            inspLeft: inspRect.left,
+            inspRight: inspRect.right,
+            inspRightOfSvg: inspRect.left >= shellRect.right - 2,
+          };
+        });
+
+        expect(fitMetrics).not.toBeNull();
+        if (fitMetrics) {
+          expect(fitMetrics.scrollY).toBe(0);
+          expect(
+            fitMetrics.benchBottom,
+            `Debian cockpit bottom (${Math.round(fitMetrics.benchBottom)}px) exceeds ${vp.width}x${vp.height} fold`,
+          ).toBeLessThanOrEqual(fitMetrics.innerHeight + 2);
+          expect(
+            fitMetrics.shellScrollOverflow,
+            `SVG shell has horizontal scrollbar at ${vp.name}`,
+          ).toBeLessThanOrEqual(1);
+          expect(fitMetrics.svgFitsShell, `SVG clipped horizontally at ${vp.name}`).toBe(true);
+          expect(
+            fitMetrics.inspRightOfSvg,
+            `Node Inspector must dock beside topology SVG at ${vp.name}`,
+          ).toBe(true);
+          expect(fitMetrics.inspTop).toBeGreaterThanOrEqual(fitMetrics.headerBottom - 1);
+          expect(
+            fitMetrics.inspBottom,
+            `Node Inspector bottom (${Math.round(fitMetrics.inspBottom)}px) falls outside ${vp.name} viewport`,
+          ).toBeLessThanOrEqual(fitMetrics.innerHeight + 1);
+          expect(fitMetrics.inspRight).toBeLessThanOrEqual(fitMetrics.innerWidth + 1);
+        }
+
+        // Animated moving packet dot is visible and actively travels along active hops
+        const packetGroup = bench.locator("[data-packet-group]");
+        const packetDot = bench.locator("[data-packet-dot]");
+        await expect(packetGroup).toHaveAttribute("visibility", "visible");
+        await expect(bench.locator("[data-packet-endpoint]")).toHaveAttribute(
+          "visibility",
+          "hidden",
+        );
+
+        const posA = await packetDot.evaluate((el) => ({
+          cx: el.getAttribute("cx"),
+          cy: el.getAttribute("cy"),
+        }));
+        await expect
+          .poll(async () => {
+            await waitForAnimationFrame(page);
+            const posB = await packetDot.evaluate((el) => ({
+              cx: el.getAttribute("cx"),
+              cy: el.getAttribute("cy"),
+            }));
+            return posB.cx !== posA.cx || posB.cy !== posA.cy;
+          })
+          .toBe(true);
+
+        // Clicking an SVG node updates side-docked Node Inspector immediately without scrolling
+        await bench.locator('[data-node-id="caddy"]').click();
+        await expect(bench.locator("[data-inspect-label]")).toHaveText("Caddy");
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+        await monitor.assertClean(`on /labs/debian-home-server desktop fit (${vp.name}, ${theme})`);
+      } finally {
+        monitor.detach();
+      }
+    }
+  }
+
+  // Full functional, reduced-motion, keyboard, drawer, overflow, and axe coverage across desktop + mobile
   for (const viewport of VIEWPORTS) {
     for (const theme of THEMES) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -324,8 +446,12 @@ test("debian home server lab runs all 5 scenarios, toggles, keyboard node inspec
         await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
         await expect(bench).toContainText("MODELED ARCHITECTURE · LIVE TELEMETRY TBD");
 
-        // Packet dot stays hidden under prefers-reduced-motion: reduce
+        // Under prefers-reduced-motion: reduce, animated packet hides and static endpoint renders
         await expect(bench.locator("[data-packet-group]")).toHaveAttribute("visibility", "hidden");
+        await expect(bench.locator("[data-packet-endpoint]")).toHaveAttribute(
+          "visibility",
+          "visible",
+        );
 
         // All 5 scenario buttons + 3 toggles + 15 topology nodes render cleanly
         await expect(bench.locator("[data-scenario-btn]")).toHaveCount(5);
@@ -385,6 +511,12 @@ test("debian home server lab runs all 5 scenarios, toggles, keyboard node inspec
           "alerting",
         );
 
+        // Step navigation updates step counter & trace summary cleanly
+        await bench.locator("[data-step-prev]").click();
+        await expect(bench.locator("[data-step-counter]")).toContainText("3 / 4");
+        await bench.locator("[data-step-next]").click();
+        await expect(bench.locator("[data-step-counter]")).toContainText("4 / 4");
+
         // Keyboard node inspection via Enter updates Node Inspector cleanly
         const crowdsecNode = bench.locator('[data-node-id="crowdsec"]');
         await crowdsecNode.focus();
@@ -418,7 +550,7 @@ test("debian home server lab runs all 5 scenarios, toggles, keyboard node inspec
     }
   }
 
-  // Verify project datasheet /projects/debian-home-server links to the new lab CTA cleanly
+  // Verify project datasheet /projects/debian-home-server links to the lab CTA cleanly
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.goto("/projects/debian-home-server", { waitUntil: "networkidle" });

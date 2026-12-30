@@ -8,6 +8,7 @@ import {
   SCENARIOS,
 } from "../../src/scripts/debian-server-sim/model.ts";
 import {
+  buildOrthogonalPath,
   computeTopologyLayout,
   DEFAULT_TOPOLOGY,
   SERVICES,
@@ -260,4 +261,25 @@ test("createDebianServerSim manages scenario selection, toggles, stepping, and n
   const afterToggle = sim.toggleOption("crowdsecEnabled");
   assert.equal(afterToggle.toggles.crowdsecEnabled, false);
   assert.equal(afterToggle.nodeStatuses.crowdsec, "bypassed");
+});
+
+test("buildOrthogonalPath detours around intermediate same-row nodes and routes external links through the dedicated bus corridor", () => {
+  const layout = computeTopologyLayout(DEFAULT_TOPOLOGY);
+  const netbird = layout.nodeById.get("netbird");
+  const caddy = layout.nodeById.get("caddy");
+  const pi5 = layout.nodeById.get("pi5-monitor");
+  const ntfy = layout.nodeById.get("ntfy");
+  assert.ok(netbird && caddy && pi5 && ntfy);
+
+  // netbird -> caddy skips adguard in Row 0 via bottom row gutter (never a straight line across adguard)
+  const skipPath = buildOrthogonalPath(netbird, caddy, layout.nodes);
+  assert.match(skipPath, /^M \S+ \S+ V \S+ H \S+ V \S+$/);
+
+  // pi5-monitor -> ntfy travels cleanly along the corridor between hostFrame and externalFrame
+  const extPath = buildOrthogonalPath(pi5, ntfy, layout.nodes);
+  const corridorY = pi5.y - 9;
+  assert.ok(
+    extPath.includes(`V ${corridorY} H`),
+    `Expected external path "${extPath}" to route via corridor y=${corridorY}`,
+  );
 });

@@ -335,10 +335,6 @@ mountBusinessCards();
     color-mix(in oklab, var(--bg-surface) 92%, var(--border-subtle)),
     color-mix(in oklab, var(--bg-canvas) 62%, var(--bg-surface))
   );
-  --card-back-grid: light-dark(
-    color-mix(in oklab, var(--border-subtle) 32%, transparent),
-    color-mix(in oklab, var(--border-subtle) 28%, transparent)
-  );
   --card-back-pad-bg: light-dark(
     color-mix(in oklab, var(--bg-elevated) 90%, var(--bg-canvas)),
     color-mix(in oklab, var(--bg-elevated) 72%, var(--bg-surface))
@@ -588,14 +584,7 @@ mountBusinessCards();
   transform: rotateY(180deg) translateZ(calc(var(--card-depth) / 2));
   border: 1px solid var(--card-back-border);
   background-color: var(--card-back-bg);
-  background-image:
-    linear-gradient(to right, var(--card-back-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--card-back-grid) 1px, transparent 1px),
-    linear-gradient(145deg, var(--card-back-bg) 0%, var(--card-back-bg-end) 100%);
-  background-size:
-    2rem 2rem,
-    2rem 2rem,
-    100% 100%;
+  background-image: linear-gradient(145deg, var(--card-back-bg) 0%, var(--card-back-bg-end) 100%);
   pointer-events: none;
 }
 

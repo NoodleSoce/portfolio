@@ -12,9 +12,9 @@ import {
   type TopologyNodeId,
 } from "./topology";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-const REPLAY_INTERVAL_MS = 900;
-const PACKET_CYCLES_PER_SEC = 0.42;
+const REPLAY_INTERVAL_MS = 950;
+const PACKET_SPEED_PX = 215;
+const PULSE_HZ = 1.5;
 
 const STATUS_LABELS: Readonly<Record<NodeVisualStatus, string>> = {
   healthy: "HEALTHY",
@@ -30,27 +30,32 @@ const STATUS_LABELS: Readonly<Record<NodeVisualStatus, string>> = {
   offline: "OFFLINE",
 };
 
-function isScenarioId(value: string | undefined): value is ScenarioId {
-  return (
-    value === "zero-port-request" ||
-    value === "crowdsec-block" ||
-    value === "container-rollback" ||
-    value === "log-flood" ||
-    value === "power-luks"
-  );
-}
+const SCENARIO_IDS = new Set([
+  "zero-port-request",
+  "crowdsec-block",
+  "container-rollback",
+  "log-flood",
+  "power-luks",
+]);
+const TOGGLE_DEFS: readonly (readonly [keyof SimulationToggles, string, string, string])[] = [
+  ["crowdsecEnabled", '[data-toggle="crowdsec"]', "Enabled", "Disabled"],
+  ["journaldCapped", '[data-toggle="journald"]', "200M Cap", "Uncapped"],
+  ["pi5Enabled", '[data-toggle="pi5"]', "+ Pi 5", "Single-Node"],
+];
 
-function isElementInViewport(el: HTMLElement): boolean {
-  const rect = el.getBoundingClientRect();
-  return (
-    rect.width > 0 &&
-    rect.height > 0 &&
-    rect.bottom > 0 &&
-    rect.top < window.innerHeight &&
-    rect.right > 0 &&
-    rect.left < window.innerWidth
-  );
-}
+const setVis = (el: SVGElement | null | undefined, on: boolean) =>
+  el?.setAttribute("visibility", on ? "visible" : "hidden");
+const setPressed = (btn: HTMLButtonElement, on: boolean) => {
+  btn.dataset.active = String(on);
+  btn.setAttribute("aria-pressed", String(on));
+};
+const moveDots = (els: readonly (SVGCircleElement | null)[], x: number, y: number) => {
+  const [sx, sy] = [x.toFixed(1), y.toFixed(1)];
+  for (const c of els) {
+    c?.setAttribute("cx", sx);
+    c?.setAttribute("cy", sy);
+  }
+};
 
 function mountBench(root: HTMLElement): void {
   if (root.dataset.mounted === "true") return;
@@ -58,570 +63,381 @@ function mountBench(root: HTMLElement): void {
 
   const layout = computeTopologyLayout(DEFAULT_TOPOLOGY);
   const sim = createDebianServerSim(DEFAULT_TOPOLOGY);
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const inView = () => {
+    const r = root.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  };
 
-  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let reducedMotion = motionQuery.matches;
+  let reducedMotion = mq.matches;
   let disposed = false;
-  let isIntersecting = isElementInViewport(root);
-
-  const statusBadge = root.querySelector<HTMLElement>("[data-bench-status]");
-  const outcomeBadge = root.querySelector<HTMLElement>("[data-outcome-badge]");
-  const verdictEl = root.querySelector<HTMLElement>("[data-scenario-verdict]");
-  const scenarioTitleEl = root.querySelector<HTMLElement>("[data-scenario-title]");
-  const stepCounterEl = root.querySelector<HTMLElement>("[data-step-counter]");
-  const telemetryNoticeEl = root.querySelector<HTMLElement>("[data-telemetry-notice]");
-  const liveStatusEl = root.querySelector<HTMLElement>("[data-bench-live]");
-
-  const metricIngressEl = root.querySelector<HTMLElement>('[data-metric="ingress"]');
-  const metricHostEl = root.querySelector<HTMLElement>('[data-metric="host"]');
-  const metricSsdEl = root.querySelector<HTMLElement>('[data-metric="ssd"]');
-  const metricAlertEl = root.querySelector<HTMLElement>('[data-metric="alert"]');
-  const ssdBarEl = root.querySelector<SVGRectElement>("[data-ssd-bar]");
-
-  const externalFrameEl = root.querySelector<SVGGElement>('[data-layer-frame="external"]');
-  const externalStatusText = root.querySelector<SVGTextElement>("[data-external-status]");
-
-  const activeHopsGroup = root.querySelector<SVGGElement>("[data-active-hops]");
-  const packetGroup = root.querySelector<SVGGElement>("[data-packet-group]");
-  const packetDot = root.querySelector<SVGCircleElement>("[data-packet-dot]");
-  const packetHalo = root.querySelector<SVGCircleElement>("[data-packet-halo]");
-
-  const traceListEl = root.querySelector<HTMLElement>("[data-trace-list]");
-
-  const inspectLabelEl = root.querySelector<HTMLElement>("[data-inspect-label]");
-  const inspectLayerEl = root.querySelector<HTMLElement>("[data-inspect-layer]");
-  const inspectStatusEl = root.querySelector<HTMLElement>("[data-inspect-status]");
-  const inspectUnitEl = root.querySelector<HTMLElement>("[data-inspect-unit]");
-  const inspectDetailsEl = root.querySelector<HTMLElement>("[data-inspect-details]");
-  const inspectNoteEl = root.querySelector<HTMLElement>("[data-inspect-note]");
-  const inspectResilienceEl = root.querySelector<HTMLElement>("[data-inspect-resilience]");
-
-  const scenarioBtns = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-scenario-btn]"));
-  const toggleCrowdsecBtn = root.querySelector<HTMLButtonElement>('[data-toggle="crowdsec"]');
-  const toggleJournaldBtn = root.querySelector<HTMLButtonElement>('[data-toggle="journald"]');
-  const togglePi5Btn = root.querySelector<HTMLButtonElement>('[data-toggle="pi5"]');
-  const prevStepBtn = root.querySelector<HTMLButtonElement>("[data-step-prev]");
-  const nextStepBtn = root.querySelector<HTMLButtonElement>("[data-step-next]");
-  const replayBtn = root.querySelector<HTMLButtonElement>("[data-step-replay]");
-
-  const nodeElements = new Map<TopologyNodeId, SVGAElement>();
-  for (const el of root.querySelectorAll<SVGAElement>("[data-node-id]")) {
-    const id = el.dataset.nodeId as TopologyNodeId | undefined;
-    if (id && layout.nodeById.has(id)) {
-      nodeElements.set(id, el);
-    }
-  }
-
-  let activePathEls: SVGPathElement[] = [];
-  let activePathTones: string[] = [];
+  let visible = inView();
+  let segs: { el: SVGPathElement; tone: string; len: number }[] = [];
+  let totalLen = 0;
   let rafId: number | null = null;
-  let replayTimerId: number | null = null;
-  let lastFrameMs = 0;
-  let packetProgress = 0;
+  let replayId: number | null = null;
+  let lastMs = 0;
+  let dist = 0;
+  let phase = 0;
 
-  const stopReplay = (): void => {
-    if (replayTimerId !== null) {
-      window.clearInterval(replayTimerId);
-      replayTimerId = null;
-    }
+  const q = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s);
+  const qAll = <T extends Element = HTMLElement>(s: string) =>
+    Array.from(root.querySelectorAll<T>(s));
+  const setText = (s: string, t: string) => {
+    const el = q(s);
+    if (el) el.textContent = t;
   };
 
-  const stopPacketRaf = (): void => {
-    if (rafId !== null) {
-      window.cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    lastFrameMs = 0;
+  const hopGlows = qAll<SVGPathElement>("[data-hop-glow]");
+  const hopLines = qAll<SVGPathElement>("[data-hop-line]");
+  const packetGroup = q<SVGGElement>("[data-packet-group]");
+  const packetDots = ["pulse", "halo", "dot", "core"].map((k) =>
+    q<SVGCircleElement>(`[data-packet-${k}]`),
+  );
+  const staticEnd = q<SVGGElement>("[data-packet-endpoint]");
+  const staticDots = ["ring", "dot"].map((k) => q<SVGCircleElement>(`[data-endpoint-${k}]`));
+  const scenarioBtns = qAll<HTMLButtonElement>("[data-scenario-btn]");
+  const stepSlots = qAll<HTMLLIElement>("[data-step-slot]");
+  const nodeEls = new Map(
+    qAll<SVGAElement>("[data-node-id]").flatMap((el) => {
+      const id = el.dataset.nodeId as TopologyNodeId | undefined;
+      return id && layout.nodeById.has(id) ? [[id, el] as const] : [];
+    }),
+  );
+
+  const stopReplay = () => {
+    if (replayId !== null) window.clearInterval(replayId);
+    replayId = null;
   };
-
-  const hidePacket = (): void => {
-    if (packetGroup) {
-      packetGroup.setAttribute("visibility", "hidden");
-    }
-  };
-
-  const updatePacketPosition = (): void => {
-    if (reducedMotion || !packetGroup || !packetDot || !packetHalo || activePathEls.length === 0) {
-      hidePacket();
-      return;
-    }
-
-    const lengths = activePathEls.map((pathEl) => {
-      try {
-        return Math.max(1, pathEl.getTotalLength());
-      } catch {
-        return 1;
-      }
-    });
-    const totalLength = lengths.reduce((sum, len) => sum + len, 0);
-    if (totalLength <= 0) {
-      hidePacket();
-      return;
-    }
-
-    let targetDist = (packetProgress % 1) * totalLength;
-    let chosenIdx = 0;
-    for (let i = 0; i < lengths.length; i += 1) {
-      const segLen = lengths[i] ?? 1;
-      if (targetDist <= segLen || i === lengths.length - 1) {
-        chosenIdx = i;
-        break;
-      }
-      targetDist -= segLen;
-    }
-
-    const activePath = activePathEls[chosenIdx];
-    if (!activePath) {
-      hidePacket();
-      return;
-    }
-
-    try {
-      const clampedDist = Math.max(0, Math.min(lengths[chosenIdx] ?? 1, targetDist));
-      const pt = activePath.getPointAtLength(clampedDist);
-      const tone = activePathTones[chosenIdx] ?? "active";
-      packetGroup.setAttribute("visibility", "visible");
-      packetGroup.dataset.tone = tone;
-      packetDot.setAttribute("cx", pt.x.toFixed(1));
-      packetDot.setAttribute("cy", pt.y.toFixed(1));
-      packetHalo.setAttribute("cx", pt.x.toFixed(1));
-      packetHalo.setAttribute("cy", pt.y.toFixed(1));
-    } catch {
-      hidePacket();
-    }
-  };
-
-  const tickPacket = (nowMs: number): void => {
+  const stopRaf = () => {
+    if (rafId !== null) window.cancelAnimationFrame(rafId);
     rafId = null;
-    if (
-      disposed ||
-      reducedMotion ||
-      document.hidden ||
-      !isIntersecting ||
-      activePathEls.length === 0
-    ) {
-      return;
-    }
-
-    if (lastFrameMs > 0) {
-      const dt = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
-      packetProgress = (packetProgress + dt * PACKET_CYCLES_PER_SEC) % 1;
-    }
-    lastFrameMs = nowMs;
-    updatePacketPosition();
-    rafId = window.requestAnimationFrame(tickPacket);
+    lastMs = 0;
   };
 
-  const ensurePacketLoop = (): void => {
-    if (
-      disposed ||
-      reducedMotion ||
-      document.hidden ||
-      !isIntersecting ||
-      activePathEls.length === 0
-    ) {
-      stopPacketRaf();
-      hidePacket();
-      return;
+  const syncStatic = () => {
+    const last = segs[segs.length - 1];
+    if (!reducedMotion || !staticEnd || !last) return setVis(staticEnd, false);
+    try {
+      const pt = last.el.getPointAtLength(Math.max(0, last.len - 4));
+      staticEnd.dataset.tone = last.tone;
+      setVis(staticEnd, true);
+      moveDots(staticDots, pt.x, pt.y);
+    } catch {
+      setVis(staticEnd, false);
     }
+  };
+
+  const updatePacket = () => {
+    if (reducedMotion || !packetGroup || segs.length === 0 || totalLen <= 0)
+      return setVis(packetGroup, false);
+    let rem = dist % totalLen;
+    const seg =
+      segs.find((c) => {
+        if (rem <= c.len) return true;
+        rem -= c.len;
+        return false;
+      }) ?? segs[segs.length - 1];
+    if (!seg) return setVis(packetGroup, false);
+    try {
+      const pt = seg.el.getPointAtLength(Math.max(0, Math.min(seg.len, rem)));
+      const p = phase % 1;
+      packetGroup.dataset.tone = seg.tone;
+      setVis(packetGroup, true);
+      moveDots(packetDots, pt.x, pt.y);
+      packetDots[0]?.setAttribute("r", (8.5 + p * 11.5).toFixed(1));
+      packetDots[0]?.setAttribute("opacity", ((1 - p) * 0.78).toFixed(2));
+    } catch {
+      setVis(packetGroup, false);
+    }
+  };
+
+  const canAnim = () =>
+    !disposed && !reducedMotion && !document.hidden && visible && segs.length > 0;
+  const tick = (now: number) => {
+    rafId = null;
+    if (!canAnim()) return;
+    if (lastMs > 0) {
+      const dt = Math.min(0.05, Math.max(0, (now - lastMs) / 1000));
+      dist = (dist + dt * PACKET_SPEED_PX) % Math.max(1, totalLen);
+      phase = (phase + dt * PULSE_HZ) % 1;
+    }
+    lastMs = now;
+    updatePacket();
+    rafId = window.requestAnimationFrame(tick);
+  };
+  const ensureLoop = () => {
+    if (!canAnim()) {
+      stopRaf();
+      setVis(packetGroup, false);
+      return syncStatic();
+    }
+    setVis(staticEnd, false);
     if (rafId === null) {
-      lastFrameMs = 0;
-      rafId = window.requestAnimationFrame(tickPacket);
+      lastMs = 0;
+      rafId = window.requestAnimationFrame(tick);
     }
   };
 
-  const renderActiveHops = (snap: SimulationSnapshot): void => {
-    if (!activeHopsGroup) return;
-    while (activeHopsGroup.firstChild) {
-      activeHopsGroup.removeChild(activeHopsGroup.firstChild);
+  const syncHops = (snap: SimulationSnapshot) => {
+    segs = [];
+    totalLen = 0;
+    for (let i = 0; i < Math.min(hopGlows.length, hopLines.length); i += 1) {
+      const [glow, line, hop] = [hopGlows[i], hopLines[i], snap.activeHops[i]];
+      const [a, b] = [hop && layout.nodeById.get(hop.from), hop && layout.nodeById.get(hop.to)];
+      if (!glow || !line || !hop || !a || !b) {
+        setVis(glow, false);
+        setVis(line, false);
+        continue;
+      }
+      const d = buildOrthogonalPath(a, b, layout.nodes);
+      for (const el of [glow, line]) {
+        el.setAttribute("d", d);
+        el.dataset.tone = hop.tone;
+        setVis(el, true);
+      }
+      line.setAttribute("marker-end", `url(#ds-arrow-${hop.tone})`);
+      let len = 1;
+      try {
+        len = Math.max(1, line.getTotalLength());
+      } catch {}
+      segs.push({ el: line, tone: hop.tone, len });
+      totalLen += len;
     }
-
-    activePathEls = [];
-    activePathTones = [];
-
-    for (const hop of snap.activeHops) {
-      const fromNode = layout.nodeById.get(hop.from);
-      const toNode = layout.nodeById.get(hop.to);
-      if (!fromNode || !toNode) continue;
-
-      const pathEl = document.createElementNS(SVG_NS, "path");
-      pathEl.setAttribute("d", buildOrthogonalPath(fromNode, toNode));
-      pathEl.setAttribute("class", "ds-hop-path");
-      pathEl.dataset.tone = hop.tone;
-      pathEl.setAttribute("marker-end", `url(#ds-arrow-${hop.tone})`);
-      activeHopsGroup.appendChild(pathEl);
-
-      activePathEls.push(pathEl);
-      activePathTones.push(hop.tone);
-    }
-
-    packetProgress = 0;
-    if (reducedMotion || activePathEls.length === 0) {
-      stopPacketRaf();
-      hidePacket();
+    dist = 0;
+    phase = 0;
+    if (!canAnim()) {
+      stopRaf();
+      setVis(packetGroup, false);
+      syncStatic();
     } else {
-      updatePacketPosition();
-      ensurePacketLoop();
+      setVis(staticEnd, false);
+      updatePacket();
+      ensureLoop();
     }
   };
 
-  const renderTraceSteps = (snap: SimulationSnapshot): void => {
-    if (!traceListEl) return;
-    while (traceListEl.firstChild) {
-      traceListEl.removeChild(traceListEl.firstChild);
+  const render = (snap: SimulationSnapshot, announce = false) => {
+    Object.assign(root.dataset, {
+      benchState: "ready",
+      scenario: snap.scenarioId,
+      outcomeTone: snap.outcomeTone,
+      reducedMotion: String(reducedMotion),
+      crowdsecEnabled: String(snap.toggles.crowdsecEnabled),
+      journaldCapped: String(snap.toggles.journaldCapped),
+      pi5Enabled: String(snap.toggles.pi5Enabled),
+      selectedNode: snap.selectedNodeId,
+      stepIndex: String(snap.stepIndex),
+    });
+
+    const stBadge = q("[data-bench-status]");
+    if (stBadge) {
+      stBadge.dataset.state = "ready";
+      stBadge.textContent = reducedMotion ? "STATIC" : "LIVE";
+    }
+    const outBadge = q("[data-outcome-badge]");
+    if (outBadge) {
+      outBadge.textContent = snap.outcomeBadge;
+      outBadge.dataset.tone = snap.outcomeTone;
     }
 
-    for (const step of snap.steps) {
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className =
-        "ds-step-btn flex min-h-11 w-full items-start gap-2.5 rounded-control border px-3 py-2 text-left transition-colors";
-      btn.dataset.stepIndex = String(step.index);
-      const isCurrent = step.index === snap.stepIndex;
-      const isReached = step.index <= snap.stepIndex;
-      btn.dataset.active = String(isCurrent);
-      btn.dataset.reached = String(isReached);
-      btn.setAttribute("aria-pressed", String(isCurrent));
-
-      const numSpan = document.createElement("span");
-      numSpan.className =
-        "ds-step-num shrink-0 pt-0.5 font-mono text-xs font-semibold tabular-nums";
-      numSpan.textContent = String(step.index + 1).padStart(2, "0");
-
-      const bodySpan = document.createElement("span");
-      bodySpan.className = "min-w-0 flex-1 space-y-0.5";
-
-      const titleSpan = document.createElement("span");
-      titleSpan.className = "block text-xs font-semibold leading-snug text-ink-primary";
-      titleSpan.textContent = step.title;
-
-      const descSpan = document.createElement("span");
-      descSpan.className = "block text-xs leading-relaxed text-ink-secondary";
-      descSpan.textContent = step.summary;
-
-      bodySpan.appendChild(titleSpan);
-      bodySpan.appendChild(descSpan);
-      btn.appendChild(numSpan);
-      btn.appendChild(bodySpan);
-
-      btn.addEventListener("click", () => {
-        stopReplay();
-        render(sim.setStep(step.index), true);
-      });
-
-      li.appendChild(btn);
-      traceListEl.appendChild(li);
-    }
-  };
-
-  const renderNodeInspector = (snap: SimulationSnapshot): void => {
     const node = layout.nodeById.get(snap.selectedNodeId);
-    if (!node) return;
-    const status = snap.nodeStatuses[node.id] ?? "healthy";
-    const statusText = STATUS_LABELS[status];
-    const note = snap.nodeNotes[node.id] ?? node.details;
+    const nodeSt = node ? (snap.nodeStatuses[node.id] ?? "healthy") : "healthy";
+    const textEntries: (readonly [string, string])[] = [
+      ["[data-scenario-title]", `${snap.scenario.serial} · ${snap.scenario.title}`],
+      ["[data-scenario-verdict]", snap.verdict],
+      ["[data-step-counter]", `${snap.stepIndex + 1} / ${snap.stepCount}`],
+      [
+        "[data-step-title]",
+        `${String(snap.stepIndex + 1).padStart(2, "0")} · ${snap.currentStep.title}`,
+      ],
+      ["[data-step-summary]", snap.currentStep.summary],
+      ['[data-metric="ingress"]', snap.ingressSummary],
+      ['[data-metric="host"]', snap.hostCoreSummary],
+      ['[data-metric="ssd"]', snap.ssdUsedLabel],
+      ['[data-metric="alert"]', snap.alertSummary],
+      [
+        "[data-external-status]",
+        snap.toggles.pi5Enabled
+          ? "MESH LINKED · EXTERNAL PROMETHEUS + LOKI + NTFY ALERTS"
+          : "SINGLE-NODE BASELINE · PLANNED PI 5 MONITOR DETACHED",
+      ],
+      ...(node
+        ? ([
+            ["[data-inspect-label]", node.label],
+            ["[data-inspect-layer]", node.layerLabel],
+            ["[data-inspect-unit]", node.unitHint],
+            ["[data-inspect-details]", node.details],
+            ["[data-inspect-note]", snap.nodeNotes[node.id] ?? node.details],
+            [
+              "[data-inspect-resilience]",
+              node.removable
+                ? `${node.failureImpact} Optional entry in topology.ts.`
+                : node.failureImpact,
+            ],
+          ] as const)
+        : []),
+    ];
+    for (const [sel, val] of textEntries) setText(sel, val);
 
-    if (inspectLabelEl) inspectLabelEl.textContent = node.label;
-    if (inspectLayerEl) inspectLayerEl.textContent = node.layerLabel;
-    if (inspectStatusEl) {
-      inspectStatusEl.textContent = statusText;
-      inspectStatusEl.dataset.status = status;
+    const inspectBadge = q("[data-inspect-status]");
+    if (inspectBadge && node) {
+      inspectBadge.textContent = STATUS_LABELS[nodeSt];
+      inspectBadge.dataset.status = nodeSt;
     }
-    if (inspectUnitEl) inspectUnitEl.textContent = node.unitHint;
-    if (inspectDetailsEl) inspectDetailsEl.textContent = node.details;
-    if (inspectNoteEl) inspectNoteEl.textContent = note;
-    if (inspectResilienceEl) {
-      inspectResilienceEl.textContent = node.removable
-        ? `${node.failureImpact} Optional config entry: removable in topology.ts.`
-        : node.failureImpact;
+    const notice = q("[data-telemetry-notice]");
+    if (notice) {
+      notice.hidden = !snap.telemetryNotice;
+      notice.textContent = snap.telemetryNotice ?? "";
     }
-  };
-
-  const renderToggles = (toggles: SimulationToggles): void => {
-    if (toggleCrowdsecBtn) {
-      toggleCrowdsecBtn.setAttribute("aria-pressed", String(toggles.crowdsecEnabled));
-      toggleCrowdsecBtn.dataset.active = String(toggles.crowdsecEnabled);
-      const valEl = toggleCrowdsecBtn.querySelector<HTMLElement>("[data-toggle-val]");
-      if (valEl) {
-        valEl.textContent = toggles.crowdsecEnabled ? "Enabled" : "Disabled";
-      }
-    }
-
-    if (toggleJournaldBtn) {
-      toggleJournaldBtn.setAttribute("aria-pressed", String(toggles.journaldCapped));
-      toggleJournaldBtn.dataset.active = String(toggles.journaldCapped);
-      const valEl = toggleJournaldBtn.querySelector<HTMLElement>("[data-toggle-val]");
-      if (valEl) {
-        valEl.textContent = toggles.journaldCapped ? "200M Cap" : "Uncapped";
-      }
-    }
-
-    if (togglePi5Btn) {
-      togglePi5Btn.setAttribute("aria-pressed", String(toggles.pi5Enabled));
-      togglePi5Btn.dataset.active = String(toggles.pi5Enabled);
-      const valEl = togglePi5Btn.querySelector<HTMLElement>("[data-toggle-val]");
-      if (valEl) {
-        valEl.textContent = toggles.pi5Enabled ? "+ Planned Pi 5" : "Single-Node";
-      }
-    }
-  };
-
-  const render = (snap: SimulationSnapshot, announce = false): void => {
-    root.dataset.benchState = "ready";
-    root.dataset.scenario = snap.scenarioId;
-    root.dataset.outcomeTone = snap.outcomeTone;
-    root.dataset.reducedMotion = String(reducedMotion);
-    root.dataset.crowdsecEnabled = String(snap.toggles.crowdsecEnabled);
-    root.dataset.journaldCapped = String(snap.toggles.journaldCapped);
-    root.dataset.pi5Enabled = String(snap.toggles.pi5Enabled);
-    root.dataset.selectedNode = snap.selectedNodeId;
-    root.dataset.stepIndex = String(snap.stepIndex);
-
-    if (statusBadge) {
-      statusBadge.dataset.state = "ready";
-      statusBadge.textContent = reducedMotion ? "STATIC READY" : "SIM READY";
-    }
-
-    if (outcomeBadge) {
-      outcomeBadge.textContent = snap.outcomeBadge;
-      outcomeBadge.dataset.tone = snap.outcomeTone;
-    }
-
-    if (scenarioTitleEl) {
-      scenarioTitleEl.textContent = `${snap.scenario.serial} · ${snap.scenario.title}`;
-    }
-
-    if (verdictEl) {
-      verdictEl.textContent = snap.verdict;
-    }
-
-    if (stepCounterEl) {
-      stepCounterEl.textContent = `STEP ${snap.stepIndex + 1} / ${snap.stepCount}`;
-    }
-
-    if (telemetryNoticeEl) {
-      if (snap.telemetryNotice) {
-        telemetryNoticeEl.hidden = false;
-        telemetryNoticeEl.textContent = snap.telemetryNotice;
-      } else {
-        telemetryNoticeEl.hidden = true;
-        telemetryNoticeEl.textContent = "";
-      }
-    }
-
-    if (metricIngressEl) metricIngressEl.textContent = snap.ingressSummary;
-    if (metricHostEl) metricHostEl.textContent = snap.hostCoreSummary;
-    if (metricSsdEl) metricSsdEl.textContent = snap.ssdUsedLabel;
-    if (metricAlertEl) metricAlertEl.textContent = snap.alertSummary;
-
-    if (ssdBarEl) {
-      const clampedWidth = Math.max(2, Math.min(100, snap.ssdFillPct));
-      ssdBarEl.setAttribute("width", String(clampedWidth));
-      ssdBarEl.dataset.level =
+    const ssdBar = q<SVGRectElement>("[data-ssd-bar]");
+    if (ssdBar) {
+      ssdBar.setAttribute("width", String(Math.max(2, Math.min(100, snap.ssdFillPct))));
+      ssdBar.dataset.level =
         snap.ssdFillPct >= 90 ? "danger" : snap.ssdFillPct >= 50 ? "warn" : "ok";
     }
+    const extFrame = q<SVGGElement>('[data-layer-frame="external"]');
+    if (extFrame) extFrame.dataset.enabled = String(snap.toggles.pi5Enabled);
 
-    if (externalFrameEl) {
-      externalFrameEl.dataset.enabled = String(snap.toggles.pi5Enabled);
+    for (const btn of scenarioBtns) setPressed(btn, btn.dataset.scenarioBtn === snap.scenarioId);
+    for (const [key, sel, onL, offL] of TOGGLE_DEFS) {
+      const btn = q<HTMLButtonElement>(sel);
+      if (!btn) continue;
+      setPressed(btn, snap.toggles[key]);
+      const v = btn.querySelector<HTMLElement>("[data-toggle-val]");
+      if (v) v.textContent = snap.toggles[key] ? onL : offL;
     }
-    if (externalStatusText) {
-      externalStatusText.textContent = snap.toggles.pi5Enabled
-        ? "MESH LINKED · EXTERNAL PROMETHEUS + LOKI + NTFY ALERTS"
-        : "SINGLE-NODE BASELINE · PLANNED PI 5 MONITOR DETACHED";
+    for (const [i, li] of stepSlots.entries()) {
+      const step = snap.steps[i];
+      li.hidden = !step;
+      const btn = li.querySelector<HTMLButtonElement>("button");
+      if (!step || !btn) continue;
+      setPressed(btn, i === snap.stepIndex);
+      btn.dataset.reached = String(i <= snap.stepIndex);
+      btn.setAttribute("aria-label", `Step ${String(i + 1).padStart(2, "0")}: ${step.title}`);
     }
-
-    for (const btn of scenarioBtns) {
-      const active = btn.dataset.scenarioBtn === snap.scenarioId;
-      btn.dataset.active = String(active);
-      btn.setAttribute("aria-pressed", String(active));
-    }
-
-    renderToggles(snap.toggles);
-
-    for (const [id, nodeEl] of nodeElements.entries()) {
-      const status = snap.nodeStatuses[id] ?? "healthy";
-      const selected = snap.selectedNodeId === id;
-      nodeEl.dataset.status = status;
-      nodeEl.dataset.selected = String(selected);
-      if (selected) {
-        nodeEl.setAttribute("aria-current", "true");
-      } else {
-        nodeEl.removeAttribute("aria-current");
-      }
-      const descEl = nodeEl.querySelector<SVGDescElement>("[data-node-desc]");
-      if (descEl) {
-        descEl.textContent = `Status: ${STATUS_LABELS[status].toLowerCase()}`;
-      }
+    for (const [id, el] of nodeEls.entries()) {
+      const st = snap.nodeStatuses[id] ?? "healthy";
+      const sel = snap.selectedNodeId === id;
+      el.dataset.status = st;
+      el.dataset.selected = String(sel);
+      if (sel) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
+      const d = el.querySelector<SVGDescElement>("[data-node-desc]");
+      if (d) d.textContent = `Status: ${STATUS_LABELS[st].toLowerCase()}`;
     }
 
-    renderActiveHops(snap);
-    renderTraceSteps(snap);
-    renderNodeInspector(snap);
-
-    if (announce && liveStatusEl) {
-      liveStatusEl.textContent = `${snap.scenario.title}, step ${snap.stepIndex + 1} of ${snap.stepCount}: ${snap.outcomeBadge}.`;
-    }
+    syncHops(snap);
+    if (announce)
+      setText(
+        "[data-bench-live]",
+        `${snap.scenario.title}, step ${snap.stepIndex + 1} of ${snap.stepCount}: ${snap.outcomeBadge}.`,
+      );
   };
 
-  // Wire scenario buttons
+  const act = (fn: () => SimulationSnapshot, announce = true) => {
+    stopReplay();
+    render(fn(), announce);
+  };
   for (const btn of scenarioBtns) {
     btn.addEventListener("click", () => {
       const id = btn.dataset.scenarioBtn;
-      if (!isScenarioId(id)) return;
-      stopReplay();
-      render(sim.selectScenario(id, false), true);
+      if (id && SCENARIO_IDS.has(id)) act(() => sim.selectScenario(id as ScenarioId, false));
     });
   }
-
-  // Wire toggles
-  toggleCrowdsecBtn?.addEventListener("click", () => {
-    stopReplay();
-    render(sim.toggleOption("crowdsecEnabled"), true);
-  });
-
-  toggleJournaldBtn?.addEventListener("click", () => {
-    stopReplay();
-    render(sim.toggleOption("journaldCapped"), true);
-  });
-
-  togglePi5Btn?.addEventListener("click", () => {
-    stopReplay();
-    render(sim.toggleOption("pi5Enabled"), true);
-  });
-
-  // Wire step transport controls
-  prevStepBtn?.addEventListener("click", () => {
-    stopReplay();
-    render(sim.prevStep(), true);
-  });
-
-  nextStepBtn?.addEventListener("click", () => {
-    stopReplay();
-    render(sim.nextStep(), true);
-  });
-
-  replayBtn?.addEventListener("click", () => {
+  for (const [key, sel] of TOGGLE_DEFS)
+    q<HTMLButtonElement>(sel)?.addEventListener("click", () => act(() => sim.toggleOption(key)));
+  for (const [i, li] of stepSlots.entries())
+    li.querySelector("button")?.addEventListener("click", () => act(() => sim.setStep(i)));
+  q("[data-step-prev]")?.addEventListener("click", () => act(() => sim.prevStep()));
+  q("[data-step-next]")?.addEventListener("click", () => act(() => sim.nextStep()));
+  q("[data-step-replay]")?.addEventListener("click", () => {
     stopReplay();
     const curr = sim.getSnapshot();
-    if (reducedMotion || curr.stepCount <= 1) {
-      render(sim.setStep(curr.stepCount - 1), true);
-      return;
-    }
-
-    let nextIdx = 0;
-    render(sim.setStep(nextIdx), true);
-    replayTimerId = window.setInterval(() => {
-      if (disposed || reducedMotion || document.hidden) {
-        stopReplay();
-        return;
-      }
-      nextIdx += 1;
-      const snap = sim.setStep(nextIdx);
-      render(snap, false);
-      if (nextIdx >= snap.stepCount - 1) {
-        stopReplay();
-      }
+    if (reducedMotion || curr.stepCount <= 1) return render(sim.setStep(curr.stepCount - 1), true);
+    let idx = 0;
+    render(sim.setStep(idx), true);
+    replayId = window.setInterval(() => {
+      if (disposed || reducedMotion || document.hidden) return stopReplay();
+      idx += 1;
+      const s = sim.setStep(idx);
+      render(s, false);
+      if (idx >= s.stepCount - 1) stopReplay();
     }, REPLAY_INTERVAL_MS);
   });
 
-  // Wire interactive SVG nodes (click + Enter / Space keyboard inspection)
-  for (const [id, nodeEl] of nodeElements.entries()) {
-    const activateNode = (): void => {
-      stopReplay();
-      render(sim.selectNode(id), false);
-    };
-
-    nodeEl.addEventListener("click", (event: MouseEvent) => {
-      event.preventDefault();
-      activateNode();
+  for (const [id, el] of nodeEls.entries()) {
+    el.addEventListener("click", (e: MouseEvent) => {
+      e.preventDefault();
+      act(() => sim.selectNode(id), false);
     });
-    nodeEl.addEventListener("keydown", (event: KeyboardEvent) => {
-      if (event.key === " ") {
-        event.preventDefault();
-        activateNode();
+    el.addEventListener("keydown", (e: KeyboardEvent) => {
+      if (e.key === " ") {
+        e.preventDefault();
+        act(() => sim.selectNode(id), false);
       }
     });
   }
 
-  // Pause animation offscreen and on hidden tabs
-  let intersectionObserver: IntersectionObserver | null = null;
-  if ("IntersectionObserver" in window) {
-    intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
-        if (!entry) return;
-        isIntersecting = entry.isIntersecting;
-        if (isIntersecting) {
-          ensurePacketLoop();
-        } else {
-          stopPacketRaf();
-        }
-      },
-      { threshold: 0.05 },
-    );
-    intersectionObserver.observe(root);
-  }
+  const obs =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (entries) => {
+            const e = entries[entries.length - 1];
+            if (!e) return;
+            visible = e.isIntersecting;
+            if (visible) ensureLoop();
+            else stopRaf();
+          },
+          { threshold: 0.05 },
+        )
+      : null;
+  obs?.observe(root);
 
-  const handleVisibilityChange = (): void => {
+  const onVis = () => {
     if (document.hidden) {
-      stopPacketRaf();
+      stopRaf();
       stopReplay();
     } else {
-      ensurePacketLoop();
+      ensureLoop();
     }
   };
-  document.addEventListener("visibilitychange", handleVisibilityChange);
-
-  const handleMotionChange = (event: MediaQueryListEvent): void => {
+  const onMotion = (e: MediaQueryListEvent) => {
     if (disposed) return;
-    reducedMotion = event.matches;
+    reducedMotion = e.matches;
     if (reducedMotion) {
       stopReplay();
-      stopPacketRaf();
+      stopRaf();
     }
     render(sim.getSnapshot(), false);
   };
-  motionQuery.addEventListener("change", handleMotionChange);
-
-  const teardown = (): void => {
-    if (disposed) return;
-    disposed = true;
+  const onHide = (e: PageTransitionEvent) => {
     stopReplay();
-    stopPacketRaf();
-    intersectionObserver?.disconnect();
-    intersectionObserver = null;
-    document.removeEventListener("visibilitychange", handleVisibilityChange);
-    motionQuery.removeEventListener("change", handleMotionChange);
-    window.removeEventListener("pagehide", handlePageHide);
-    window.removeEventListener("pageshow", handlePageShow);
-  };
-
-  const handlePageHide = (event: PageTransitionEvent): void => {
-    stopReplay();
-    stopPacketRaf();
-    if (!event.persisted) {
-      teardown();
+    stopRaf();
+    if (!e.persisted && !disposed) {
+      disposed = true;
+      obs?.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      mq.removeEventListener("change", onMotion);
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("pageshow", onShow);
     }
   };
-
-  const handlePageShow = (event: PageTransitionEvent): void => {
-    if (!event.persisted || disposed) return;
-    isIntersecting = isElementInViewport(root);
-    reducedMotion = motionQuery.matches;
+  const onShow = (e: PageTransitionEvent) => {
+    if (!e.persisted || disposed) return;
+    visible = inView();
+    reducedMotion = mq.matches;
     render(sim.getSnapshot(), false);
   };
 
-  window.addEventListener("pagehide", handlePageHide);
-  window.addEventListener("pageshow", handlePageShow);
-
-  // Initial mount
+  document.addEventListener("visibilitychange", onVis);
+  mq.addEventListener("change", onMotion);
+  window.addEventListener("pagehide", onHide);
+  window.addEventListener("pageshow", onShow);
   render(sim.getSnapshot(), false);
 }
 
 export function mountDebianServerBenches(): void {
-  const roots = document.querySelectorAll<HTMLElement>("[data-debian-server-bench]");
-  for (const root of roots) {
+  for (const root of document.querySelectorAll<HTMLElement>("[data-debian-server-bench]"))
     mountBench(root);
-  }
 }

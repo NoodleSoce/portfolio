@@ -16,46 +16,44 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "systems");
   ogImage="/og/labs/debian-home-server.png"
 >
   <div class="domain-scope" style={scopeStyle}>
-    <section class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-lg">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <ButtonLink href="/labs" variant="secondary">
-            <span aria-hidden="true">&larr;</span>
-            <span>Back to /labs</span>
-          </ButtonLink>
-
-          <ButtonLink href="/projects/debian-home-server" variant="outline">
-            <span>Read full project writeup</span>
-            <span aria-hidden="true">&rarr;</span>
-          </ButtonLink>
-        </div>
-
-        <div class="grid-text-plate p-4 sm:p-5">
-          <div class="max-w-3xl space-y-2">
-            <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-              {"LAB // SYSTEMS · DEBIAN 13.8 & FAILURE MODES"}
+    <section data-debian-lab-header class="drafting-rule-grid border-b border-border-subtle">
+      <div class="bench-container py-1.5">
+        <div
+          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3.5 py-1.5"
+        >
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+                {"LAB // SYSTEMS · DEBIAN 13.8"}
+              </p>
+              <h1 class="text-xl font-semibold leading-[1.12]">
+                Debian Home Server Architecture Lab
+              </h1>
+            </div>
+            <p class="text-xs leading-snug text-ink-secondary">
+              HP EliteBook (<code class="text-xs">i5-8265U</code>, 16 GB, 512 GB LUKS SSD) ·
+              Zero-port WireGuard, CrowdSec, Quadlet rollbacks, 200M log caps, and LUKS stalls ·
+              Live telemetry TBD.
             </p>
+          </div>
 
-            <h1 class="text-2xl font-semibold leading-[1.12]">
-              Debian Home Server Architecture Lab
-            </h1>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <ButtonLink href="/labs" variant="secondary">
+              <span aria-hidden="true">&larr;</span>
+              <span>Labs</span>
+            </ButtonLink>
 
-            <p class="text-base text-ink-secondary">
-              Interactive bench: trace remote requests and failure modes across the headless HP
-              EliteBook stack (<code class="text-sm">i5-8265U</code>, 16 GB RAM, 512 GB LUKS SSD).
-              Switch between five guided scenarios and toggle CrowdSec, the 200M{" "}
-              <code class="text-sm">journald</code> cap, and the planned Raspberry Pi 5 monitor to
-              compare how native <code class="text-sm">systemd</code> isolation behaves against
-              container faults, runaway log floods, and power outages. All behaviors are modeled
-              deterministically in TypeScript; live EliteBook telemetry remains TBD.
-            </p>
+            <ButtonLink href="/projects/debian-home-server" variant="outline">
+              <span>Writeup</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
           </div>
         </div>
       </div>
     </section>
 
-    <section>
-      <div class="bench-container py-sm">
+    <section data-debian-lab-cockpit>
+      <div class="bench-container py-1.5">
         <DebianServerBench />
       </div>
     </section>
@@ -66,7 +64,7 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "systems");
           <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
             {"ARCHITECTURE // ISOLATION & BOUNDARIES"}
           </p>
-          <h2 class="text-xl font-semibold">Design Tradeoffs Modeled in This Bench</h2>
+          <h2 class="text-lg font-semibold">Design Tradeoffs Modeled in This Bench</h2>
 
           <div class="grid gap-4 md:grid-cols-3">
             <div class="space-y-2 rounded-card border border-border-subtle bg-elevated p-5">

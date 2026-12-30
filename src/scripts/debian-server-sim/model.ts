@@ -26,8 +26,10 @@ export type NodeVisualStatus =
   | "offline";
 
 type HopTone = "active" | "blocked" | "fault" | "recovery" | "alert";
-
 type OutcomeTone = "ok" | "warn" | "danger";
+type StatusMap = Readonly<Partial<Record<TopologyNodeId, NodeVisualStatus>>>;
+type NoteMap = Readonly<Partial<Record<TopologyNodeId, string>>>;
+type HopSpec = `${TopologyNodeId}>${TopologyNodeId}`;
 
 export interface SimulationToggles {
   readonly pi5Enabled: boolean;
@@ -46,8 +48,6 @@ interface ScenarioMeta {
   readonly serial: string;
   readonly shortLabel: string;
   readonly title: string;
-  readonly summary: string;
-  readonly primaryToggle: keyof SimulationToggles | null;
 }
 
 export const SCENARIOS: readonly ScenarioMeta[] = [
@@ -56,53 +56,27 @@ export const SCENARIOS: readonly ScenarioMeta[] = [
     serial: "01",
     shortLabel: "Zero-Port Request",
     title: "Zero-Port Remote Request",
-    summary:
-      "Public Wi-Fi client reaches rootless Forgejo over WireGuard, split DNS, Caddy TLS, CrowdSec, and Authelia with zero open router ports.",
-    primaryToggle: "crowdsecEnabled",
   },
   {
     id: "crowdsec-block",
     serial: "02",
     shortLabel: "CrowdSec Block",
-    title: "CrowdSec Intrusion Drop vs. Bypass",
-    summary:
-      "Repeated credential probes hit Caddy. Toggle CrowdSec to compare early 403 drops against unthrottled traffic reaching Authelia and Forgejo.",
-    primaryToggle: "crowdsecEnabled",
+    title: "CrowdSec Drop vs. Bypass",
   },
   {
     id: "container-rollback",
     serial: "03",
     shortLabel: "Container Rollback",
-    title: "Rootless Quadlet Fault & Auto-Rollback",
-    summary:
-      "Faulting Forgejo inside Podman leaves native systemd networking, DNS, proxy, and SSH online while podman-auto-update rolls the image back.",
-    primaryToggle: null,
+    title: "Rootless Quadlet Rollback",
   },
-  {
-    id: "log-flood",
-    serial: "04",
-    shortLabel: "Log Flood",
-    title: "Modeled PCIe AER / Runaway Log Flood",
-    summary:
-      "Deterministic failure model contrasting an uncapped journald flood (simulated SSD fill to 100% host freeze) against the 200M cap.",
-    primaryToggle: "journaldCapped",
-  },
-  {
-    id: "power-luks",
-    serial: "05",
-    shortLabel: "Power + LUKS",
-    title: "Power Cut, Battery Ride-Through & LUKS Stall",
-    summary:
-      "The 80%-capped battery absorbs short outages, but long cuts reboot to the LUKS prompt. Toggle the planned Pi 5 node to compare alert silence vs. external ntfy delivery.",
-    primaryToggle: "pi5Enabled",
-  },
+  { id: "log-flood", serial: "04", shortLabel: "Log Flood", title: "Modeled PCIe AER / Log Flood" },
+  { id: "power-luks", serial: "05", shortLabel: "Power + LUKS", title: "Power Cut & LUKS Stall" },
 ];
 
 interface ActiveHop {
   readonly from: TopologyNodeId;
   readonly to: TopologyNodeId;
   readonly tone: HopTone;
-  readonly label: string;
 }
 
 interface ScenarioStep {
@@ -143,408 +117,253 @@ export interface SimulationSnapshot {
   readonly availableServiceIds: readonly ServiceId[];
 }
 
-interface RawStepSpec {
+interface StepInput {
   readonly title: string;
   readonly summary: string;
   readonly focusNodeId: TopologyNodeId;
   readonly activeHops: readonly ActiveHop[];
-  readonly statusOverrides: Readonly<Partial<Record<TopologyNodeId, NodeVisualStatus>>>;
-  readonly noteOverrides: Readonly<Partial<Record<TopologyNodeId, string>>>;
-  readonly ssdFillPct: number;
-  readonly ssdUsedLabel: string;
-  readonly hostCoreSummary: string;
-  readonly alertSummary: string;
+  readonly statuses: StatusMap;
+  readonly notes: NoteMap;
+  readonly ssdPct?: number;
+  readonly ssdLabel?: string;
+  readonly host?: string;
+  readonly alert?: string;
 }
 
-interface ScenarioBuildResult {
+interface ScenarioSpec {
   readonly outcomeBadge: string;
   readonly outcomeTone: OutcomeTone;
   readonly verdict: string;
   readonly ingressSummary: string;
   readonly telemetryNotice: string | null;
-  readonly steps: readonly RawStepSpec[];
+  readonly steps: readonly StepInput[];
 }
 
-function getPresentNodeIds(config: TopologyConfig): Set<TopologyNodeId> {
-  const ids = new Set<TopologyNodeId>();
-  for (const b of config.boundaryNodes) {
-    ids.add(b.id);
+const hops = (tone: HopTone, ...specs: HopSpec[]): ActiveHop[] =>
+  specs.map((spec) => {
+    const [from, to] = spec.split(">") as [TopologyNodeId, TopologyNodeId];
+    return { from, to, tone };
+  });
+
+const fill = <T>(ids: readonly TopologyNodeId[], v: T): Partial<Record<TopologyNodeId, T>> =>
+  Object.fromEntries(ids.map((id) => [id, v]));
+
+const activeOf = (edges: readonly ActiveHop[], ov: StatusMap = {}): StatusMap => {
+  const out: Partial<Record<TopologyNodeId, NodeVisualStatus>> = {};
+  for (const e of edges) {
+    out[e.from] = "active";
+    out[e.to] = "active";
   }
-  for (const s of config.services) {
-    ids.add(s.id);
-  }
-  return ids;
-}
+  return { ...out, ...ov };
+};
 
-function getHostCoreLabel(config: TopologyConfig): string {
-  const layer = config.layers.find((entry) => entry.id === "host-core");
-  return layer?.label ?? "Host Core";
-}
+const st = (
+  title: string,
+  summary: string,
+  focusNodeId: TopologyNodeId,
+  activeHops: readonly ActiveHop[],
+  statuses: StatusMap,
+  notes: NoteMap,
+  extra?: Pick<StepInput, "ssdPct" | "ssdLabel" | "host" | "alert">,
+): StepInput => ({ title, summary, focusNodeId, activeHops, statuses, notes, ...extra });
 
-function getLayerServiceIds(
-  config: TopologyConfig,
-  layerId: "host-core" | "workloads" | "external",
-): readonly ServiceId[] {
-  return config.services.filter((svc) => svc.layer === layerId).map((svc) => svc.id);
-}
-
-function buildBaseStatuses(
-  config: TopologyConfig,
-  toggles: SimulationToggles,
-): {
-  statuses: Record<string, NodeVisualStatus>;
-  notes: Record<string, string>;
-} {
+function buildBaseStatuses(config: TopologyConfig, t: SimulationToggles) {
   const statuses: Record<string, NodeVisualStatus> = {};
   const notes: Record<string, string> = {};
-
   for (const b of config.boundaryNodes) {
     statuses[b.id] = "healthy";
     notes[b.id] =
       b.id === "router-nat"
-        ? "Zero inbound ports forwarded; outbound WireGuard tunnel active."
-        : "Authorized peer on untrusted external network.";
+        ? "Zero inbound ports forwarded; outbound WireGuard active."
+        : "Authorized peer on untrusted network.";
   }
-
-  for (const svc of config.services) {
-    if (svc.id === "pi5-monitor") {
-      statuses[svc.id] = toggles.pi5Enabled ? "healthy" : "offline";
-      notes[svc.id] = toggles.pi5Enabled
-        ? "Planned Pi 5 monitor enabled over WireGuard mesh (modeled external checks)."
-        : "Single-node mode: planned Pi 5 monitor is not deployed.";
-    } else if (svc.id === "crowdsec") {
-      statuses[svc.id] = toggles.crowdsecEnabled ? "healthy" : "bypassed";
-      notes[svc.id] = toggles.crowdsecEnabled
-        ? "CrowdSec Caddy bouncer active on host core."
-        : "CrowdSec bouncer disabled; proxy forwards traffic without IPS filtering.";
-    } else if (svc.id === "journald") {
-      statuses[svc.id] = "healthy";
-      notes[svc.id] = toggles.journaldCapped
-        ? "SystemMaxUse=200M ceiling enforced on the 512 GB LUKS SSD."
-        : "Uncapped journal mode: runaway logs can grow until the SSD fills.";
-    } else {
-      statuses[svc.id] = "healthy";
-      notes[svc.id] = `${svc.shortRole} online.`;
-    }
+  for (const s of config.services) {
+    statuses[s.id] =
+      s.id === "pi5-monitor"
+        ? t.pi5Enabled
+          ? "healthy"
+          : "offline"
+        : s.id === "crowdsec" && !t.crowdsecEnabled
+          ? "bypassed"
+          : "healthy";
+    notes[s.id] =
+      s.id === "pi5-monitor"
+        ? t.pi5Enabled
+          ? "Planned Pi 5 linked over WireGuard (modeled checks)."
+          : "Single-node baseline: planned Pi 5 not deployed."
+        : s.id === "crowdsec"
+          ? t.crowdsecEnabled
+            ? "CrowdSec Caddy bouncer active on host core."
+            : "CrowdSec disabled; Caddy forwards unfiltered traffic."
+          : s.id === "journald"
+            ? t.journaldCapped
+              ? "SystemMaxUse=200M enforced on the 512 GB LUKS SSD."
+              : "Uncapped journal mode: runaway logs can fill the SSD."
+            : `${s.shortRole} online.`;
   }
-
   return { statuses, notes };
 }
 
-function buildScenarioSpecs(
-  scenarioId: ScenarioId,
-  toggles: SimulationToggles,
+function buildScenarioSpec(
+  id: ScenarioId,
+  t: SimulationToggles,
   config: TopologyConfig,
-): ScenarioBuildResult {
-  const hostCoreIds = getLayerServiceIds(config, "host-core");
-  const workloadIds = getLayerServiceIds(config, "workloads");
-  const hostCoreCount = hostCoreIds.length;
-  const hostCoreLabel = getHostCoreLabel(config);
-  const hostHealthyLabel = `Healthy (${hostCoreCount}/${hostCoreCount})`;
-  const defaultSsdPct = toggles.journaldCapped ? 4 : 8;
-  const defaultSsdLabel = toggles.journaldCapped ? "< 200 MB (200M Cap)" : "Uncapped (No Ceiling)";
+): ScenarioSpec {
+  const coreIds = config.services.filter((s) => s.layer === "host-core").map((s) => s.id);
+  const workIds = config.services.filter((s) => s.layer === "workloads").map((s) => s.id);
+  const hostLabel = config.layers.find((l) => l.id === "host-core")?.label ?? "Host Core";
+  const hostOk = `Healthy (${coreIds.length}/${coreIds.length})`;
+  const csOff: StatusMap = t.crowdsecEnabled ? {} : { crowdsec: "bypassed" };
+  const allHost = (s: NodeVisualStatus): StatusMap => ({
+    ...fill(coreIds, s),
+    ...fill(workIds, s),
+  });
+  const hostDown = (
+    s: NodeVisualStatus,
+    cNote: string,
+    wNote: string,
+    pi5?: readonly [NodeVisualStatus, string],
+  ): [StatusMap, NoteMap] => [
+    { ...allHost(s), ...(t.pi5Enabled && pi5 ? { "pi5-monitor": pi5[0] } : {}) },
+    {
+      ...fill(coreIds, cNote),
+      ...fill(workIds, wNote),
+      ...(t.pi5Enabled && pi5 ? { "pi5-monitor": pi5[1] } : {}),
+    },
+  ];
 
-  const setMany = (
-    ids: readonly ServiceId[],
-    status: NodeVisualStatus,
-  ): Partial<Record<TopologyNodeId, NodeVisualStatus>> => {
-    const out: Partial<Record<TopologyNodeId, NodeVisualStatus>> = {};
-    for (const id of ids) {
-      out[id] = status;
-    }
-    return out;
-  };
-
-  const setManyNotes = (
-    ids: readonly ServiceId[],
-    note: string,
-  ): Partial<Record<TopologyNodeId, string>> => {
-    const out: Partial<Record<TopologyNodeId, string>> = {};
-    for (const id of ids) {
-      out[id] = note;
-    }
-    return out;
-  };
-
-  if (scenarioId === "zero-port-request") {
-    const crowdsecStatus: NodeVisualStatus = toggles.crowdsecEnabled ? "active" : "bypassed";
-    const crowdsecHopTone: HopTone = toggles.crowdsecEnabled ? "active" : "fault";
-    const crowdsecStepSummary = toggles.crowdsecEnabled
-      ? "Caddy terminates internal HTTPS and queries the CrowdSec bouncer; the clean client IP passes."
-      : "Caddy terminates internal HTTPS, but CrowdSec is disabled so the intrusion check is bypassed.";
-
+  if (id === "zero-port-request") {
+    const chain = [
+      ...hops(
+        "active",
+        "remote-client>router-nat",
+        "router-nat>netbird",
+        "netbird>adguard",
+        "adguard>caddy",
+      ),
+      ...hops(t.crowdsecEnabled ? "active" : "fault", "caddy>crowdsec"),
+      ...hops("active", "caddy>authelia", "authelia>forgejo"),
+    ];
     return {
-      outcomeBadge: toggles.crowdsecEnabled
+      outcomeBadge: t.crowdsecEnabled
         ? "REQUEST DELIVERED · 0 OPEN PORTS"
         : "DELIVERED (CROWDSEC BYPASSED)",
-      outcomeTone: toggles.crowdsecEnabled ? "ok" : "warn",
-      verdict: toggles.crowdsecEnabled
-        ? "Encrypted WireGuard traffic traverses NAT with zero open router ports, clears CrowdSec and Authelia 2FA, and reaches rootless Forgejo."
-        : "Zero-port WireGuard, split DNS, Caddy TLS, and Authelia still gate Forgejo, but the CrowdSec intrusion layer is bypassed.",
-      ingressSummary: "0 Open Ports (NetBird WG)",
+      outcomeTone: t.crowdsecEnabled ? "ok" : "warn",
+      verdict: t.crowdsecEnabled
+        ? "WireGuard crosses NAT with zero open ports, clears CrowdSec and Authelia 2FA, and reaches rootless Forgejo."
+        : "WireGuard, split DNS, Caddy TLS, and Authelia still gate Forgejo, but CrowdSec IPS filtering is bypassed.",
+      ingressSummary: "0 Open Ports (NetBird)",
       telemetryNotice: null,
       steps: [
-        {
-          title: "Outbound WireGuard mesh dial",
-          summary:
-            "A laptop or phone on public Wi-Fi establishes an encrypted NetBird WireGuard tunnel (with Tailscale kept as backup) across the home router NAT with zero forwarded ports.",
-          focusNodeId: "netbird",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "active", label: "WireGuard UDP" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "0 open ports" },
-          ],
-          statusOverrides: {
-            "remote-client": "active",
-            "router-nat": "active",
-            netbird: "active",
+        st(
+          "Outbound WireGuard mesh dial",
+          "Remote client dials an encrypted NetBird tunnel (Tailscale backup) across NAT with zero open ports.",
+          "netbird",
+          chain.slice(0, 2),
+          activeOf(chain.slice(0, 2)),
+          { "router-nat": "Zero inbound ports open.", netbird: "Mesh tunnel authenticated." },
+        ),
+        st(
+          "Private split DNS lookup",
+          "Native AdGuard Home resolves git.home.arpa inside the mesh without leaking internal names.",
+          "adguard",
+          chain.slice(0, 3),
+          activeOf(chain.slice(0, 3)),
+          { adguard: "Resolved private .home.arpa route." },
+        ),
+        st(
+          "Caddy TLS + CrowdSec check",
+          t.crowdsecEnabled
+            ? "Caddy terminates internal HTTPS and checks the CrowdSec bouncer; clean IP passes."
+            : "Caddy terminates internal HTTPS, but CrowdSec is disabled so the IPS check is skipped.",
+          t.crowdsecEnabled ? "crowdsec" : "caddy",
+          chain.slice(0, 5),
+          activeOf(chain.slice(0, 5), csOff),
+          {
+            caddy: "TLS terminated.",
+            crowdsec: t.crowdsecEnabled ? "Clean peer allowed." : "CrowdSec off: IPS skipped.",
           },
-          noteOverrides: {
-            "remote-client": "Encrypted WireGuard peer active over public Wi-Fi.",
-            "router-nat": "NAT traversal complete with zero open inbound router ports.",
-            netbird: "Mesh tunnel authenticated and forwarding internal traffic.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: toggles.pi5Enabled ? "Host + Pi 5 Monitoring" : "Host Monitoring Active",
-        },
-        {
-          title: "Private split DNS lookup",
-          summary:
-            "AdGuard Home running natively under systemd resolves git.home.arpa to the host loopback/mesh address without leaking internal names to public DNS.",
-          focusNodeId: "adguard",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "active", label: "WireGuard UDP" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "0 open ports" },
-            { from: "netbird", to: "adguard", tone: "active", label: "Split DNS" },
-          ],
-          statusOverrides: {
-            "remote-client": "active",
-            "router-nat": "active",
-            netbird: "active",
-            adguard: "active",
-          },
-          noteOverrides: {
-            adguard: "Resolved private .home.arpa route inside the mesh tunnel.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: toggles.pi5Enabled ? "Host + Pi 5 Monitoring" : "Host Monitoring Active",
-        },
-        {
-          title: "Caddy TLS + CrowdSec check",
-          summary: crowdsecStepSummary,
-          focusNodeId: toggles.crowdsecEnabled ? "crowdsec" : "caddy",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "active", label: "WireGuard UDP" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "0 open ports" },
-            { from: "netbird", to: "adguard", tone: "active", label: "Split DNS" },
-            { from: "adguard", to: "caddy", tone: "active", label: "HTTPS TLS" },
-            {
-              from: "caddy",
-              to: "crowdsec",
-              tone: crowdsecHopTone,
-              label: toggles.crowdsecEnabled ? "IPS Allow" : "IPS Bypassed",
-            },
-          ],
-          statusOverrides: {
-            "remote-client": "active",
-            "router-nat": "active",
-            netbird: "active",
-            adguard: "active",
-            caddy: "active",
-            crowdsec: crowdsecStatus,
-          },
-          noteOverrides: {
-            caddy: "TLS terminated; forwarding metadata to CrowdSec bouncer.",
-            crowdsec: toggles.crowdsecEnabled
-              ? "Clean peer reputation confirmed; request permitted."
-              : "CrowdSec toggle off: IPS decision step skipped.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: toggles.pi5Enabled ? "Host + Pi 5 Monitoring" : "Host Monitoring Active",
-        },
-        {
-          title: "Authelia 2FA forward_auth",
-          summary:
-            "Caddy verifies session and second-factor state against the rootless Authelia Quadlet before forwarding any payload to Forgejo.",
-          focusNodeId: "authelia",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "active", label: "WireGuard UDP" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "0 open ports" },
-            { from: "netbird", to: "adguard", tone: "active", label: "Split DNS" },
-            { from: "adguard", to: "caddy", tone: "active", label: "HTTPS TLS" },
-            {
-              from: "caddy",
-              to: "crowdsec",
-              tone: crowdsecHopTone,
-              label: toggles.crowdsecEnabled ? "IPS Allow" : "IPS Bypassed",
-            },
-            { from: "caddy", to: "authelia", tone: "active", label: "forward_auth 2FA" },
-          ],
-          statusOverrides: {
-            "remote-client": "active",
-            "router-nat": "active",
-            netbird: "active",
-            adguard: "active",
-            caddy: "active",
-            crowdsec: crowdsecStatus,
-            authelia: "active",
-          },
-          noteOverrides: {
-            authelia: "2FA session verified (HTTP 200 forward_auth).",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: toggles.pi5Enabled ? "Host + Pi 5 Monitoring" : "Host Monitoring Active",
-        },
-        {
-          title: "Rootless Forgejo serves request",
-          summary:
-            "Authenticated HTTPS traffic reaches the unprivileged Forgejo Podman Quadlet while host networking and auth remain cleanly separated.",
-          focusNodeId: "forgejo",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "active", label: "WireGuard UDP" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "0 open ports" },
-            { from: "netbird", to: "adguard", tone: "active", label: "Split DNS" },
-            { from: "adguard", to: "caddy", tone: "active", label: "HTTPS TLS" },
-            {
-              from: "caddy",
-              to: "crowdsec",
-              tone: crowdsecHopTone,
-              label: toggles.crowdsecEnabled ? "IPS Allow" : "IPS Bypassed",
-            },
-            { from: "caddy", to: "authelia", tone: "active", label: "forward_auth 2FA" },
-            { from: "authelia", to: "forgejo", tone: "active", label: "Authenticated Git" },
-          ],
-          statusOverrides: {
-            "remote-client": "active",
-            "router-nat": "active",
-            netbird: "active",
-            adguard: "active",
-            caddy: "active",
-            crowdsec: crowdsecStatus,
-            authelia: "active",
-            forgejo: "active",
-          },
-          noteOverrides: {
-            forgejo: "Served private Git request inside rootless Podman Quadlet.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: toggles.pi5Enabled ? "Host + Pi 5 Monitoring" : "Host Monitoring Active",
-        },
+        ),
+        st(
+          "Authelia 2FA forward_auth",
+          "Caddy verifies session and 2FA against the rootless Authelia Quadlet before forwarding to Forgejo.",
+          "authelia",
+          chain.slice(0, 6),
+          activeOf(chain.slice(0, 6), csOff),
+          { authelia: "2FA verified (HTTP 200 forward_auth)." },
+        ),
+        st(
+          "Rootless Forgejo serves request",
+          "Authenticated HTTPS reaches unprivileged Forgejo while host networking stays isolated.",
+          "forgejo",
+          chain,
+          activeOf(chain, csOff),
+          { forgejo: "Served private Git request inside rootless Podman Quadlet." },
+        ),
       ],
     };
   }
 
-  if (scenarioId === "crowdsec-block") {
-    if (toggles.crowdsecEnabled) {
+  if (id === "crowdsec-block") {
+    const pre = hops("fault", "remote-client>router-nat", "router-nat>netbird");
+    if (t.crowdsecEnabled) {
+      const sh: StatusMap = { authelia: "shielded", forgejo: "shielded" };
       return {
         outcomeBadge: "DROPPED AT CADDY · 403 BAN",
         outcomeTone: "ok",
         verdict:
-          "CrowdSec detects repeated probes in Caddy logs and drops the source at the proxy before requests ever touch Authelia or Forgejo.",
+          "CrowdSec spots repeated probes in Caddy logs and drops the source with HTTP 403 before requests hit Authelia or Forgejo.",
         ingressSummary: "Probe Dropped at Caddy",
         telemetryNotice: null,
         steps: [
-          {
-            title: "Repeated probe burst hits Caddy",
-            summary:
-              "A noisy client fires repeated credential probes and path scans through the mesh toward Caddy.",
-            focusNodeId: "caddy",
-            activeHops: [
-              { from: "remote-client", to: "router-nat", tone: "fault", label: "Probe burst" },
-              { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-              { from: "netbird", to: "caddy", tone: "fault", label: "401/404 scan" },
-            ],
-            statusOverrides: {
-              "remote-client": "faulted",
-              netbird: "active",
-              caddy: "active",
-              authelia: "shielded",
-              forgejo: "shielded",
-            },
-            noteOverrides: {
-              "remote-client": "Simulating repeated credential probes and path enumeration.",
-              caddy: "Access log records rapid 401/404 burst from probe source.",
-            },
-            ssdFillPct: defaultSsdPct,
-            ssdUsedLabel: defaultSsdLabel,
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "CrowdSec Parsing Logs",
-          },
-          {
-            title: "CrowdSec evaluates behavior decision",
-            summary:
-              "Native systemd CrowdSec parses the Caddy access stream, matches its brute-force scenario, and pushes a ban decision to the Caddy bouncer.",
-            focusNodeId: "crowdsec",
-            activeHops: [
-              { from: "remote-client", to: "router-nat", tone: "fault", label: "Probe burst" },
-              { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-              { from: "netbird", to: "caddy", tone: "fault", label: "401/404 scan" },
-              { from: "caddy", to: "crowdsec", tone: "blocked", label: "Decision: BAN" },
-            ],
-            statusOverrides: {
+          st(
+            "Repeated probe burst hits Caddy",
+            "A noisy client fires repeated credential probes and path scans toward Caddy.",
+            "caddy",
+            [...pre, ...hops("fault", "netbird>caddy")],
+            { "remote-client": "faulted", netbird: "active", caddy: "active", ...sh },
+            { caddy: "Access log sees rapid 401/404s." },
+            { alert: "CrowdSec Parsing Logs" },
+          ),
+          st(
+            "CrowdSec issues ban decision",
+            "Native CrowdSec matches its brute-force scenario and pushes an active ban to Caddy.",
+            "crowdsec",
+            [...pre, ...hops("fault", "netbird>caddy"), ...hops("blocked", "caddy>crowdsec")],
+            {
               "remote-client": "faulted",
               netbird: "active",
               caddy: "blocked",
               crowdsec: "blocked",
-              authelia: "shielded",
-              forgejo: "shielded",
+              ...sh,
             },
-            noteOverrides: {
-              crowdsec: "Brute-force threshold exceeded; active ban pushed to Caddy bouncer.",
-              caddy: "Bouncer armed to reject subsequent requests from source.",
-            },
-            ssdFillPct: defaultSsdPct,
-            ssdUsedLabel: defaultSsdLabel,
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "CrowdSec Ban Issued",
-          },
-          {
-            title: "Traffic dropped before Authelia & Forgejo",
-            summary:
-              "Caddy immediately returns HTTP 403 at the host edge. Authelia and Forgejo stay shielded with zero auth-database churn, and the ban event logs inside the journald cap.",
-            focusNodeId: "crowdsec",
-            activeHops: [
-              { from: "remote-client", to: "router-nat", tone: "fault", label: "Blocked source" },
-              { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-              { from: "netbird", to: "caddy", tone: "blocked", label: "HTTP 403 Drop" },
-              { from: "caddy", to: "crowdsec", tone: "blocked", label: "Active 403 Ban" },
-            ],
-            statusOverrides: {
+            { crowdsec: "Threshold exceeded; ban pushed to Caddy.", caddy: "Bouncer armed." },
+            { alert: "CrowdSec Ban Issued" },
+          ),
+          st(
+            "Traffic dropped before Authelia & Forgejo",
+            "Caddy returns HTTP 403 at the host edge; Authelia and Forgejo stay shielded with zero auth load.",
+            "crowdsec",
+            [...pre, ...hops("blocked", "netbird>caddy", "caddy>crowdsec")],
+            {
               "remote-client": "blocked",
-              netbird: "healthy",
               caddy: "blocked",
               crowdsec: "blocked",
-              authelia: "shielded",
-              forgejo: "shielded",
               journald: "active",
+              ...sh,
             },
-            noteOverrides: {
-              caddy: "Dropped probe at reverse proxy (HTTP 403) before forward_auth.",
-              crowdsec: "Ban enforced; downstream containers never saw the probe burst.",
-              authelia: "Shielded by CrowdSec bouncer; zero login load from probe.",
-              forgejo: "Shielded by CrowdSec bouncer; untouched by probe traffic.",
-              journald: toggles.journaldCapped
-                ? "Ban recorded safely inside the 200M journal cap."
-                : "Ban recorded (uncapped journal mode).",
+            {
+              caddy: "Dropped probe (HTTP 403).",
+              crowdsec: "Ban enforced; apps shielded.",
+              authelia: "Shielded; zero login load.",
+              forgejo: "Shielded from probe burst.",
             },
-            ssdFillPct: defaultSsdPct,
-            ssdUsedLabel: defaultSsdLabel,
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "Ban Logged · Apps Shielded",
-          },
+            { alert: "Ban Logged · Shielded" },
+          ),
         ],
       };
     }
-
+    const off: StatusMap = { "remote-client": "faulted", caddy: "active", crowdsec: "bypassed" };
     return {
       outcomeBadge: "UNFILTERED · REACHES AUTHELIA",
       outcomeTone: "warn",
@@ -553,543 +372,301 @@ function buildScenarioSpecs(
       ingressSummary: "CrowdSec Off (Unfiltered)",
       telemetryNotice: null,
       steps: [
-        {
-          title: "Probe burst passes Caddy unfiltered",
-          summary:
-            "Repeated credential probes arrive at Caddy while the CrowdSec bouncer is disabled, so no early drop occurs at the host proxy.",
-          focusNodeId: "crowdsec",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "fault", label: "Probe burst" },
-            { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-            { from: "netbird", to: "caddy", tone: "fault", label: "No IPS filter" },
-            { from: "caddy", to: "crowdsec", tone: "fault", label: "Bypassed" },
-          ],
-          statusOverrides: {
-            "remote-client": "faulted",
-            netbird: "active",
-            caddy: "active",
-            crowdsec: "bypassed",
+        st(
+          "Probe burst passes Caddy unfiltered",
+          "Probes arrive at Caddy while CrowdSec is disabled, so no early drop occurs.",
+          "crowdsec",
+          [...pre, ...hops("fault", "netbird>caddy", "caddy>crowdsec")],
+          { ...off, netbird: "active" },
+          {
+            crowdsec: "Disabled: bouncer cannot drop probes.",
+            caddy: "Forwarding unfiltered probes.",
           },
-          noteOverrides: {
-            crowdsec: "Disabled: bouncer is off and cannot drop abusive sources.",
-            caddy: "Forwarding unthrottled probe requests toward Authelia.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "IPS Bypassed (Exposed)",
-        },
-        {
-          title: "Authelia absorbs raw login probes",
-          summary:
-            "Without CrowdSec filtering at Caddy, every probe hits Authelia forward_auth directly, adding load to the authentication endpoint.",
-          focusNodeId: "authelia",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "fault", label: "Probe burst" },
-            { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-            { from: "netbird", to: "caddy", tone: "fault", label: "Unfiltered" },
-            { from: "caddy", to: "authelia", tone: "fault", label: "Direct auth hits" },
-          ],
-          statusOverrides: {
-            "remote-client": "faulted",
-            caddy: "active",
-            crowdsec: "bypassed",
-            authelia: "faulted",
-          },
-          noteOverrides: {
-            authelia:
-              "Absorbing repeated login attempts that CrowdSec would have dropped at Caddy.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Auth Layer Absorbing Probes",
-        },
-        {
-          title: "Workload boundary exposed to probe noise",
-          summary:
-            "Authelia still enforces 2FA, but both Authelia and the Forgejo boundary remain exposed to repeated automated traffic until CrowdSec is re-enabled.",
-          focusNodeId: "forgejo",
-          activeHops: [
-            { from: "remote-client", to: "router-nat", tone: "fault", label: "Probe burst" },
-            { from: "router-nat", to: "netbird", tone: "fault", label: "Mesh ingress" },
-            { from: "netbird", to: "caddy", tone: "fault", label: "Unfiltered" },
-            { from: "caddy", to: "authelia", tone: "fault", label: "Repeated 401s" },
-            { from: "authelia", to: "forgejo", tone: "fault", label: "Exposed boundary" },
-          ],
-          statusOverrides: {
-            "remote-client": "faulted",
-            caddy: "active",
-            crowdsec: "bypassed",
-            authelia: "faulted",
-            forgejo: "faulted",
-          },
-          noteOverrides: {
-            authelia: "Enforcing 2FA, but handling unfiltered brute-force traffic.",
-            forgejo: "Exposed to upstream proxy/auth retries with CrowdSec turned off.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Re-Enable CrowdSec Recommended",
-        },
+          { alert: "IPS Bypassed (Exposed)" },
+        ),
+        st(
+          "Authelia absorbs raw login probes",
+          "Every probe hits Authelia forward_auth directly, adding brute-force load to auth.",
+          "authelia",
+          [...pre, ...hops("fault", "netbird>caddy", "caddy>authelia")],
+          { ...off, authelia: "faulted" },
+          { authelia: "Absorbing login probes that CrowdSec would have dropped." },
+          { alert: "Auth Layer Exposed" },
+        ),
+        st(
+          "Workload boundary exposed to probe noise",
+          "Authelia still enforces 2FA, but Authelia and Forgejo stay exposed until CrowdSec is re-enabled.",
+          "forgejo",
+          [...pre, ...hops("fault", "netbird>caddy", "caddy>authelia", "authelia>forgejo")],
+          { ...off, authelia: "faulted", forgejo: "faulted" },
+          { authelia: "Handling unfiltered retries.", forgejo: "Boundary exposed to probe noise." },
+          { alert: "Re-Enable CrowdSec" },
+        ),
       ],
     };
   }
 
-  if (scenarioId === "container-rollback") {
-    const coreHealthyNotes = setManyNotes(
-      hostCoreIds,
-      `Isolated on ${hostCoreLabel}; unaffected by rootless container failure.`,
-    );
-
+  if (id === "container-rollback") {
+    const coreNotes = fill(coreIds, `Isolated on ${hostLabel}; unaffected by container fault.`);
+    const coreOk: StatusMap = { ...fill(coreIds, "healthy" as NodeVisualStatus), ...csOff };
     return {
       outcomeBadge: "QUADLET ROLLED BACK · CORE UP",
       outcomeTone: "ok",
       verdict:
-        "A faulty Forgejo image stays contained inside rootless Podman. Native systemd networking, DNS, Caddy, CrowdSec, and SSH never drop while podman-auto-update rolls Forgejo back.",
-      ingressSummary: "0 Open Ports · SSH & VPN Up",
+        "A faulty Forgejo image stays contained inside rootless Podman. Native systemd networking, DNS, Caddy, CrowdSec, and SSH stay up while podman-auto-update rolls back.",
+      ingressSummary: "0 Open Ports · SSH Up",
       telemetryNotice: null,
       steps: [
-        {
-          title: "Bad Forgejo container update fails health check",
-          summary:
-            "An automated image update faults rootless Forgejo inside the Podman Quadlets layer and crashes on startup.",
-          focusNodeId: "forgejo",
-          activeHops: [{ from: "caddy", to: "forgejo", tone: "fault", label: "502 unhealthy" }],
-          statusOverrides: {
-            ...setMany(hostCoreIds, "healthy"),
-            ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-            forgejo: "faulted",
-            caddy: "active",
+        st(
+          "Bad Forgejo update fails health check",
+          "An automated image update faults rootless Forgejo inside Podman and crashes on startup.",
+          "forgejo",
+          hops("fault", "caddy>forgejo"),
+          { ...coreOk, forgejo: "faulted", caddy: "active" },
+          {
+            ...coreNotes,
+            forgejo: "New image failed readiness check.",
+            caddy: "502 for Forgejo only.",
           },
-          noteOverrides: {
-            ...coreHealthyNotes,
-            forgejo: "New container image failed readiness check inside rootless Podman.",
-            caddy: "Returning 502 for Forgejo only; all other routes and host access stay online.",
+          { alert: "Quadlet Health Failed" },
+        ),
+        st(
+          "Host core stays isolated and reachable",
+          `NetBird, AdGuard Home, Caddy, CrowdSec, and SSH stay live on ${hostLabel} while crash logs route to journald.`,
+          "netbird",
+          hops("active", "forgejo>journald", "router-nat>netbird"),
+          { ...coreOk, netbird: "active", journald: "active", forgejo: "faulted" },
+          {
+            ...coreNotes,
+            netbird: "WireGuard and SSH stay reachable.",
+            journald: t.journaldCapped
+              ? "Crash logged inside 200M cap."
+              : "Crash logged (uncapped).",
           },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Quadlet Health Check Failed",
-        },
-        {
-          title: "Native systemd core stays isolated and reachable",
-          summary: `Because NetBird, AdGuard Home, Caddy, CrowdSec, and SSH run on ${hostCoreLabel} instead of inside Podman, remote admin access stays unbroken and crash logs route to journald.`,
-          focusNodeId: "netbird",
-          activeHops: [
-            { from: "forgejo", to: "journald", tone: "active", label: "Container logs" },
-            { from: "router-nat", to: "netbird", tone: "active", label: "SSH / VPN intact" },
-          ],
-          statusOverrides: {
-            ...setMany(hostCoreIds, "healthy"),
-            ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-            netbird: "active",
-            journald: "active",
-            forgejo: "faulted",
-          },
-          noteOverrides: {
-            ...coreHealthyNotes,
-            netbird: "Remote WireGuard and SSH stay fully reachable during container failure.",
-            journald: toggles.journaldCapped
-              ? "Captured Forgejo crash output inside the 200M host log cap."
-              : "Captured Forgejo crash output (uncapped journal).",
-            forgejo: "Isolated fault; waiting for podman-auto-update rollback.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Core Intact · Crash Logged",
-        },
-        {
-          title: "podman-auto-update rolls image back",
-          summary:
-            "systemd triggers podman-auto-update rollback to the previous known-good digest without manual intervention or host reboot.",
-          focusNodeId: "forgejo",
-          activeHops: [
-            { from: "journald", to: "forgejo", tone: "recovery", label: "Quadlet rollback" },
-          ],
-          statusOverrides: {
-            ...setMany(hostCoreIds, "healthy"),
-            ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-            forgejo: "recovering",
-          },
-          noteOverrides: {
-            ...coreHealthyNotes,
-            forgejo: "Rolling back rootless Podman Quadlet to previous verified image digest.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Rollback In Progress",
-        },
-        {
-          title: "Forgejo restored behind Caddy & Authelia",
-          summary:
-            "The rolled-back Forgejo container passes health checks and resumes serving private Git traffic behind Caddy and Authelia.",
-          focusNodeId: "forgejo",
-          activeHops: [
-            { from: "caddy", to: "authelia", tone: "recovery", label: "forward_auth OK" },
-            { from: "authelia", to: "forgejo", tone: "recovery", label: "Service restored" },
-          ],
-          statusOverrides: {
-            ...setMany(hostCoreIds, "healthy"),
-            ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-            caddy: "active",
-            authelia: "active",
-            forgejo: "healthy",
-          },
-          noteOverrides: {
-            ...coreHealthyNotes,
-            forgejo: "Healthy on rolled-back image; zero host networking downtime occurred.",
-          },
-          ssdFillPct: defaultSsdPct,
-          ssdUsedLabel: defaultSsdLabel,
-          hostCoreSummary: hostHealthyLabel,
-          alertSummary: "Recovered · Zero Core Downtime",
-        },
+          { alert: "Core Intact · Logged" },
+        ),
+        st(
+          "podman-auto-update rolls image back",
+          "systemd triggers automatic rollback to the previous verified image digest with no host reboot.",
+          "forgejo",
+          hops("recovery", "journald>forgejo"),
+          { ...coreOk, forgejo: "recovering" },
+          { ...coreNotes, forgejo: "Rolling back rootless Quadlet to previous digest." },
+          { alert: "Rollback In Progress" },
+        ),
+        st(
+          "Forgejo restored behind Caddy & Authelia",
+          "The rolled-back Forgejo container passes health checks and resumes private Git traffic.",
+          "forgejo",
+          hops("recovery", "caddy>authelia", "authelia>forgejo"),
+          { ...coreOk, caddy: "active", authelia: "active", forgejo: "healthy" },
+          { ...coreNotes, forgejo: "Healthy on rolled-back image; zero host downtime." },
+          { alert: "Recovered · Core Up" },
+        ),
       ],
     };
   }
 
-  if (scenarioId === "log-flood") {
-    const modelNotice =
-      "Deterministic failure model only: PCIe AER / ASPM root cause and live EliteBook SSD metrics remain TBD until measured post-install.";
-
-    if (toggles.journaldCapped) {
+  if (id === "log-flood") {
+    const notice =
+      "Deterministic model: PCIe AER / ASPM root cause and live EliteBook SSD metrics remain TBD post-install.";
+    if (t.journaldCapped) {
       return {
         outcomeBadge: "CLAMPED AT 200 MB · HOST LIVE",
         outcomeTone: "ok",
         verdict:
-          "With SystemMaxUse=200M enforced, a modeled runaway PCIe AER log flood rotates cleanly at 200 MB (0.04% of the 512 GB SSD) so SSH, NetBird, and workloads stay live.",
-        ingressSummary: "0 Open Ports · SSH Available",
-        telemetryNotice: modelNotice,
+          "With SystemMaxUse=200M, a modeled PCIe AER log flood rotates cleanly at 200 MB (0.04% of the 512 GB SSD) so SSH, NetBird, and workloads stay live.",
+        ingressSummary: "0 Open Ports · SSH Live",
+        telemetryNotice: notice,
         steps: [
-          {
-            title: "Modeled PCIe AER error storm begins",
-            summary:
-              "Repeated kernel error messages surge into journald at high frequency (modeled scenario based on the unconfirmed EliteBook ASPM hypothesis).",
-            focusNodeId: "journald",
-            activeHops: [
-              { from: "journald", to: "beszel", tone: "active", label: "Log write spike" },
-            ],
-            statusOverrides: {
-              journald: "active",
-              beszel: "active",
-            },
-            noteOverrides: {
-              journald: "High-rate kernel log flood entering systemd-journald.",
-              beszel: "Host agent continues reporting disk usage safely.",
-            },
-            ssdFillPct: 12,
-            ssdUsedLabel: "145 MB / 200 MB Cap",
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "Log Spike Detected",
-          },
-          {
-            title: "journald enforces 200M ceiling",
-            summary:
-              "SystemMaxUse=200M rotates oldest journal segments as new errors arrive, clamping total log footprint at 200 MB on the 512 GB LUKS SSD.",
-            focusNodeId: "journald",
-            activeHops: [
-              { from: "journald", to: "restic", tone: "recovery", label: "200M rotation cap" },
-            ],
-            statusOverrides: {
-              journald: "recovering",
-              restic: "healthy",
-            },
-            noteOverrides: {
-              journald: "Clamped at 200 MB (0.04% of 512 GB SSD); old segments rotated.",
-              restic: "Free disk space preserved; backup snapshots unaffected.",
-            },
-            ssdFillPct: 16,
-            ssdUsedLabel: "200 MB / 512 GB (Clamped)",
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "200M Ceiling Holding",
-          },
-          {
-            title: "Host stays responsive for dmesg triage",
-            summary:
-              "Because the single SSD never fills, NetBird, SSH, Caddy, and all rootless Podman Quadlets stay healthy so dmesg and journalctl can isolate pcie_aspm=off vs. pci=noaer.",
-            focusNodeId: "netbird",
-            activeHops: [
-              { from: "remote-client", to: "router-nat", tone: "recovery", label: "SSH triage" },
-              { from: "router-nat", to: "netbird", tone: "recovery", label: "Host reachable" },
-              { from: "netbird", to: "journald", tone: "recovery", label: "journalctl inspect" },
-            ],
-            statusOverrides: {
-              ...setMany(hostCoreIds, "healthy"),
-              ...setMany(workloadIds, "healthy"),
-              ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-              netbird: "active",
-              journald: "recovering",
-            },
-            noteOverrides: {
-              journald: "Clamped safely at 200 MB; zero filesystem exhaustion.",
-              netbird: "Remote SSH over WireGuard stays live for kernel flag triage.",
-            },
-            ssdFillPct: 16,
-            ssdUsedLabel: "200 MB / 512 GB (Clamped)",
-            hostCoreSummary: hostHealthyLabel,
-            alertSummary: "Host Healthy · Triage Ready",
-          },
+          st(
+            "Modeled PCIe AER error storm begins",
+            "Repeated kernel error messages surge into journald (modeled from the unconfirmed ASPM hypothesis).",
+            "journald",
+            hops("active", "journald>beszel"),
+            { journald: "active", beszel: "active" },
+            { journald: "High-rate kernel flood entering journald." },
+            { ssdPct: 12, ssdLabel: "145 MB / 200 MB Cap", alert: "Log Spike Detected" },
+          ),
+          st(
+            "journald enforces 200M ceiling",
+            "SystemMaxUse=200M rotates oldest segments, clamping total log footprint at 200 MB.",
+            "journald",
+            hops("recovery", "journald>restic"),
+            { journald: "recovering", restic: "healthy" },
+            { journald: "Clamped at 200 MB (0.04% of 512 GB SSD)." },
+            { ssdPct: 16, ssdLabel: "200 MB / 512 GB Cap", alert: "200M Ceiling Holding" },
+          ),
+          st(
+            "Host stays live for dmesg triage",
+            "Because the SSD never fills, NetBird and SSH stay live to test pcie_aspm=off vs. pci=noaer.",
+            "netbird",
+            hops("recovery", "remote-client>router-nat", "router-nat>netbird", "netbird>journald"),
+            { ...allHost("healthy"), ...csOff, netbird: "active", journald: "recovering" },
+            { journald: "Clamped safely at 200 MB.", netbird: "SSH live for kernel triage." },
+            { ssdPct: 16, ssdLabel: "200 MB / 512 GB Cap", alert: "Host Live · Triage OK" },
+          ),
         ],
       };
     }
-
+    const [fSt, fNotes] = hostDown(
+      "frozen",
+      "Frozen after modeled 100% SSD exhaustion; hard reboot required.",
+      "Frozen with host filesystem at 100% fill.",
+      ["alerting", "External Pi 5 detects missed probes and fires an ntfy alert."],
+    );
     return {
       outcomeBadge: "100% SSD FILL · HOST FREEZE",
       outcomeTone: "danger",
       verdict:
-        "With journald uncapped, the modeled log flood exhausts the single 512 GB LUKS SSD to 100%, freezing host services and containers until a hard reboot.",
-      ingressSummary: "Unreachable (Host Frozen)",
-      telemetryNotice: modelNotice,
+        "With journald uncapped, the modeled log flood fills the 512 GB LUKS SSD to 100%, freezing host services and containers until a hard reboot.",
+      ingressSummary: "Unreachable (Frozen)",
+      telemetryNotice: notice,
       steps: [
-        {
-          title: "Modeled log flood grows unchecked",
-          summary:
-            "Without a 200M journald cap, runaway kernel error writes expand continuously across the shared 512 GB root filesystem.",
-          focusNodeId: "journald",
-          activeHops: [
-            { from: "journald", to: "restic", tone: "fault", label: "Unbounded writes" },
-          ],
-          statusOverrides: {
-            journald: "faulted",
-            beszel: "active",
+        st(
+          "Modeled log flood grows unchecked",
+          "Without a 200M cap, runaway kernel error writes expand across the 512 GB root filesystem.",
+          "journald",
+          hops("fault", "journald>restic"),
+          { journald: "faulted", beszel: "active" },
+          { journald: "No cap configured; simulated journal climbing fast." },
+          {
+            ssdPct: 68,
+            ssdLabel: "348 / 512 GB (Model)",
+            host: "Degraded (High I/O)",
+            alert: "Disk Pressure Rising",
           },
-          noteOverrides: {
-            journald: "No cap configured; simulated journal growth climbing rapidly.",
-          },
-          ssdFillPct: 68,
-          ssdUsedLabel: "348 GB / 512 GB (Modeled)",
-          hostCoreSummary: "Degraded (High Disk I/O)",
-          alertSummary: "Disk Pressure Rising",
-        },
-        {
-          title: "Shared 512 GB LUKS SSD hits 100%",
-          summary:
-            "Simulated disk usage reaches 100% full. Databases, Podman Quadlets, and systemd state files fail writes simultaneously.",
-          focusNodeId: "journald",
-          activeHops: [
-            { from: "journald", to: "caddy", tone: "fault", label: "ENOSPC" },
-            { from: "journald", to: "authelia", tone: "fault", label: "SQLite write fail" },
-          ],
-          statusOverrides: {
-            ...setMany(workloadIds, "faulted"),
+        ),
+        st(
+          "Shared 512 GB LUKS SSD hits 100%",
+          "Simulated disk hits 100%. SQLite, Podman Quadlets, and systemd state files fail writes.",
+          "journald",
+          hops("fault", "journald>caddy", "journald>authelia"),
+          {
+            ...fill(workIds, "faulted" as NodeVisualStatus),
             journald: "frozen",
             caddy: "faulted",
             restic: "faulted",
           },
-          noteOverrides: {
-            journald: "Modeled 512 GB SSD reached 100%; filesystem writes failing.",
-            authelia: "SQLite writes blocked by full root partition.",
+          { journald: "Modeled 512 GB SSD at 100%; writes failing.", authelia: "SQLite blocked." },
+          {
+            ssdPct: 100,
+            ssdLabel: "512 / 512 GB (100%)",
+            host: "Failing (ENOSPC)",
+            alert: "Write Failures",
           },
-          ssdFillPct: 100,
-          ssdUsedLabel: "512 GB / 512 GB (100% Full)",
-          hostCoreSummary: "Failing (ENOSPC)",
-          alertSummary: "Write Failures Across Host",
-        },
-        {
-          title: "Host freeze requires hard reboot",
-          summary:
-            "The EliteBook locks up across both systemd core and Podman workloads. Recovering requires a hard power cycle, which then stalls at the LUKS passphrase prompt.",
-          focusNodeId: "journald",
-          activeHops: toggles.pi5Enabled
-            ? [
-                { from: "pi5-monitor", to: "netbird", tone: "alert", label: "Probe timeout" },
-                { from: "pi5-monitor", to: "ntfy", tone: "alert", label: "External ntfy alert" },
-              ]
-            : [
-                {
-                  from: "remote-client",
-                  to: "router-nat",
-                  tone: "fault",
-                  label: "Host unreachable",
-                },
-              ],
-          statusOverrides: {
-            ...setMany(hostCoreIds, "frozen"),
-            ...setMany(workloadIds, "frozen"),
-            ...(toggles.pi5Enabled ? { "pi5-monitor": "alerting" } : {}),
+        ),
+        st(
+          "Host freeze requires hard reboot",
+          "Both systemd core and Podman workloads lock up; recovery requires a hard reboot that stalls at LUKS.",
+          "journald",
+          t.pi5Enabled
+            ? hops("alert", "pi5-monitor>netbird", "pi5-monitor>ntfy")
+            : hops("fault", "remote-client>router-nat"),
+          fSt,
+          fNotes,
+          {
+            ssdPct: 100,
+            ssdLabel: "512 GB (100% Freeze)",
+            host: "Frozen (Hard Reboot)",
+            alert: t.pi5Enabled ? "Pi 5 -> ntfy Sent" : "Silent (Host Frozen)",
           },
-          noteOverrides: {
-            ...setManyNotes(
-              hostCoreIds,
-              "Frozen after modeled 100% SSD exhaustion; hard reboot required.",
-            ),
-            ...setManyNotes(workloadIds, "Frozen with host filesystem at 100% fill."),
-            ...(toggles.pi5Enabled
-              ? {
-                  "pi5-monitor":
-                    "External Pi 5 detects missed EliteBook probes and fires an ntfy alert.",
-                }
-              : {}),
-          },
-          ssdFillPct: 100,
-          ssdUsedLabel: "512 GB / 512 GB (100% Freeze)",
-          hostCoreSummary: "Host Frozen (Hard Reboot)",
-          alertSummary: toggles.pi5Enabled ? "Pi 5 -> ntfy Alert Sent" : "Silent (Host Frozen)",
-        },
+        ),
       ],
     };
   }
 
   // Scenario 5: power-luks
-  const hostMonitoringNames = ["Beszel", "Uptime Kuma", "ntfy"].filter((label) => {
-    if (label === "Beszel") return config.services.some((s) => s.id === "beszel");
-    if (label === "Uptime Kuma") return config.services.some((s) => s.id === "uptime-kuma");
-    return config.services.some((s) => s.id === "ntfy");
-  });
-  const localMonitorPhrase =
-    hostMonitoringNames.length > 0 ? hostMonitoringNames.join(", ") : "host-local monitors";
-
-  const luksNotice =
-    "Modeled outage sequence: actual EliteBook battery runtime under load remains TBD until measured post-install.";
+  const localPhrase =
+    (
+      [
+        ["beszel", "Beszel"],
+        ["uptime-kuma", "Uptime Kuma"],
+        ["ntfy", "ntfy"],
+      ] as const
+    )
+      .filter(([sid]) => config.services.some((s) => s.id === sid))
+      .map(([, name]) => name)
+      .join(", ") || "host-local monitors";
+  const [offSt, offNotes] = hostDown(
+    "offline",
+    "Powered down after prolonged outage exceeded battery hold.",
+    "Containers stopped cleanly during battery shutdown.",
+    ["active", "External Pi 5 notes missed heartbeat from EliteBook."],
+  );
+  const [lockSt, lockNotes] = hostDown(
+    "locked",
+    "Locked at pre-boot LUKS prompt; systemd has not started.",
+    "Locked at pre-boot LUKS prompt; Podman cannot boot.",
+    ["active", "Consecutive WireGuard health probes timed out."],
+  );
+  const [endSt, endNotes] = hostDown(
+    "locked",
+    "Waiting at LUKS passphrase prompt (needs local/KVM unlock).",
+    t.pi5Enabled
+      ? "Stopped at LUKS; external Pi 5 notified operator."
+      : "Offline with host; single-node monitors stay silent.",
+    ["alerting", "External probes detected missed heartbeats and fired an ntfy alert."],
+  );
 
   return {
-    outcomeBadge: toggles.pi5Enabled
-      ? "LUKS STALL · PI 5 NTFY ALERT"
-      : "LUKS STALL · ALERTS SILENT",
-    outcomeTone: toggles.pi5Enabled ? "warn" : "danger",
-    verdict: toggles.pi5Enabled
-      ? "The 80%-capped battery rides out short cuts, then a prolonged outage stalls at the LUKS prompt. The planned Pi 5 detects the silent host over WireGuard and fires an external ntfy alert."
-      : `The 80%-capped battery rides out short cuts, then a prolonged outage stalls at the LUKS prompt. Because ${localMonitorPhrase} died on the same laptop, alerts go completely silent.`,
-    ingressSummary: "Stalled at Pre-Boot LUKS",
-    telemetryNotice: luksNotice,
+    outcomeBadge: t.pi5Enabled ? "LUKS STALL · PI 5 NTFY ALERT" : "LUKS STALL · ALERTS SILENT",
+    outcomeTone: t.pi5Enabled ? "warn" : "danger",
+    verdict: t.pi5Enabled
+      ? "The 80%-capped battery rides out short cuts, then a long outage stalls at LUKS. Planned Pi 5 detects the stall and fires an external ntfy alert."
+      : `The 80%-capped battery rides out short cuts, then a long outage stalls at LUKS. Because ${localPhrase} died on the same laptop, alerts go silent.`,
+    ingressSummary: "Stalled at LUKS",
+    telemetryNotice:
+      "Modeled outage sequence: EliteBook battery hold time under load remains TBD post-install.",
     steps: [
-      {
-        title: "Wall AC power cut; 80%-capped battery engages",
-        summary:
-          "Mains power drops. The HP EliteBook internal battery (capped at 80% in BIOS to reduce cell wear) takes over seamlessly with zero service interruption.",
-        focusNodeId: "netbird",
-        activeHops: [
-          { from: "router-nat", to: "netbird", tone: "active", label: "On battery" },
-          { from: "caddy", to: "forgejo", tone: "active", label: "Services online" },
-        ],
-        statusOverrides: {
-          ...setMany(hostCoreIds, "healthy"),
-          ...setMany(workloadIds, "healthy"),
-          ...(toggles.crowdsecEnabled ? {} : { crowdsec: "bypassed" }),
-          netbird: "active",
+      st(
+        "AC cut; 80%-capped battery engages",
+        "Mains drops; the internal battery (80% BIOS cap) absorbs short outages with zero service drop.",
+        "netbird",
+        hops("active", "router-nat>netbird", "caddy>forgejo"),
+        { ...allHost("healthy"), ...csOff, netbird: "active" },
+        { netbird: "Short outage absorbed by internal 80%-capped battery." },
+        { host: `${hostOk} · Battery`, alert: "Battery Ride-Through" },
+      ),
+      st(
+        "Long outage drains battery",
+        "Extended power loss empties the battery; host shuts down cleanly before AC returns.",
+        "journald",
+        hops("fault", "remote-client>router-nat"),
+        offSt,
+        offNotes,
+        { host: "Powered Down", alert: t.pi5Enabled ? "Pi 5 Checking Host" : "Host Going Dark" },
+      ),
+      st(
+        "Reboot halts at LUKS prompt",
+        "AC returns, but Debian 13.8 halts at pre-boot LUKS unlock; systemd and Podman cannot start yet.",
+        "caddy",
+        hops("fault", "remote-client>router-nat"),
+        lockSt,
+        lockNotes,
+        {
+          host: "Locked (LUKS)",
+          alert: t.pi5Enabled ? "Heartbeat Timeout" : "Local Monitors Down",
         },
-        noteOverrides: {
-          netbird: "Short outage absorbed by internal 80%-capped laptop battery.",
+      ),
+      st(
+        t.pi5Enabled
+          ? "Planned Pi 5 fires external ntfy alert"
+          : "Single-node blind spot: alerts silent",
+        t.pi5Enabled
+          ? "Independent Pi 5 (16 GB) detects the stalled EliteBook over WireGuard and fires an external ntfy alert."
+          : `Because ${localPhrase} run on the same EliteBook, monitoring died with the host and no alert fires.`,
+        t.pi5Enabled ? "pi5-monitor" : "ntfy",
+        t.pi5Enabled
+          ? hops("alert", "pi5-monitor>netbird", "pi5-monitor>ntfy")
+          : hops("fault", "remote-client>router-nat"),
+        endSt,
+        endNotes,
+        {
+          host: "Locked (LUKS)",
+          alert: t.pi5Enabled ? "Pi 5 -> ntfy Sent" : "Silent (Blind Spot)",
         },
-        ssdFillPct: defaultSsdPct,
-        ssdUsedLabel: defaultSsdLabel,
-        hostCoreSummary: `${hostHealthyLabel} · Battery`,
-        alertSummary: "Short Outage Ride-Through",
-      },
-      {
-        title: "Prolonged outage drains battery and shuts host down",
-        summary:
-          "Extended power loss empties the battery. The host powers off cleanly; once AC returns, firmware boots only as far as full-disk encryption.",
-        focusNodeId: "journald",
-        activeHops: [
-          { from: "remote-client", to: "router-nat", tone: "fault", label: "Tunnel dropped" },
-        ],
-        statusOverrides: {
-          ...setMany(hostCoreIds, "offline"),
-          ...setMany(workloadIds, "offline"),
-          ...(toggles.pi5Enabled ? { "pi5-monitor": "active" } : {}),
-        },
-        noteOverrides: {
-          ...setManyNotes(
-            hostCoreIds,
-            "Powered down after prolonged outage exceeded battery hold.",
-          ),
-          ...setManyNotes(workloadIds, "Containers stopped cleanly during battery shutdown."),
-          ...(toggles.pi5Enabled
-            ? { "pi5-monitor": "External Pi 5 notes first missed heartbeat from EliteBook." }
-            : {}),
-        },
-        ssdFillPct: defaultSsdPct,
-        ssdUsedLabel: defaultSsdLabel,
-        hostCoreSummary: "Powered Down (Battery Empty)",
-        alertSummary: toggles.pi5Enabled ? "Pi 5 Checking Heartbeat" : "Host Going Dark",
-      },
-      {
-        title: "Reboot halts at full-disk LUKS passphrase prompt",
-        summary:
-          "Power returns, but Debian 13.8 halts at the pre-boot LUKS unlock prompt. Neither systemd networking nor rootless Podman can start without physical or future remote unlock.",
-        focusNodeId: "caddy",
-        activeHops: [
-          { from: "remote-client", to: "router-nat", tone: "fault", label: "No WireGuard peer" },
-        ],
-        statusOverrides: {
-          ...setMany(hostCoreIds, "locked"),
-          ...setMany(workloadIds, "locked"),
-          ...(toggles.pi5Enabled ? { "pi5-monitor": "active" } : {}),
-        },
-        noteOverrides: {
-          ...setManyNotes(
-            hostCoreIds,
-            "Locked at pre-boot LUKS prompt; systemd has not started yet.",
-          ),
-          ...setManyNotes(
-            workloadIds,
-            "Locked at pre-boot LUKS prompt; rootless Podman cannot boot.",
-          ),
-          ...(toggles.pi5Enabled
-            ? { "pi5-monitor": "Consecutive WireGuard health probes timed out." }
-            : {}),
-        },
-        ssdFillPct: defaultSsdPct,
-        ssdUsedLabel: defaultSsdLabel,
-        hostCoreSummary: "Locked (LUKS Prompt)",
-        alertSummary: toggles.pi5Enabled ? "Heartbeat Timeout" : "Local Monitors Offline",
-      },
-      {
-        title: toggles.pi5Enabled
-          ? "Planned Pi 5 fires external ntfy outage alert"
-          : "Single-node blind spot: alerts go silent",
-        summary: toggles.pi5Enabled
-          ? "Running independently on the same WireGuard mesh, the planned Raspberry Pi 5 (16 GB) detects the stalled EliteBook and sends an external ntfy push notification."
-          : `Because ${localMonitorPhrase} live on the same HP EliteBook, monitoring died with the host and no outage notification is ever sent.`,
-        focusNodeId: toggles.pi5Enabled ? "pi5-monitor" : "ntfy",
-        activeHops: toggles.pi5Enabled
-          ? [
-              { from: "pi5-monitor", to: "netbird", tone: "alert", label: "Host unreachable" },
-              { from: "pi5-monitor", to: "ntfy", tone: "alert", label: "External ntfy alert" },
-            ]
-          : [
-              {
-                from: "remote-client",
-                to: "router-nat",
-                tone: "fault",
-                label: "No alert received",
-              },
-            ],
-        statusOverrides: {
-          ...setMany(hostCoreIds, "locked"),
-          ...setMany(workloadIds, "locked"),
-          ...(toggles.pi5Enabled ? { "pi5-monitor": "alerting" } : {}),
-        },
-        noteOverrides: {
-          ...setManyNotes(
-            hostCoreIds,
-            "Waiting at LUKS passphrase prompt (requires local/KVM unlock).",
-          ),
-          ...setManyNotes(
-            workloadIds,
-            toggles.pi5Enabled
-              ? "Host workload stopped at LUKS; external Pi 5 notified operator."
-              : "Offline with host; single-node monitoring cannot report its own stall.",
-          ),
-          ...(toggles.pi5Enabled
-            ? {
-                "pi5-monitor":
-                  "External Prometheus/probe detected missed heartbeats and fired an ntfy alert.",
-              }
-            : {}),
-        },
-        ssdFillPct: defaultSsdPct,
-        ssdUsedLabel: defaultSsdLabel,
-        hostCoreSummary: "Locked (LUKS Prompt)",
-        alertSummary: toggles.pi5Enabled
-          ? "Pi 5 -> ntfy Alert Sent"
-          : "Silent (Single-Node Blind Spot)",
-      },
+      ),
     ],
   };
 }
@@ -1101,72 +678,57 @@ export function evaluateScenario(
   stepIndex?: number,
   selectedNodeId?: TopologyNodeId,
 ): SimulationSnapshot {
-  const scenario = SCENARIOS.find((item) => item.id === scenarioId) ?? SCENARIOS[0];
-  if (!scenario) {
-    throw new Error("SCENARIOS must contain at least one scenario definition.");
-  }
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) ?? SCENARIOS[0];
+  if (!scenario) throw new Error("SCENARIOS must contain at least one scenario.");
 
-  const presentIds = getPresentNodeIds(config);
-  const availableServiceIds = config.services.map((svc) => svc.id);
-  const fallbackNodeId: TopologyNodeId =
+  const presentIds = new Set<TopologyNodeId>([
+    ...config.boundaryNodes.map((b) => b.id),
+    ...config.services.map((s) => s.id),
+  ]);
+  const availableServiceIds = config.services.map((s) => s.id);
+  const fallbackNode: TopologyNodeId =
     availableServiceIds[0] ?? config.boundaryNodes[0]?.id ?? "remote-client";
 
-  const built = buildScenarioSpecs(scenario.id, toggles, config);
+  const built = buildScenarioSpec(scenario.id, toggles, config);
   const base = buildBaseStatuses(config, toggles);
+  const coreCount = config.services.filter((s) => s.layer === "host-core").length;
+  const defSsdPct = toggles.journaldCapped ? 4 : 8;
+  const defSsdLabel = toggles.journaldCapped ? "< 200 MB (200M Cap)" : "Uncapped (No Cap)";
+  const defHost = `Healthy (${coreCount}/${coreCount})`;
+  const defAlert = toggles.pi5Enabled ? "Host + Pi 5 Active" : "Host Monitoring";
 
   const steps: ScenarioStep[] = built.steps.map((raw, index) => {
     const nodeStatuses: Record<string, NodeVisualStatus> = { ...base.statuses };
     const nodeNotes: Record<string, string> = { ...base.notes };
-
-    for (const [id, status] of Object.entries(raw.statusOverrides)) {
-      if (status && presentIds.has(id as TopologyNodeId)) {
-        nodeStatuses[id] = status;
-      }
-    }
-
-    for (const [id, note] of Object.entries(raw.noteOverrides)) {
-      if (note && presentIds.has(id as TopologyNodeId)) {
-        nodeNotes[id] = note;
-      }
-    }
-
-    const activeHops = raw.activeHops.filter(
-      (hop) => presentIds.has(hop.from) && presentIds.has(hop.to),
-    );
-
-    const focusNodeId = presentIds.has(raw.focusNodeId) ? raw.focusNodeId : fallbackNodeId;
-
+    for (const [k, v] of Object.entries(raw.statuses))
+      if (v && presentIds.has(k as TopologyNodeId)) nodeStatuses[k] = v;
+    for (const [k, v] of Object.entries(raw.notes))
+      if (v && presentIds.has(k as TopologyNodeId)) nodeNotes[k] = v;
     return {
       index,
       title: raw.title,
       summary: raw.summary,
-      focusNodeId,
-      activeHops,
+      focusNodeId: presentIds.has(raw.focusNodeId) ? raw.focusNodeId : fallbackNode,
+      activeHops: raw.activeHops.filter((e) => presentIds.has(e.from) && presentIds.has(e.to)),
       nodeStatuses,
       nodeNotes,
-      ssdFillPct: raw.ssdFillPct,
-      ssdUsedLabel: raw.ssdUsedLabel,
-      hostCoreSummary: raw.hostCoreSummary,
-      alertSummary: raw.alertSummary,
+      ssdFillPct: raw.ssdPct ?? defSsdPct,
+      ssdUsedLabel: raw.ssdLabel ?? defSsdLabel,
+      hostCoreSummary: raw.host ?? defHost,
+      alertSummary: raw.alert ?? defAlert,
     };
   });
 
-  const lastIndex = Math.max(0, steps.length - 1);
-  const clampedStepIndex =
-    stepIndex === undefined ? lastIndex : Math.max(0, Math.min(lastIndex, Math.trunc(stepIndex)));
-  const currentStep = steps[clampedStepIndex] ?? steps[0];
-  if (!currentStep) {
-    throw new Error(`Scenario "${scenario.id}" produced zero steps.`);
-  }
-
-  const resolvedSelectedNode =
-    selectedNodeId && presentIds.has(selectedNodeId) ? selectedNodeId : currentStep.focusNodeId;
+  const last = Math.max(0, steps.length - 1);
+  const idx = stepIndex === undefined ? last : Math.max(0, Math.min(last, Math.trunc(stepIndex)));
+  const currentStep = steps[idx] ?? steps[0];
+  if (!currentStep) throw new Error(`Scenario "${scenario.id}" produced zero steps.`);
 
   return {
     scenarioId: scenario.id,
     scenario,
     toggles: { ...toggles },
-    stepIndex: clampedStepIndex,
+    stepIndex: idx,
     stepCount: steps.length,
     currentStep,
     steps,
@@ -1182,32 +744,19 @@ export function evaluateScenario(
     nodeStatuses: currentStep.nodeStatuses,
     nodeNotes: currentStep.nodeNotes,
     activeHops: currentStep.activeHops,
-    selectedNodeId: resolvedSelectedNode,
+    selectedNodeId:
+      selectedNodeId && presentIds.has(selectedNodeId) ? selectedNodeId : currentStep.focusNodeId,
     availableServiceIds,
   };
-}
-
-interface DebianServerSim {
-  getSnapshot: () => SimulationSnapshot;
-  selectScenario: (scenarioId: ScenarioId, startAtFirstStep?: boolean) => SimulationSnapshot;
-  setToggle: (key: keyof SimulationToggles, value: boolean) => SimulationSnapshot;
-  toggleOption: (key: keyof SimulationToggles) => SimulationSnapshot;
-  setStep: (stepIndex: number) => SimulationSnapshot;
-  nextStep: () => SimulationSnapshot;
-  prevStep: () => SimulationSnapshot;
-  selectNode: (nodeId: TopologyNodeId) => SimulationSnapshot;
 }
 
 export function createDebianServerSim(
   config: TopologyConfig = DEFAULT_TOPOLOGY,
   initialScenario: ScenarioId = "zero-port-request",
   initialToggles: Partial<SimulationToggles> = {},
-): DebianServerSim {
+) {
   let scenarioId: ScenarioId = initialScenario;
-  let toggles: SimulationToggles = {
-    ...DEFAULT_TOGGLES,
-    ...initialToggles,
-  };
+  let toggles: SimulationToggles = { ...DEFAULT_TOGGLES, ...initialToggles };
   let stepIndex: number | undefined;
   let selectedNodeId: TopologyNodeId | undefined;
 
@@ -1217,43 +766,31 @@ export function createDebianServerSim(
     selectedNodeId = snap.selectedNodeId;
     return snap;
   };
+  const reset = (nextStep?: number) => {
+    stepIndex = nextStep;
+    selectedNodeId = undefined;
+    return compute();
+  };
 
   return {
     getSnapshot: () => compute(),
-    selectScenario: (nextScenarioId: ScenarioId, startAtFirstStep = false) => {
-      scenarioId = nextScenarioId;
-      stepIndex = startAtFirstStep ? 0 : undefined;
-      selectedNodeId = undefined;
-      return compute();
+    selectScenario: (nextId: ScenarioId, startAtFirstStep = false) => {
+      scenarioId = nextId;
+      return reset(startAtFirstStep ? 0 : undefined);
     },
     setToggle: (key: keyof SimulationToggles, value: boolean) => {
       toggles = { ...toggles, [key]: value };
-      stepIndex = undefined;
-      selectedNodeId = undefined;
-      return compute();
+      return reset();
     },
     toggleOption: (key: keyof SimulationToggles) => {
       toggles = { ...toggles, [key]: !toggles[key] };
-      stepIndex = undefined;
-      selectedNodeId = undefined;
-      return compute();
+      return reset();
     },
-    setStep: (nextStep: number) => {
-      stepIndex = nextStep;
-      selectedNodeId = undefined;
-      return compute();
-    },
-    nextStep: () => {
-      const curr = compute();
-      stepIndex = curr.stepIndex < curr.stepCount - 1 ? curr.stepIndex + 1 : 0;
-      selectedNodeId = undefined;
-      return compute();
-    },
+    setStep: (nextStep: number) => reset(nextStep),
+    nextStep: () => reset((compute().stepIndex + 1) % compute().stepCount),
     prevStep: () => {
-      const curr = compute();
-      stepIndex = curr.stepIndex > 0 ? curr.stepIndex - 1 : curr.stepCount - 1;
-      selectedNodeId = undefined;
-      return compute();
+      const c = compute();
+      return reset(c.stepIndex > 0 ? c.stepIndex - 1 : c.stepCount - 1);
     },
     selectNode: (nodeId: TopologyNodeId) => {
       selectedNodeId = nodeId;
