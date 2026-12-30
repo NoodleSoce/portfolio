@@ -12,6 +12,10 @@ default:
 dev:
     pnpm astro dev
 
+# Fast mid-slice check (Biome + Astro typecheck); reserve `just verify` for closeout
+verify-fast:
+    pnpm biome check && pnpm astro check
+
 # Strictly read-only verification gate (never modifies tracked files)
 verify:
     pnpm biome ci .

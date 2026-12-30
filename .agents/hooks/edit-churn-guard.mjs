@@ -63,6 +63,7 @@ const absPath = path.resolve(baseDir, targetArg);
 const relPath = path.relative(REPO_ROOT, absPath) || absPath;
 
 const rawSession =
+  (typeof payload?.rootConversationId === "string" && payload.rootConversationId) ||
   (typeof payload?.conversationId === "string" && payload.conversationId) ||
   process.env.AGY_SESSION_ID ||
   "default";
@@ -91,9 +92,14 @@ try {
 }
 
 if (nextCount >= CHURN_THRESHOLD) {
-  const warning = `Edit applied to ${relPath}. [Churn guard] ${relPath} has been edited ${nextCount} times in this session — batch remaining changes into a single edit call instead of micro-patching.`;
-  process.stderr.write(`${warning}\n`);
-  process.stdout.write(`${JSON.stringify({ overwriteResult: warning })}\n`);
+  const churnNotice = `[Churn guard] ${relPath} has been edited ${nextCount} times in this session — batch remaining changes into a single edit call instead of micro-patching.`;
+  const existingResult =
+    typeof payload?.result === "string" && payload.result.trim() ? payload.result.trimEnd() : "";
+  const overwriteResult = existingResult
+    ? `${existingResult}\n${churnNotice}`
+    : `Edit applied to ${relPath}. ${churnNotice}`;
+  process.stderr.write(`${churnNotice}\n`);
+  process.stdout.write(`${JSON.stringify({ overwriteResult })}\n`);
   process.exit(0);
 }
 

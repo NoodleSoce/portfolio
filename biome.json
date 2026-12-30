@@ -57,6 +57,12 @@
   },
   "overrides": [
     {
+      "includes": [".agents/rules/*.md"],
+      "formatter": {
+        "enabled": false
+      }
+    },
+    {
       "includes": [
         "src/components/diagrams/*.astro",
         "src/components/datasheet/FirmwareSourceViewer.astro"

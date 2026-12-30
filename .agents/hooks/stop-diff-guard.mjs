@@ -87,7 +87,11 @@ if (raw.trim()) {
   }
 }
 
-if (payload?.terminationReason === "USER_CANCELED" || payload?.continuationActive === true) {
+if (
+  payload?.terminationReason === "USER_CANCELED" ||
+  payload?.continuationActive === true ||
+  payload?.fullyIdle === false
+) {
   process.stdout.write("{}\n");
   process.exit(0);
 }

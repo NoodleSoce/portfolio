@@ -1,12 +1,35 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "[ -f hooks/session-start.mjs ] && exec node hooks/session-start.mjs || exec node .agents/hooks/session-start.mjs",
+        "timeout": 10
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "run_command|execute_command|terminal|shell|bash",
         "hooks": [
           {
             "type": "command",
-            "command": "node .agents/hooks/guardrails.mjs"
+            "command": "[ -f hooks/guardrails.mjs ] && exec node hooks/guardrails.mjs || exec node .agents/hooks/guardrails.mjs",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "[ -f hooks/git-cwd-guard.mjs ] && exec node hooks/git-cwd-guard.mjs || exec node .agents/hooks/git-cwd-guard.mjs",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f hooks/guardrails.mjs ] && exec node hooks/guardrails.mjs || exec node .agents/hooks/guardrails.mjs",
+            "timeout": 10
           }
         ]
       }
@@ -24,6 +47,16 @@
             "type": "command",
             "command": "[ -f hooks/post-edit-check.mjs ] && exec node hooks/post-edit-check.mjs || exec node .agents/hooks/post-edit-check.mjs",
             "timeout": 20
+          }
+        ]
+      },
+      {
+        "matcher": "run_command|execute_command|terminal|shell|bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f hooks/command-retry-guard.mjs ] && exec node hooks/command-retry-guard.mjs || exec node .agents/hooks/command-retry-guard.mjs",
+            "timeout": 10
           }
         ]
       }

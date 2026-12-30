@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * PostToolUse (edit_file|write_file) scoped check hook for Antigravity.
- * - On .ts/.mts/.cts edits: runs local Biome check on the edited file.
+ * - On .ts/.mts/.cts/.astro/.css edits: runs local Biome check on the edited file.
  * - On .typ edits: compiles with pinned @fontsource IBM Plex fonts and short diagnostics.
  */
 import { execFileSync } from "node:child_process";
@@ -12,6 +12,13 @@ import { fileURLToPath } from "node:url";
 import { compileTypst } from "../../scripts/check-typst.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const BIOME_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".astro", ".css"]);
+
+function buildOverwriteResult(payload, message) {
+  const existingResult =
+    typeof payload?.result === "string" && payload.result.trim() ? payload.result.trimEnd() : "";
+  return existingResult ? `${existingResult}\n\n${message}` : message;
+}
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -69,7 +76,7 @@ if (!fs.existsSync(absPath)) {
 const relPath = path.relative(REPO_ROOT, absPath);
 const ext = path.extname(absPath).toLowerCase();
 
-if (ext === ".ts" || ext === ".mts" || ext === ".cts") {
+if (BIOME_EXTENSIONS.has(ext)) {
   const biomeBin = path.join(REPO_ROOT, "node_modules", ".bin", "biome");
   try {
     execFileSync(biomeBin, ["check", "--max-diagnostics=10", absPath], {
@@ -86,7 +93,10 @@ if (ext === ".ts" || ext === ".mts" || ext === ".cts") {
     process.stderr.write(`[post-edit-check] Biome failed on ${relPath}\n${snippet}\n`);
     process.stdout.write(
       `${JSON.stringify({
-        overwriteResult: `Edit applied to ${relPath}, but Biome check failed:\n${snippet}`,
+        overwriteResult: buildOverwriteResult(
+          payload,
+          `Edit applied to ${relPath}, but Biome check failed:\n${snippet}`,
+        ),
       })}\n`,
     );
     process.exit(0);
@@ -102,7 +112,10 @@ if (ext === ".ts" || ext === ".mts" || ext === ".cts") {
     process.stderr.write(`[post-edit-check] Typst failed on ${relPath}\n${snippet}\n`);
     process.stdout.write(
       `${JSON.stringify({
-        overwriteResult: `Edit applied to ${relPath}, but Typst compile failed:\n${snippet}`,
+        overwriteResult: buildOverwriteResult(
+          payload,
+          `Edit applied to ${relPath}, but Typst compile failed:\n${snippet}`,
+        ),
       })}\n`,
     );
     process.exit(0);
