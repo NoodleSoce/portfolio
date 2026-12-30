@@ -16,42 +16,44 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
   ogImage="/og/labs/stm32-env-monitor.png"
 >
   <div class="domain-scope" style={scopeStyle}>
-    <section class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-lg">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <ButtonLink href="/labs" variant="secondary">
-            <span aria-hidden="true">&larr;</span>
-            <span>Back to /labs</span>
-          </ButtonLink>
-
-          <ButtonLink href="/projects/stm32-env-monitor" variant="outline">
-            <span>Read full project writeup</span>
-            <span aria-hidden="true">&rarr;</span>
-          </ButtonLink>
-        </div>
-
-        <div class="grid-text-plate p-4 sm:p-5">
-          <div class="max-w-3xl space-y-2">
-            <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
-              {"LAB // COE 241L · STM32L476RG"}
+    <section data-stm32-lab-header class="drafting-rule-grid border-b border-border-subtle">
+      <div class="bench-container py-1.5">
+        <div
+          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-3.5 py-1.5"
+        >
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <p class="font-mono text-xs uppercase tracking-widest text-accent-text">
+                {"LAB // COE 241L · STM32L476RG"}
+              </p>
+              <h1 class="text-xl font-semibold leading-[1.12]">
+                STM32L476RG Environmental Monitor
+              </h1>
+            </div>
+            <p class="text-xs leading-snug text-ink-secondary">
+              Hand-ported Rust-WASM behavioral model · Test sensors, buttons, 16&times;2 LCD, 30.0%
+              humidity rounding quirk, and <code class="text-xs">Delay(500)</code> vs. 16 ms
+              polling.
             </p>
+          </div>
 
-            <h1 class="text-2xl font-semibold leading-[1.12]">STM32L476RG Environmental Monitor</h1>
+          <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <ButtonLink href="/labs" variant="secondary">
+              <span aria-hidden="true">&larr;</span>
+              <span>Labs</span>
+            </ButtonLink>
 
-            <p class="text-base text-ink-secondary">
-              Interactive bench: adjust temperature, light, and humidity sliders or press the
-              virtual buttons to test how the STM32L476RG monitor drives its 16&times;2 LCD, alert
-              LEDs, and buzzer. This hand-ported Rust-WASM behavioral model reproduces the 30.0%
-              humidity rounding quirk and compares the original{" "}
-              <code class="text-sm">Delay(500)</code> loop against a simulated 16 ms polling mode.
-            </p>
+            <ButtonLink href="/projects/stm32-env-monitor" variant="outline">
+              <span>Writeup</span>
+              <span aria-hidden="true">&rarr;</span>
+            </ButtonLink>
           </div>
         </div>
       </div>
     </section>
 
-    <section>
-      <div class="bench-container py-sm">
+    <section data-stm32-lab-cockpit>
+      <div class="bench-container py-1.5">
         <Stm32EnvBench idPrefix="lab-stm32" />
       </div>
     </section>

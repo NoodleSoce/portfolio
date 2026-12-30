@@ -41,18 +41,18 @@ const THEME_TOKENS = [
 ] as const;
 
 const HUD_ROWS = [
-  { key: "t", label: "t", initial: "0.00 s" },
-  { key: "s", label: "s", initial: "0.00 m" },
-  { key: "v", label: "v_hat / v", initial: "0.00 / 0.00 m/s" },
-  { key: "u", label: "u (duty)", initial: "0% (0.00)" },
-  { key: "vbatt", label: "V_batt", initial: "12.15 V" },
-  { key: "delta", label: "δ_cmd / δ", initial: "+0.0° / +2.0°" },
-  { key: "psi", label: "ψ_hat / ψ_ref", initial: "0.0° / 0.0°" },
-  { key: "r", label: "r (yaw rate)", initial: "+0.00 rad/s" },
-  { key: "ey", label: "e_y (lat err)", initial: "+0.000 m" },
-  { key: "alphar", label: "α_r (rear slip)", initial: "+0.0°" },
-  { key: "minclr", label: "min clearance", initial: "0.375 m" },
-  { key: "phase", label: "phase", initial: "STRAIGHT 1" },
+  { key: "t", label: "Elapsed Time", initial: "0.00 s" },
+  { key: "s", label: "Track Distance", initial: "0.00 m" },
+  { key: "v", label: "Measured / True Speed", initial: "0.00 / 0.00 m/s" },
+  { key: "u", label: "Throttle Output", initial: "0% (0.00)" },
+  { key: "vbatt", label: "Battery Voltage", initial: "12.15 V" },
+  { key: "delta", label: "Commanded / Actual Steer", initial: "+0.0° / +2.0°" },
+  { key: "psi", label: "Estimated / Target Heading", initial: "0.0° / 0.0°" },
+  { key: "r", label: "Turn Rate", initial: "+0.00 rad/s" },
+  { key: "ey", label: "Lane Center Offset", initial: "+0.000 m" },
+  { key: "alphar", label: "Rear Tire Slip", initial: "+0.0°" },
+  { key: "minclr", label: "Min Wall Clearance", initial: "0.375 m" },
+  { key: "phase", label: "Track Segment", initial: "STRAIGHT 1" },
 ] as const;
 const SUMMARY_STATS = [
   { key: "t", label: "Run Time", initial: "0.00 s" },
@@ -63,7 +63,7 @@ const SUMMARY_STATS = [
 ---
 
 <section
-  class="rc-bench not-prose relative rounded-card border border-border-strong bg-surface p-4 text-ink-primary sm:p-5"
+  class="rc-bench not-prose relative rounded-card border border-border-strong bg-surface p-2.5 text-ink-primary sm:p-3"
   data-robot-car-bench
   data-sim-state="initializing"
   aria-label="Robot Car Timed Run vs Self-Correcting Rev 2 Simulator"
@@ -77,7 +77,7 @@ const SUMMARY_STATS = [
 
   <!-- Chassis Status Bar -->
   <div
-    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border-subtle pb-3 font-mono text-xs"
+    class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border-subtle px-2 pb-2 font-mono text-xs"
   >
     <div class="flex flex-wrap items-center gap-2">
       <span class="rc-closed-text font-medium tracking-wider">NGN 110 // U-HAIRPIN SIM</span>
@@ -100,123 +100,130 @@ const SUMMARY_STATS = [
     </div>
   </div>
 
-  <!-- Projected-3D / Reduced-Motion Orthographic Viewport -->
-  <div class="mt-4 overflow-hidden rounded-md border border-border-subtle bg-elevated">
-    <div class="rc-viewport relative w-full">
-      <canvas
-        data-sim-canvas
-        class="block h-full w-full"
-        width="960"
-        height="540"
-        aria-hidden="true"
-      ></canvas>
-    </div>
+  <!-- Main Cockpit Grid: side-by-side at >= 1040px container width, stacked on article/mobile -->
+  <div class="rc-cockpit-grid mt-2.5 grid gap-2.5">
+    <!-- Left Stage: Viewport + Legend + 4-Stat Summary Row -->
+    <div class="flex min-w-0 flex-col gap-2">
+      <div class="overflow-hidden rounded-md border border-border-subtle bg-elevated">
+        <div class="rc-viewport relative w-full">
+          <canvas
+            data-sim-canvas
+            class="block h-full w-full"
+            width="960"
+            height="540"
+            aria-hidden="true"
+          ></canvas>
+        </div>
 
-    <!-- Plain-English Legend Strip -->
-    <div
-      class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border-subtle bg-surface px-3 py-2 font-mono text-xs text-ink-secondary"
-    >
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span class="inline-flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
-          <span>Self-Correcting (Rev 2 Closed-Loop: uses speed + turn sensors)</span>
-        </span>
-        <span class="inline-flex items-center gap-2">
-          <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
-          <span>Timed Run (Open-Loop: fixed timer, no sensors)</span>
-        </span>
-        <span class="inline-flex items-center gap-2">
-          <span class="rc-swatch-x font-semibold" aria-hidden="true">&times;</span>
-          <span>Wall Impact</span>
-        </span>
-      </div>
-      <span class="tabular-nums">Track: 13.14 m centerline · 1.0 m lane · R = 1.0 m</span>
-    </div>
-  </div>
-
-  <!-- 4-Stat Plain-English Summary Row -->
-  <div class="mt-4 space-y-2">
-    <div
-      class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-ink-secondary"
-    >
-      <span class="font-medium uppercase tracking-wider text-ink-primary">RUN SUMMARY</span>
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="inline-flex items-center gap-1.5">
-          <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
-          <span>Self-Correcting:</span>
-          <span
-            data-summary="cl-result"
-            data-status="running"
-            class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
-          >
-            RUNNING
-          </span>
-        </span>
-        <span class="inline-flex items-center gap-1.5">
-          <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
-          <span>Timed Run:</span>
-          <span
-            data-summary="ol-result"
-            data-status="running"
-            class="rc-result-pill rounded-sm border px-2 py-0.5 font-medium tabular-nums"
-          >
-            RUNNING
-          </span>
-        </span>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {SUMMARY_STATS.map((stat) => (
-        <div class="min-w-0 rounded-md border border-border-subtle bg-elevated p-3 font-mono">
-          <p class="text-xs uppercase tracking-wider text-ink-secondary">{stat.label}</p>
-          <div class="mt-1.5 flex items-baseline justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 text-xs text-ink-secondary">
+        <!-- Plain-English Legend Strip -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border-subtle bg-surface px-2.5 py-1.5 font-mono text-xs text-ink-secondary"
+        >
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="inline-flex items-center gap-1.5">
               <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
-              <span>Self</span>
+              <span>Self-Correcting (Rev 2)</span>
             </span>
-            <span
-              data-summary={`cl-${stat.key}`}
-              class="text-sm font-medium tabular-nums text-ink-primary"
-            >
-              {stat.initial}
+            <span class="inline-flex items-center gap-1.5">
+              <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+              <span>Timed Run (Open-Loop)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="rc-swatch-x font-semibold" aria-hidden="true">&times;</span>
+              <span>Wall Impact</span>
             </span>
           </div>
-          <div class="mt-1 flex items-baseline justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-              <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
-              <span>Timed</span>
+          <span class="tabular-nums">Track: 13.14 m · 1.0 m lane · 1.0 m turn radius</span>
+        </div>
+      </div>
+
+      <!-- 4-Stat Plain-English Summary Row -->
+      <div class="space-y-1.5">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-ink-secondary"
+        >
+          <span class="font-medium uppercase tracking-wider text-ink-primary">RUN SUMMARY</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+              <span>Self:</span>
+              <span
+                data-summary="cl-result"
+                data-status="running"
+                class="rc-result-pill rounded-sm border px-1.5 py-0.5 font-medium tabular-nums"
+              >
+                RUNNING
+              </span>
             </span>
-            <span data-summary={`ol-${stat.key}`} class="text-xs tabular-nums text-ink-secondary">
-              {stat.initial}
+            <span class="inline-flex items-center gap-1.5">
+              <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+              <span>Timed:</span>
+              <span
+                data-summary="ol-result"
+                data-status="running"
+                class="rc-result-pill rounded-sm border px-1.5 py-0.5 font-medium tabular-nums"
+              >
+                RUNNING
+              </span>
             </span>
           </div>
         </div>
-      ))}
+
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+          {SUMMARY_STATS.map((stat) => (
+            <div class="min-w-0 rounded-md border border-border-subtle bg-elevated px-2.5 py-2 font-mono">
+              <p class="truncate text-xs uppercase tracking-wide text-ink-secondary">
+                {stat.label}
+              </p>
+              <div class="mt-1 flex items-baseline justify-between gap-1.5">
+                <span class="inline-flex items-center gap-1 text-xs text-ink-secondary">
+                  <span class="rc-swatch rc-swatch-closed shrink-0" aria-hidden="true"></span>
+                  <span>Self</span>
+                </span>
+                <span
+                  data-summary={`cl-${stat.key}`}
+                  class="text-sm font-medium tabular-nums text-ink-primary"
+                >
+                  {stat.initial}
+                </span>
+              </div>
+              <div class="mt-0.5 flex items-baseline justify-between gap-1.5">
+                <span class="inline-flex items-center gap-1 text-xs text-ink-muted">
+                  <span class="rc-swatch rc-swatch-open shrink-0" aria-hidden="true"></span>
+                  <span>Timed</span>
+                </span>
+                <span
+                  data-summary={`ol-${stat.key}`}
+                  class="text-xs tabular-nums text-ink-secondary"
+                >
+                  {stat.initial}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
-  </div>
 
-  <!-- Screen-reader live summary updated on run completion -->
-  <p class="sr-only" role="status" aria-live="polite" data-sim-summary></p>
+    <!-- Screen-reader live summary updated on run completion -->
+    <p class="sr-only" role="status" aria-live="polite" data-sim-summary></p>
 
-  <!-- Transport & Configuration Controls -->
-  <div class="mt-4 grid gap-4 lg:grid-cols-12">
-    <!-- Left Column: Transport, Mass, IR Toggle & Seed -->
+    <!-- Right Rail: Transport, Configuration & 2x2 Condition Sliders -->
     <div
-      class="flex min-w-0 flex-col justify-between gap-4 rounded-md border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-5"
+      class="flex min-w-0 flex-col justify-between gap-2.5 rounded-md border border-border-subtle bg-elevated p-2.5 sm:px-3"
     >
-      <div class="space-y-3">
+      <div class="space-y-1.5">
         <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
           <span class="font-medium tracking-wider text-ink-primary">TRANSPORT CONTROLS</span>
-          <span class="text-ink-secondary">FIXED 240 Hz STEP</span>
+          <span class="text-ink-secondary">FIXED 240 Hz</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           <button
             type="button"
             data-action="run"
             aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-2 font-mono text-xs font-medium text-ink-primary"
           >
             Run
           </button>
@@ -224,70 +231,72 @@ const SUMMARY_STATS = [
             type="button"
             data-action="pause"
             aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-2 font-mono text-xs font-medium text-ink-primary"
           >
             Pause
           </button>
           <button
             type="button"
             data-action="step"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-2 font-mono text-xs font-medium text-ink-primary"
           >
             Step +0.1 s
           </button>
           <button
             type="button"
             data-action="reset"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-2 font-mono text-xs font-medium text-ink-primary"
           >
             Reset
           </button>
         </div>
       </div>
 
-      <fieldset class="m-0 space-y-2 border-0 border-t border-border-subtle p-0 pt-3">
-        <legend class="font-mono text-xs font-medium tracking-wider text-ink-primary">
-          CHASSIS MASS &amp; 3S PACK
-        </legend>
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            data-control-mass="850"
-            data-active="true"
-            aria-pressed="true"
-            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
-          >
-            <span class="font-medium">850 g</span>
-            <span class="text-ink-secondary">4200 mAh · 45 m&Omega;</span>
-          </button>
-          <button
-            type="button"
-            data-control-mass="575"
-            data-active="false"
-            aria-pressed="false"
-            class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
-          >
-            <span class="font-medium">575 g</span>
-            <span class="text-ink-secondary">Compact · 75 m&Omega;</span>
-          </button>
-        </div>
-      </fieldset>
+      <div class="border-t border-border-subtle pt-2">
+        <fieldset class="m-0 space-y-1.5 border-0 p-0">
+          <legend class="font-mono text-xs font-medium tracking-wider text-ink-primary">
+            CHASSIS MASS &amp; 3S PACK
+          </legend>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              data-control-mass="850"
+              data-active="true"
+              aria-pressed="true"
+              class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+            >
+              <span class="font-medium leading-tight">850 g</span>
+              <span class="leading-tight text-ink-secondary">4200 mAh · 45 m&Omega;</span>
+            </button>
+            <button
+              type="button"
+              data-control-mass="575"
+              data-active="false"
+              aria-pressed="false"
+              class="rc-btn inline-flex min-h-11 flex-col items-center justify-center rounded-control border border-border-strong bg-surface px-2 py-1 font-mono text-xs text-ink-primary"
+            >
+              <span class="font-medium leading-tight">575 g</span>
+              <span class="leading-tight text-ink-secondary">Compact · 75 m&Omega;</span>
+            </button>
+          </div>
+        </fieldset>
+      </div>
 
-      <div class="grid grid-cols-1 gap-3 border-t border-border-subtle pt-3 sm:grid-cols-2">
-        <div class="flex flex-col justify-between gap-1.5">
+      <div class="grid grid-cols-2 gap-2 border-t border-border-subtle pt-2">
+        <div class="flex flex-col justify-between gap-1">
           <span class="font-mono text-xs font-medium text-ink-primary">LANE EDGE SENSOR</span>
           <button
             type="button"
             data-control-ir
             data-active="true"
             aria-pressed="true"
-            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-ink-primary"
+            class="rc-btn inline-flex min-h-11 items-center justify-center rounded-control border border-border-strong bg-surface px-2.5 font-mono text-xs font-medium text-ink-primary"
           >
             IR Edge: ON
           </button>
         </div>
 
-        <div class="flex flex-col justify-between gap-1.5">
+        <div class="flex flex-col justify-between gap-1">
           <label for={seedId} class="font-mono text-xs font-medium text-ink-primary">
             NOISE SEED
           </label>
@@ -299,106 +308,110 @@ const SUMMARY_STATS = [
             step="1"
             value="1"
             data-control="seed"
-            class="min-h-11 w-full rounded-control border border-border-strong bg-surface px-3 font-mono text-xs tabular-nums text-ink-primary"
+            class="min-h-11 w-full rounded-control border border-border-strong bg-surface px-2.5 font-mono text-xs tabular-nums text-ink-primary"
           >
         </div>
       </div>
-    </div>
 
-    <!-- Right Column: Track & Car Condition Sliders -->
-    <div
-      class="flex min-w-0 flex-col justify-between gap-3 rounded-md border border-border-subtle bg-elevated p-3 sm:p-4 lg:col-span-7"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-        <span class="font-medium tracking-wider text-ink-primary">TRACK &amp; CAR CONDITIONS</span>
-        <span class="text-ink-secondary">Timed baseline: grip 0.80 · drift 0&deg; · full pack</span>
-      </div>
-
-      <!-- Tire Grip -->
-      <div class="space-y-1 border-b border-border-subtle pb-2.5">
-        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={muId} class="font-medium text-ink-primary">Tire Grip</label>
-          <span data-val="mu" class="rc-closed-text font-medium tabular-nums">0.60</span>
-        </div>
-        <input
-          id={muId}
-          type="range"
-          min="0.50"
-          max="0.95"
-          step="0.05"
-          value="0.60"
-          data-control="mu"
-          class="rc-slider min-h-11 w-full"
+      <!-- Track & Car Condition Sliders (2x2 Grid) -->
+      <div class="space-y-1.5 border-t border-border-subtle pt-2">
+        <div
+          class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-xs"
         >
-        <div class="flex justify-between font-mono text-xs text-ink-secondary">
-          <span>0.50 (slick plywood)</span>
-          <span>0.95 (high-grip asphalt)</span>
+          <span class="font-medium tracking-wider text-ink-primary">TRACK &amp; CAR</span>
+          <span class="text-ink-secondary">Base: grip 0.80 · drift 0&deg; · full</span>
         </div>
-      </div>
 
-      <!-- Steering Drift -->
-      <div class="space-y-1 border-b border-border-subtle pb-2.5">
-        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={biasId} class="font-medium text-ink-primary">Steering Drift</label>
-          <span data-val="bias" class="rc-closed-text font-medium tabular-nums">+2.0&deg;</span>
-        </div>
-        <input
-          id={biasId}
-          type="range"
-          min="-4.0"
-          max="4.0"
-          step="0.5"
-          value="2.0"
-          data-control="bias"
-          class="rc-slider min-h-11 w-full"
-        >
-        <div class="flex justify-between font-mono text-xs text-ink-secondary">
-          <span>&minus;4.0&deg; (right pull)</span>
-          <span>+4.0&deg; (left pull)</span>
-        </div>
-      </div>
+        <div class="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
+          <!-- Tire Grip -->
+          <div class="space-y-0.5">
+            <div class="flex items-baseline justify-between gap-1.5 font-mono text-xs">
+              <label for={muId} class="font-medium text-ink-primary">Tire Grip</label>
+              <span data-val="mu" class="rc-closed-text font-medium tabular-nums">0.60</span>
+            </div>
+            <input
+              id={muId}
+              type="range"
+              min="0.50"
+              max="0.95"
+              step="0.05"
+              value="0.60"
+              data-control="mu"
+              class="rc-slider min-h-11 w-full"
+            >
+            <div class="flex justify-between font-mono text-xs text-ink-secondary">
+              <span>0.50 slick</span>
+              <span>0.95 grip</span>
+            </div>
+          </div>
 
-      <!-- Steering Play -->
-      <div class="space-y-1 border-b border-border-subtle pb-2.5">
-        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={backlashId} class="font-medium text-ink-primary">Steering Play</label>
-          <span data-val="backlash" class="rc-closed-text font-medium tabular-nums">3.0&deg;</span>
-        </div>
-        <input
-          id={backlashId}
-          type="range"
-          min="0.0"
-          max="3.0"
-          step="0.5"
-          value="3.0"
-          data-control="backlash"
-          class="rc-slider min-h-11 w-full"
-        >
-        <div class="flex justify-between font-mono text-xs text-ink-secondary">
-          <span>0.0&deg; (tight metal rod)</span>
-          <span>3.0&deg; (printed play)</span>
-        </div>
-      </div>
+          <!-- Steering Drift -->
+          <div class="space-y-0.5">
+            <div class="flex items-baseline justify-between gap-1.5 font-mono text-xs">
+              <label for={biasId} class="font-medium text-ink-primary">Steering Drift</label>
+              <span data-val="bias" class="rc-closed-text font-medium tabular-nums">+2.0&deg;</span>
+            </div>
+            <input
+              id={biasId}
+              type="range"
+              min="-4.0"
+              max="4.0"
+              step="0.5"
+              value="2.0"
+              data-control="bias"
+              class="rc-slider min-h-11 w-full"
+            >
+            <div class="flex justify-between font-mono text-xs text-ink-secondary">
+              <span>&minus;4.0&deg; R</span>
+              <span>+4.0&deg; L</span>
+            </div>
+          </div>
 
-      <!-- Battery Charge -->
-      <div class="space-y-1">
-        <div class="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <label for={chargeId} class="font-medium text-ink-primary">Battery Charge</label>
-          <span data-val="charge" class="rc-closed-text font-medium tabular-nums">70%</span>
-        </div>
-        <input
-          id={chargeId}
-          type="range"
-          min="0"
-          max="100"
-          step="5"
-          value="70"
-          data-control="charge"
-          class="rc-slider min-h-11 w-full"
-        >
-        <div class="flex justify-between font-mono text-xs text-ink-secondary">
-          <span>0% (11.1 V empty)</span>
-          <span>100% (12.6 V full)</span>
+          <!-- Steering Play -->
+          <div class="space-y-0.5">
+            <div class="flex items-baseline justify-between gap-1.5 font-mono text-xs">
+              <label for={backlashId} class="font-medium text-ink-primary">Steering Play</label>
+              <span data-val="backlash" class="rc-closed-text font-medium tabular-nums">
+                3.0&deg;
+              </span>
+            </div>
+            <input
+              id={backlashId}
+              type="range"
+              min="0.0"
+              max="3.0"
+              step="0.5"
+              value="3.0"
+              data-control="backlash"
+              class="rc-slider min-h-11 w-full"
+            >
+            <div class="flex justify-between font-mono text-xs text-ink-secondary">
+              <span>0.0&deg; tight</span>
+              <span>3.0&deg; play</span>
+            </div>
+          </div>
+
+          <!-- Battery Charge -->
+          <div class="space-y-0.5">
+            <div class="flex items-baseline justify-between gap-1.5 font-mono text-xs">
+              <label for={chargeId} class="font-medium text-ink-primary">Battery Charge</label>
+              <span data-val="charge" class="rc-closed-text font-medium tabular-nums">70%</span>
+            </div>
+            <input
+              id={chargeId}
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value="70"
+              data-control="charge"
+              class="rc-slider min-h-11 w-full"
+            >
+            <div class="flex justify-between font-mono text-xs text-ink-secondary">
+              <span>0% (11.1 V)</span>
+              <span>100% (12.6 V)</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -407,26 +420,26 @@ const SUMMARY_STATS = [
   <!-- Collapsed-by-Default Detailed Physics Telemetry & Gains -->
   <details
     data-telemetry-details
-    class="rc-telemetry-details mt-4 overflow-hidden rounded-card border border-border-subtle bg-elevated font-mono"
+    class="rc-telemetry-details mt-2.5 overflow-hidden rounded-card border border-border-subtle bg-elevated font-mono"
   >
     <summary
       class="rc-telemetry-summary flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs sm:px-4"
     >
       <span class="flex items-center gap-2 font-medium tracking-wider text-ink-primary">
         <span class="rc-telemetry-chevron" aria-hidden="true">&#9656;</span>
-        <span>Detailed Physics Telemetry &amp; Gains</span>
+        <span>Detailed Physics Telemetry</span>
       </span>
-      <span class="text-ink-muted">Controller gains, OL calibration &amp; 12-row HUD</span>
+      <span class="text-ink-muted">Turn timing, controller loops &amp; 12-row readout</span>
     </summary>
 
     <div class="space-y-4 border-t border-border-subtle p-3 sm:p-4">
       <div
         class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm border border-border-subtle bg-surface p-2.5 text-xs text-ink-secondary"
       >
-        <span data-ol-cal class="tabular-nums text-ink-primary">OL CAL t1=3.05s · t2=4.63s</span>
-        <span class="tabular-nums">
-          Speed PI: Kp 0.15, Ki 0.40 · Yaw PID: Kp 1.25, Ki 0.45, Kd 0.08 · IR centering: Ky 0.85
+        <span data-ol-cal class="tabular-nums text-ink-primary">
+          Timed Turn Window: 3.05 s to 4.63 s
         </span>
+        <span class="tabular-nums"> Controller: Speed PI + Heading PID + IR Lane Centering </span>
       </div>
 
       <div class="grid gap-4 md:grid-cols-2">
@@ -520,6 +533,7 @@ mountRobotCarBenches();
   --rc-open: light-dark(oklch(0.48 0.14 38), var(--bench-trigger));
   --rc-crash: light-dark(oklch(0.48 0.17 25), oklch(0.78 0.125 25));
 
+  container-type: inline-size;
   font-variant-numeric: tabular-nums;
   background-image:
     linear-gradient(
@@ -626,7 +640,14 @@ mountRobotCarBenches();
 .rc-viewport {
   aspect-ratio: 16 / 10;
   min-height: 240px;
-  max-height: 520px;
+  max-height: clamp(290px, 46vh, 430px);
+}
+
+@container (min-width: 65rem) {
+  .rc-cockpit-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: stretch;
+  }
 }
 
 .rc-closed-text {

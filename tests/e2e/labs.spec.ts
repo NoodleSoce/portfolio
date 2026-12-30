@@ -72,6 +72,37 @@ test("labs STM32 bench keeps full presets, quick-pick selector, and collapsed in
       label: `Axe violations on /labs/stm32-env-monitor expanded inspector (${viewport.name})`,
     });
   }
+
+  // Desktop 1-screen viewport fit check at 1440x900 and 1280x800 (Light + Dark)
+  for (const vp of DESKTOP_FIT_VIEWPORTS) {
+    for (const theme of THEMES) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+      await page.goto("/labs/stm32-env-monitor", { waitUntil: "networkidle" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+      const bench = page.locator("[data-stm32-bench]");
+      await expect(bench.locator("[data-bench-status]")).toHaveAttribute("data-state", "ready");
+      await expectFitsDesktopViewport(page, bench, {
+        label: `stm32 cockpit (${vp.name}, ${theme})`,
+      });
+
+      const fit = await page.evaluate(() => {
+        const el = document.querySelector("[data-stm32-bench]");
+        const rect = el?.getBoundingClientRect();
+        return {
+          scrollY: window.scrollY,
+          innerHeight: window.innerHeight,
+          benchBottom: rect?.bottom ?? Infinity,
+        };
+      });
+      expect(fit.scrollY).toBe(0);
+      expect(
+        fit.benchBottom,
+        `STM32 cockpit bottom (${Math.round(fit.benchBottom)}px) exceeds ${vp.width}x${vp.height} fold`,
+      ).toBeLessThanOrEqual(fit.innerHeight + 2);
+    }
+  }
 });
 
 test("robot car simulator lab mounts canvas, controls respond, reduced-motion renders static result, and has zero overflow", async ({
@@ -111,6 +142,17 @@ test("robot car simulator lab mounts canvas, controls respond, reduced-motion re
     await expect(telemetryDrawer).toHaveJSProperty("open", true);
     await expect(bench.locator('[data-hud="cl-t"]')).toBeVisible();
     await expect(bench.locator('[data-hud="cl-t"]')).toHaveText("0.10 s");
+
+    // Plain-English telemetry bar and HUD labels (no raw math symbols)
+    const rawTelemetryText = (await telemetryDrawer.textContent()) ?? "";
+    for (const forbidden of ["v_hat", "ψ_hat", "α_r", "Kp", "t1=", "t2=", "δ_cmd", "e_y"]) {
+      expect(
+        rawTelemetryText,
+        `Unexpected raw math token "${forbidden}" in RobotCarBench`,
+      ).not.toContain(forbidden);
+    }
+    await expect(bench.locator("[data-ol-cal]")).toContainText("Timed Turn Window:");
+
     await expectNoHorizontalOverflow(
       page,
       `Horizontal overflow on /labs/robot-car-sim expanded telemetry at ${viewport.width}x${viewport.height}`,
@@ -161,6 +203,37 @@ test("robot car simulator lab mounts canvas, controls respond, reduced-motion re
   await bench.locator("[data-control-ir]").click();
   await expect(bench.locator("[data-control-ir]")).toHaveAttribute("aria-pressed", "false");
   await expect(bench.locator("[data-sim-status]")).toHaveText("RUNNING");
+
+  // Desktop 1-screen viewport fit check at 1440x900 and 1280x800 (Light + Dark)
+  for (const vp of DESKTOP_FIT_VIEWPORTS) {
+    for (const theme of THEMES) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "no-preference" });
+      await page.goto("/labs/robot-car-sim", { waitUntil: "networkidle" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+      const rcBench = page.locator("[data-robot-car-bench]");
+      await expect(rcBench).toHaveAttribute("data-sim-state", "ready");
+      await expectFitsDesktopViewport(page, rcBench, {
+        label: `robot-car cockpit (${vp.name}, ${theme})`,
+      });
+
+      const fit = await page.evaluate(() => {
+        const el = document.querySelector("[data-robot-car-bench]");
+        const rect = el?.getBoundingClientRect();
+        return {
+          scrollY: window.scrollY,
+          innerHeight: window.innerHeight,
+          benchBottom: rect?.bottom ?? Infinity,
+        };
+      });
+      expect(fit.scrollY).toBe(0);
+      expect(
+        fit.benchBottom,
+        `Robot car cockpit bottom (${Math.round(fit.benchBottom)}px) exceeds ${vp.width}x${vp.height} fold`,
+      ).toBeLessThanOrEqual(fit.innerHeight + 2);
+    }
+  }
 });
 
 test("project page /projects/robot-car embeds RobotCarBench cleanly across viewports and themes", async ({
@@ -293,20 +366,16 @@ test("labs routes share unified h1 scale/padding and carry per-domain accent tok
     expect(robotMetrics.domainHue).toBe("38");
     expect(debianMetrics.domainHue).toBe("235");
 
-    for (const metrics of [stm32Metrics, robotMetrics]) {
-      expect(metrics.h1FontSize).toBe(indexMetrics.h1FontSize);
-      expect(metrics.h1LineHeight).toBe(indexMetrics.h1LineHeight);
+    // All three /labs/* routes share identical compact 1-screen cockpit header scale and padding
+    for (const metrics of [stm32Metrics, robotMetrics, debianMetrics]) {
+      expect(metrics.h1FontSize).toBe(debianMetrics.h1FontSize);
+      expect(metrics.h1LineHeight).toBe(debianMetrics.h1LineHeight);
       expect(metrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
-      expect(metrics.padTop).toBe(indexMetrics.padTop);
-      expect(metrics.padBottom).toBe(indexMetrics.padBottom);
+      expect(metrics.padTop).toBe(debianMetrics.padTop);
+      expect(metrics.padBottom).toBe(debianMetrics.padBottom);
       expect(metrics.padLeft).toBe(indexMetrics.padLeft);
       expect(metrics.padRight).toBe(indexMetrics.padRight);
     }
-
-    // Debian lab uses a compact 1-screen cockpit top bar while sharing container horizontal rhythm
-    expect(debianMetrics.h1FontWeight).toBe(indexMetrics.h1FontWeight);
-    expect(debianMetrics.padLeft).toBe(indexMetrics.padLeft);
-    expect(debianMetrics.padRight).toBe(indexMetrics.padRight);
   }
 });
 

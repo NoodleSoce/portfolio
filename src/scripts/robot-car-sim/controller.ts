@@ -246,7 +246,7 @@ function mountBench(root: HTMLElement): void {
     }
 
     if (calBadge) {
-      calBadge.textContent = `OL CAL t1=${snapshot.calibration.t1.toFixed(2)}s · t2=${snapshot.calibration.t2.toFixed(2)}s`;
+      calBadge.textContent = `Timed Turn Window: ${snapshot.calibration.t1.toFixed(2)} s to ${snapshot.calibration.t2.toFixed(2)} s`;
     }
 
     if (statusBadge) {
