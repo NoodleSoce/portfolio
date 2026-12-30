@@ -1,6 +1,7 @@
 ---
 import RobotCarBench from "@components/robot-car-sim/RobotCarBench.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import LabHeader from "@components/ui/LabHeader.astro";
 import { getDomainAccentStyle } from "@data/domains";
 import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
@@ -16,38 +17,15 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "hardware");
   ogImage="/og/labs/robot-car-sim.png"
 >
   <div class="domain-scope" style={scopeStyle}>
-    <section data-robot-car-lab-header class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-1">
-        <div
-          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-3.5 py-1.5"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="font-mono text-xs leading-none uppercase tracking-[0.14em] text-accent-text">
-              {"LAB // NGN 110 · TIMED VS REV 2"}
-            </p>
-            <h1 class="mt-[3px] text-xl font-semibold leading-[1.12]">
-              Robot Car Hairpin Simulator
-            </h1>
-            <p class="mt-0.5 text-xs leading-tight text-ink-secondary">
-              Timed open-loop run (ghost) vs. proposed Rev 2 loop (solid, modeled only) across grip,
-              mass, steering play, and battery charge.
-            </p>
-          </div>
-
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <ButtonLink href="/labs" variant="secondary">
-              <span aria-hidden="true">&larr;</span>
-              <span>Labs</span>
-            </ButtonLink>
-
-            <ButtonLink href="/projects/robot-car" variant="outline">
-              <span>Writeup</span>
-              <span aria-hidden="true">&rarr;</span>
-            </ButtonLink>
-          </div>
-        </div>
-      </div>
-    </section>
+    <LabHeader
+      headerAttr="data-robot-car-lab-header"
+      eyebrow="LAB // NGN 110 · TIMED VS REV 2"
+      title="Robot Car Hairpin Simulator"
+      writeupHref="/projects/robot-car"
+    >
+      Timed open-loop run (ghost) vs. proposed Rev 2 loop (solid, modeled only) across grip, mass,
+      steering play, and battery charge.
+    </LabHeader>
 
     <section data-robot-car-lab-cockpit>
       <div class="bench-container py-1.5">

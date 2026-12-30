@@ -1,6 +1,7 @@
 ---
 import Stm32EnvBench from "@components/stm32-sim/Stm32EnvBench.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import LabHeader from "@components/ui/LabHeader.astro";
 import { getDomainAccentStyle } from "@data/domains";
 import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
@@ -16,38 +17,15 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "embedded");
   ogImage="/og/labs/stm32-env-monitor.png"
 >
   <div class="domain-scope" style={scopeStyle}>
-    <section data-stm32-lab-header class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-1">
-        <div
-          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-3.5 py-1.5"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="font-mono text-xs leading-none uppercase tracking-[0.14em] text-accent-text">
-              {"LAB // COE 241L · STM32L476RG"}
-            </p>
-            <h1 class="mt-[3px] text-xl font-semibold leading-[1.12]">
-              STM32L476RG Environmental Monitor
-            </h1>
-            <p class="mt-0.5 text-xs leading-tight text-ink-secondary">
-              Hand-ported Rust-WASM behavioral model · Sensors, buttons, 16&times;2 LCD, 30.0% RH
-              rounding edge, and <code class="text-xs">Delay(500)</code> vs. 16 ms polling.
-            </p>
-          </div>
-
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <ButtonLink href="/labs" variant="secondary">
-              <span aria-hidden="true">&larr;</span>
-              <span>Labs</span>
-            </ButtonLink>
-
-            <ButtonLink href="/projects/stm32-env-monitor" variant="outline">
-              <span>Writeup</span>
-              <span aria-hidden="true">&rarr;</span>
-            </ButtonLink>
-          </div>
-        </div>
-      </div>
-    </section>
+    <LabHeader
+      headerAttr="data-stm32-lab-header"
+      eyebrow="LAB // COE 241L · STM32L476RG"
+      title="STM32L476RG Environmental Monitor"
+      writeupHref="/projects/stm32-env-monitor"
+    >
+      Hand-ported Rust-WASM behavioral model · Sensors, buttons, 16&times;2 LCD, 30.0% RH rounding
+      edge, and <code class="text-xs">Delay(500)</code> vs. 16 ms polling.
+    </LabHeader>
 
     <section data-stm32-lab-cockpit>
       <div class="bench-container py-1.5">

@@ -1,0 +1,41 @@
+---
+import ButtonLink from "@components/ui/ButtonLink.astro";
+
+interface Props {
+  headerAttr: `data-${string}`;
+  eyebrow: string;
+  title: string;
+  writeupHref: string;
+}
+
+const { headerAttr, eyebrow, title, writeupHref } = Astro.props;
+const sectionAttrs = { [headerAttr]: "" };
+---
+
+<section {...sectionAttrs} class="bg-canvas">
+  <div class="bench-container pt-3 pb-1.5">
+    <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <div class="min-w-0 flex-1 border-l-2 border-accent pl-3">
+        <p class="font-mono text-xs leading-none uppercase tracking-[0.14em] text-accent-text">
+          {eyebrow}
+        </p>
+        <h1 class="mt-1 text-xl font-semibold leading-[1.12]">{title}</h1>
+        <p class="mt-0.5 text-xs leading-tight text-ink-secondary">
+          <slot />
+        </p>
+      </div>
+
+      <div class="flex shrink-0 flex-wrap items-center gap-3">
+        <ButtonLink href="/labs" variant="ghost">
+          <span aria-hidden="true">&larr;</span>
+          <span>Labs</span>
+        </ButtonLink>
+
+        <ButtonLink href={writeupHref} variant="outline">
+          <span>Writeup</span>
+          <span aria-hidden="true">&rarr;</span>
+        </ButtonLink>
+      </div>
+    </div>
+  </div>
+</section>

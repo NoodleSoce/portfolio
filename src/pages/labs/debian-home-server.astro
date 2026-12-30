@@ -1,6 +1,7 @@
 ---
 import DebianServerBench from "@components/debian-server-sim/DebianServerBench.astro";
 import ButtonLink from "@components/ui/ButtonLink.astro";
+import LabHeader from "@components/ui/LabHeader.astro";
 import { getDomainAccentStyle } from "@data/domains";
 import { LABS } from "@data/labs";
 import { SITE } from "@data/site";
@@ -16,38 +17,15 @@ const scopeStyle = getDomainAccentStyle(lab?.domain ?? "systems");
   ogImage="/og/labs/debian-home-server.png"
 >
   <div class="domain-scope" style={scopeStyle}>
-    <section data-debian-lab-header class="drafting-rule-grid border-b border-border-subtle">
-      <div class="bench-container py-1">
-        <div
-          class="grid-text-plate flex flex-wrap items-center justify-between gap-x-5 gap-y-1.5 px-3.5 py-1.5"
-        >
-          <div class="min-w-0 flex-1">
-            <p class="font-mono text-xs leading-none uppercase tracking-[0.14em] text-accent-text">
-              {"LAB // SYSTEMS · DEBIAN 13.8"}
-            </p>
-            <h1 class="mt-[3px] text-xl font-semibold leading-[1.12]">
-              Debian Home Server Architecture Lab
-            </h1>
-            <p class="mt-0.5 text-xs leading-tight text-ink-secondary">
-              HP EliteBook (<code class="text-xs">i5-8265U</code>, 16 GB, 512 GB LUKS SSD) ·
-              WireGuard, CrowdSec, Quadlet rollbacks, and 200M log caps · Live metrics TBD.
-            </p>
-          </div>
-
-          <div class="flex shrink-0 flex-wrap items-center gap-2">
-            <ButtonLink href="/labs" variant="secondary">
-              <span aria-hidden="true">&larr;</span>
-              <span>Labs</span>
-            </ButtonLink>
-
-            <ButtonLink href="/projects/debian-home-server" variant="outline">
-              <span>Writeup</span>
-              <span aria-hidden="true">&rarr;</span>
-            </ButtonLink>
-          </div>
-        </div>
-      </div>
-    </section>
+    <LabHeader
+      headerAttr="data-debian-lab-header"
+      eyebrow="LAB // SYSTEMS · DEBIAN 13.8"
+      title="Debian Home Server Architecture Lab"
+      writeupHref="/projects/debian-home-server"
+    >
+      HP EliteBook (<code class="text-xs">i5-8265U</code>, 16 GB, 512 GB LUKS SSD) · WireGuard,
+      CrowdSec, Quadlet rollbacks, and 200M log caps · Live metrics TBD.
+    </LabHeader>
 
     <section data-debian-lab-cockpit>
       <div class="bench-container py-1.5">
