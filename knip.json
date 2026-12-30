@@ -5,7 +5,8 @@
     "scripts/context.mjs",
     "scripts/og.mjs",
     "scripts/snap.mjs",
-    "tests/unit/*.test.ts"
+    "tests/unit/*.test.ts",
+    ".agents/hooks/*.mjs"
   ],
   "ignoreBinaries": ["typst"],
   "ignoreDependencies": [

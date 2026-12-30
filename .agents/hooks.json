@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|execute_command|terminal|shell|bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/hooks/guardrails.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+# Antigravity indexing & context ignore rules
+# Keeps build artifacts, dependencies, generated binaries, and local captures out of agent search/context.
+
+node_modules/
+.pnpm-store/
+dist/
+.astro/
+.wrangler/
+crates/**/target/
+.tmp/
+playwright-report/
+test-results/
+assets-raw/
+public/og/
+public/og-image.png
+public/omar-hamdan-cv.pdf
+portfolio-context*.txt
+portfolio-diff*.txt
+portfolio-sync*.txt
+*.log
