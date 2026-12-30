@@ -38,7 +38,8 @@ const resolvedWidths = filteredWidths.length > 0 ? filteredWidths : [src.width];
   {cornerMarks && <CornerMarks />}
   <div
     class:list={[
-      "overflow-hidden bg-canvas",
+      "overflow-hidden",
+      src.format === "png" ? "schematic-matte" : "bg-canvas",
       cornerMarks && "rounded-sm border border-border-subtle",
     ]}
   >

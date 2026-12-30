@@ -64,7 +64,12 @@ const previewSizes = isLead
   data-card-layout={layout}
 >
   {previewImage && resolvedPreviewWidths && (
-    <div class="aspect-[16/9] overflow-hidden rounded-sm border border-border-subtle bg-canvas">
+    <div
+      class:list={[
+        "aspect-[16/9] overflow-hidden rounded-sm border border-border-subtle",
+        previewImage.src.format === "png" ? "schematic-matte" : "bg-surface",
+      ]}
+    >
       <Picture
         src={previewImage.src}
         alt=""
@@ -72,11 +77,11 @@ const previewSizes = isLead
         sizes={previewSizes}
         formats={["avif", "webp"]}
         fallbackFormat={previewImage.src.format === "png" ? "png" : "jpeg"}
-        loading={isLead ? "eager" : "lazy"}
-        decoding="async"
+        loading="eager"
+        decoding="sync"
         class:list={[
           "block h-full w-full",
-          previewImage.src.format === "png" ? "object-contain p-1" : "object-cover",
+          previewImage.src.format === "png" ? "object-contain" : "object-cover",
         ]}
       />
     </div>

@@ -136,15 +136,43 @@ async function expectTargets(scope: Locator, css: string, minFont = 0) {
   expect(bad, `Small targets in ${css}`).toEqual([]);
 }
 
-async function expectPic(scope: Locator, ext: RegExp) {
+async function expectPic(scope: Locator, ext: RegExp, requireEager = false) {
   await expect(scope.locator('picture source[type="image/avif"]')).toHaveCount(1);
   await expect(scope.locator('picture source[type="image/webp"]')).toHaveCount(1);
   const img = scope.locator("picture img");
   await expect(img).toHaveAttribute("src", ext);
+  if (requireEager) {
+    await expect(img).toHaveAttribute("loading", "eager");
+  }
   await img.scrollIntoViewIfNeeded();
   await expect
-    .poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth))
-    .toBeGreaterThan(0);
+    .poll(() =>
+      img.evaluate((e) => {
+        const i = e as HTMLImageElement;
+        return i.complete && i.naturalWidth > 0;
+      }),
+    )
+    .toBe(true);
+}
+
+async function expectSelectedWorkFits(
+  page: Page,
+  header: Locator,
+  selectedWork: Locator,
+  vpHeight: number,
+  label: string,
+) {
+  await expectFitsDesktopViewport(page, selectedWork, { fullViewport: true, label });
+  const [headerBox, wsBox] = await Promise.all([
+    rect(header),
+    rect(selectedWork.locator("[data-work-selector]")),
+  ]);
+  expect(wsBox.y, `${label}: overlaps sticky header`).toBeGreaterThanOrEqual(
+    headerBox.y + headerBox.height - 1,
+  );
+  expect(wsBox.y + wsBox.height, `${label}: clips past bottom fold`).toBeLessThanOrEqual(
+    vpHeight + 1,
+  );
 }
 
 async function sampleCanvas(page: Page) {
@@ -241,6 +269,40 @@ test("homepage IA, visible chrome, Hero CTAs, and desktop viewport-fit", async (
         await page.keyboard.press("Tab");
         await expect(page.locator("a.skip-link")).toBeFocused();
       }
+      const selectedWork = page.locator("#selected-work");
+      await page.evaluate(() =>
+        document.getElementById("selected-work")?.scrollIntoView({ behavior: "instant" }),
+      );
+      await waitForAnimationFrame(page);
+      await expectSelectedWorkFits(
+        page,
+        header,
+        selectedWork,
+        vp.height,
+        `selected-work pills (${vp.name})`,
+      );
+      await selectedWork.locator('[data-ws-view-btn="grid"]').click();
+      await waitForAnimationFrame(page);
+      await expectSelectedWorkFits(
+        page,
+        header,
+        selectedWork,
+        vp.height,
+        `selected-work grid (${vp.name})`,
+      );
+      await selectedWork.locator('[data-ws-view-btn="pills"]').click();
+      for (const [id] of PROJECTS) {
+        await selectedWork.locator(`[data-ws-item="${id}"]`).click();
+        await waitForAnimationFrame(page);
+        await expectSelectedWorkFits(
+          page,
+          header,
+          selectedWork,
+          vp.height,
+          `selected-work spotlight ${id} (${vp.name})`,
+        );
+      }
+      await selectedWork.locator('[data-ws-panel="debian-home-server"] [data-ws-back]').click();
       await page.evaluate(() =>
         document.getElementById("engineering-card")?.scrollIntoView({ behavior: "instant" }),
       );
@@ -251,6 +313,18 @@ test("homepage IA, visible chrome, Hero CTAs, and desktop viewport-fit", async (
       await expectFitsDesktopViewport(page, footer, { label: `footer (${vp.name})` });
       const f = await rect(footer);
       expect(f.y + f.height).toBeLessThanOrEqual(vp.height + 1);
+      const [specBox, cardFaceBox] = await Promise.all([
+        rect(page.locator("[data-availability-spec]")),
+        rect(page.locator('[data-card-face="front"]')),
+      ]);
+      expect(
+        Math.abs(specBox.height - cardFaceBox.height),
+        `section3 height balance (${vp.name})`,
+      ).toBeLessThanOrEqual(36);
+      expect(
+        Math.abs(specBox.y + specBox.height - (cardFaceBox.y + cardFaceBox.height)),
+        `section3 bottom align (${vp.name})`,
+      ).toBeLessThanOrEqual(6);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -558,8 +632,15 @@ test("WorkSelector Pills/Grid, preview bar, 30/70 split, keyboard nav, scroll-pr
     expectNoLeakedPii(txt, "WorkSelector");
     expect(txt).not.toMatch(OVERCLAIM_RE);
     for (const [id, ext] of PROJECTS) {
-      if (ext) await expectPic(sel.locator(`[data-ws-row="${id}"]`), ext);
-      else await expect(sel.locator(`[data-ws-row="${id}"] picture`)).toHaveCount(0);
+      if (ext) {
+        await expectPic(sel.locator(`[data-ws-row="${id}"]`), ext, true);
+        await expect(sel.locator(`[data-ws-panel="${id}"] picture img`)).toHaveAttribute(
+          "loading",
+          "eager",
+        );
+      } else {
+        await expect(sel.locator(`[data-ws-row="${id}"] picture`)).toHaveCount(0);
+      }
     }
 
     await sel.locator('[data-ws-view-btn="grid"]').click();
@@ -659,6 +740,17 @@ test("BusinessCard3D flip, drag, keyboard, inert isolation, reduced motion, and 
     expect(fr.width / fr.height).toBeGreaterThanOrEqual(1.48);
     expect(fr.width / fr.height).toBeLessThanOrEqual(1.68);
     expectNoLeakedPii((await page.locator("#engineering-card").textContent()) ?? "", "Section 3");
+    const specText = (await page.locator("[data-availability-spec]").textContent()) ?? "";
+    for (const snippet of [
+      "Status / Target",
+      "Program & Location",
+      "Focus",
+      "Open 1-Page CV",
+      "GitHub",
+      "The CV carries contact details, GPA, and full coursework.",
+    ]) {
+      expect(specText).toContain(snippet);
+    }
     await expect(
       page.locator('#engineering-card a[href^="mailto:"], [data-copy-email]'),
     ).toHaveCount(0);
