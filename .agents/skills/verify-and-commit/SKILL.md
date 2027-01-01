@@ -22,12 +22,12 @@ Hard pre-commit gate. Never commit or report a task done until every relevant ch
 ## 2. Scope, Co-Operator & Hygiene Review
 
 - Run `git branch --show-current`, `git status --short`, and `git diff --stat`.
-- Confirm you are on a feature branch (never `main`) and only intended slice files are modified or untracked — never sweep up unexpected uncommitted edits left by a co-operator (Gemini Desktop Task Mode or Omar).
-- Confirm `docs/STATE.md` includes a concise 2–3 line update for this slice in the same commit.
+- Confirm you are on a feature branch (never `main`) and only intended task files are modified or untracked — never sweep up unexpected uncommitted edits left by another agent or Omar.
+- Confirm `docs/STATUS.md` includes a concise 2–3 line update (and `CHANGELOG.md` includes a release note entry) in the same commit.
 - Ensure no `portfolio-diff.txt`, `portfolio-context.txt`, `portfolio-sync.txt`, `test-results/`, `docs/opus-audit-notes.md`, or scratch/env files are staged or tracked (never use `git add -f`).
 
 ## 3. Local-Only Conventional Commit & Handoff
 
-- Stage only the intended slice files and commit on a feature branch (never directly on `main`) with a Conventional Commit (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `refactor(...)`).
-- Stop immediately after committing and print a concise handoff summary (branch name, commit hash, `git diff --stat`, and exact verification commands/results) so Gemini Desktop Task Mode can run a live `review diff` directly on the repo.
+- Stage only the intended task files and commit on a feature branch (never directly on `main`) with a Conventional Commit (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `refactor(...)`).
+- Stop immediately after committing and print a concise handoff summary (branch name, commit hash, `git diff --stat`, and exact verification commands/results) for live `review` in Gemini Desktop Task Mode or T3 Code.
 - **Strictly forbidden (human-only across ALL agents):** Committing to `main`, `git push`, `git push --force`, `git reset --hard`, `git checkout -- .`, `git clean -fd`, `git rebase -i`, `just push`, and `just ship`.

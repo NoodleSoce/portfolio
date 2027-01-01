@@ -97,11 +97,11 @@ Run `just` with no arguments to list all recipes.
 Every change goes through two layers before shipping:
 
 1. **`just verify`** (strictly read-only — never edits tracked files): checks formatting/linting, TypeScript/Astro diagnostics, deterministic Node unit tests (`tests/unit/`), locked Rust unit tests (14 tests covering FFI layout, `NaN`/`±Inf` clamping, `30.0% RH` quantization, `O(1)` stepping, and LED/buzzer logic), committed `.wasm` byte equality, unused files/exports via Knip, deterministic CV PDF freshness (`just check-pdf`), deterministic per-route OG PNG freshness (`just check-og`), and a clean static build.
-2. **Playwright + axe** (`tests/e2e/`): visits all 10 routes at desktop (`1440×900`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, per-route OG cards, `Person` JSON-LD, and local-only font loading.
+2. **Playwright + axe** (`tests/e2e/`): visits all 11 routes at desktop (`1440×900`, `1280×800`) and mobile (`390×844`) across both light and dark themes, asserting HTTP `200`, zero console/page errors, zero CSP violations (console and DOM `securitypolicyviolation`), zero WCAG 2.1 AA axe violations, theme persistence, `44 px` touch targets, reduced-motion behavior, per-route OG cards, `Person` JSON-LD, and local-only font loading.
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) mirrors this pipeline (`just verify` and `pnpm playwright test`) on the GitHub mirror with cached `pnpm` and Rust build artifacts plus pinned `typst`.
 
-Project status, locked decisions, overhaul slices, and model routing live in [`docs/STATE.md`](docs/STATE.md), which is updated alongside every coding slice.
+Active status, queued tasks, locked decisions, and agent role routing live in [`docs/STATUS.md`](docs/STATUS.md); shipped release history lives in [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -109,27 +109,29 @@ Project status, locked decisions, overhaul slices, and model routing live in [`d
 
 ```text
 .
-├── .agents/                     # Auto-loaded rules, shared skills, and mcp_config.json
+├── .agents/                     # Auto-loaded rules, shared skills, hooks, and mcp_config.json
 ├── .cargo/config.toml           # 16 KiB stack cap for wasm32-unknown-unknown
 ├── .github/workflows/ci.yml     # CI on GitHub mirror: just verify + Playwright + axe
+├── CHANGELOG.md                 # Shipped release history
 ├── crates/stm32-env-sim/        # Zero-dep no_std Rust-WASM behavioral model
 ├── cv/omar-hamdan-cv.typ        # Typst source for the 1-page public CV (reads profile.json)
-├── docs/STATE.md                # Tracked state, overhaul checklist, decisions, history
+├── docs/STATUS.md               # Active release status, queued tasks, locked decisions, roles
 ├── firmware/stm32-env-monitor/  # Verbatim COE 241L C firmware (main.c)
 ├── public/                      # _headers, robots.txt, media/, CV PDF, og-image.png, og/
-├── scripts/                     # check-privacy.mjs, context.mjs (`just ctx`), og.mjs & og-card.typ (`just og`)
+├── scripts/                     # check-privacy.mjs, check-typst.mjs, context.mjs, og.mjs, snap.mjs
 ├── src/
 │   ├── assets/                  # media/ (hardware photos/posters) & wasm/ (8.6 KB WASM)
 │   ├── components/
 │   │   ├── chrome/              # Navbar, Footer, ThemeToggle
 │   │   ├── datasheet/           # ArchivalFigure, FirmwareSourceViewer, ProjectCard,
 │   │   │                        # ProjectPager, SpecHeader, TableOfContents
+│   │   ├── debian-server-sim/   # DebianServerBench component
 │   │   ├── diagrams/            # Zero-JS token-driven SVG diagrams
 │   │   ├── home/                # WorkbenchHero, WorkSelector, WorkSchematic,
 │   │   │                        # WorkIcon, BusinessCard3D
 │   │   ├── robot-car-sim/       # RobotCarBench component
 │   │   ├── stm32-sim/           # Stm32EnvBench component
-│   │   └── ui/                  # Badge, ButtonLink, CornerMarks, PageHeader
+│   │   └── ui/                  # Badge, ButtonLink, CornerMarks, LabHeader, PageHeader
 │   ├── content/projects/        # MDX project datasheets + Zod schema (src/content.config.ts)
 │   ├── data/                    # site.ts, profile.json, profile.ts, domains.ts,
 │   │                            # labs.ts, projects.ts

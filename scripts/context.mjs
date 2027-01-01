@@ -325,7 +325,7 @@ function runSync(root, argv) {
   const branch = git(["rev-parse", "--abbrev-ref", "HEAD"], root).trimEnd();
   const statusShort = git(["status", "--short"], root).trimEnd();
   const logLines = git(["log", "-n", "10", "--oneline"], root).trimEnd();
-  const stateMd = readRequired(resolve(root, "docs/STATE.md"), "docs/STATE.md");
+  const statusMd = readRequired(resolve(root, "docs/STATUS.md"), "docs/STATUS.md");
   const agentsMd = readRequired(resolve(root, "AGENTS.md"), "AGENTS.md");
   const rules = readRuleFiles(root);
   const justfileText = readRequired(resolve(root, "Justfile"), "Justfile");
@@ -358,8 +358,8 @@ function runSync(root, argv) {
     "Recent commits (last 10):",
     logLines,
     "",
-    "## 2. docs/STATE.md",
-    stateMd,
+    "## 2. docs/STATUS.md",
+    statusMd,
     "",
     "## 3. AGENTS.md",
     agentsMd,
