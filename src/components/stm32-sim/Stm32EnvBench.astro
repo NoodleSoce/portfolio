@@ -136,7 +136,7 @@ const FLAG_KEYS = [
               </span>
             ))}
           </div>
-          <div class="lcd-row mt-1" aria-hidden="true">
+          <div class="lcd-row mt-[2px]" aria-hidden="true">
             {LCD_INDICES.map((col) => (
               <span class="lcd-cell" data-lcd-cell={col + 16}>
                 &nbsp;
@@ -624,13 +624,19 @@ mountStm32Benches();
   color: var(--sim-alert);
 }
 
-/* LM016L 16x2 HD44780 LCD */
+/* LM016L 16x2 HD44780 LCD — recessed backlit glass aperture with ghost matrix cells */
 .lcd-bezel {
   border-color: light-dark(oklch(0.74 0.02 105), var(--bench-grid));
   background-color: light-dark(oklch(0.89 0.02 105), oklch(0.11 0.014 178));
+  box-shadow:
+    inset 0 1px 2px
+    color-mix(in oklab, light-dark(oklch(0.4 0.02 110), oklch(0.02 0.003 180)) 35%, transparent),
+    inset 0 0 0 1px
+    color-mix(in oklab, light-dark(oklch(0.66 0.04 110), var(--bench-grid)) 55%, transparent);
   transition:
     background-color 140ms ease,
-    border-color 140ms ease;
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .lcd-bezel[data-powered="true"] {
@@ -639,6 +645,11 @@ mountStm32Benches();
     color-mix(in oklab, var(--bench-phosphor) 65%, var(--bench-grid))
   );
   background-color: light-dark(oklch(0.84 0.095 116), oklch(0.16 0.024 178));
+  box-shadow:
+    inset 0 1px 2px
+    color-mix(in oklab, light-dark(oklch(0.45 0.05 116), oklch(0.04 0.008 180)) 32%, transparent),
+    inset 0 0 0 1px
+    color-mix(in oklab, light-dark(oklch(0.6 0.07 116), var(--bench-phosphor)) 45%, transparent);
 }
 
 .lcd-row {
@@ -651,32 +662,34 @@ mountStm32Benches();
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 5 / 7;
-  max-height: 2.1rem;
+  height: clamp(1.55rem, 2.6vw, 2.05rem);
+  border: 0;
   border-radius: 1px;
-  border: 1px solid
-    light-dark(oklch(0.82 0.02 105), color-mix(in oklab, var(--bench-grid) 55%, transparent));
   background-color: light-dark(
-    oklch(0.86 0.02 105),
-    color-mix(in oklab, var(--bench-screen) 75%, transparent)
+    oklch(0.87 0.02 105),
+    color-mix(in oklab, var(--bench-screen) 60%, transparent)
   );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, light-dark(oklch(0.8 0.02 105), var(--bench-grid)) 38%, transparent);
   font-family: var(--font-mono);
   font-size: clamp(0.75rem, 2.9vw, 1.2rem);
   font-weight: 500;
   line-height: 1;
   color: light-dark(oklch(0.62 0.02 105), color-mix(in oklab, var(--bench-ink) 25%, transparent));
   user-select: none;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
 }
 
 .lcd-bezel[data-powered="true"] .lcd-cell {
-  border-color: light-dark(
-    oklch(0.71 0.08 116),
-    color-mix(in oklab, var(--bench-phosphor) 22%, var(--bench-grid))
-  );
   background-color: light-dark(
-    oklch(0.8 0.09 116),
-    color-mix(in oklab, var(--bench-phosphor) 7%, oklch(0.14 0.02 178))
+    oklch(0.815 0.09 116),
+    color-mix(in oklab, var(--bench-phosphor) 5%, oklch(0.15 0.022 178))
   );
+  box-shadow: inset 0 0 0 1px
+    color-mix(in oklab, light-dark(oklch(0.7 0.07 116), var(--bench-phosphor)) 16%, transparent);
   color: light-dark(oklch(0.2 0.03 120), var(--bench-phosphor));
 }
 
@@ -961,6 +974,7 @@ mountStm32Benches();
 
 @media (prefers-reduced-motion: reduce) {
   .lcd-bezel,
+  .lcd-cell,
   .bench-btn,
   .hw-push-btn,
   .inspector-summary,

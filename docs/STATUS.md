@@ -6,11 +6,11 @@ Git-owned operational status, queued tasks, locked decisions, and agent role rou
 
 - **Active Release:** `v1.1` — Launch Readiness & Lab Polish
 - **Status:** Core portfolio, 3 interactive labs (STM32 Rust-WASM, Robot Car 240 Hz sim, Debian Server architecture bench), lab cockpit polish (`3e3dabd`), CI/hooks (`c641386`), and Codeberg (`origin`) → GitHub (`github.com/NoodleSoce/portfolio`) mirror are live on `main`.
-- **Current Branch:** `chore/workflow-naming` (branched off `main` at `3e3dabd`).
+- **Current Branch:** `fix/stm32-lcd-display` (branched off `main` at `2a89dd4`).
 
 ## Queued Tasks
 
-- [ ] **STM32 LCD Faceplate Polish (`fix/stm32-lcd-display`):** Fix `.lcd-row`/`.lcd-cell` horizontal gaps and harsh per-cell boxes on `Stm32EnvBench.astro` so the 16×2 LM016L reads as a unified backlit LCD panel.
+- [x] **STM32 LCD Faceplate Polish (`fix/stm32-lcd-display`):** Fixed `.lcd-row`/`.lcd-cell` spacing and harsh per-cell boxes on `Stm32EnvBench.astro` (explicit compact cell height, ghost matrix cells, recessed backlit bezel) so the 16×2 LM016L reads as a unified LCD panel in Light and Dark.
 - [ ] **Pre-Release Audit (Read-Only):** Run cross-family audit via `Claude Opus 5.5` (truth, credibility, UI taste) and/or `Gemini 4 Carbon` (forensic CSP/security, bundle perf, OKLCH contrast, math).
 - [ ] **Custom-Domain Cutover:** Attach custom domain on Cloudflare Workers, update `astro.config.mjs`, `src/data/site.ts`, `public/robots.txt`, and `cv/omar-hamdan-cv.typ`, regenerate CV + OG assets (`just pdf && just og`), and optionally enable HSTS `preload`.
 - [ ] **Post-Install Debian Home Server Telemetry:** Replace `TBD` live power, memory, battery-care, and restore measurements in `src/content/projects/debian-home-server.mdx` once the EliteBook install finishes.
